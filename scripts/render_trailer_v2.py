@@ -284,7 +284,7 @@ def build_html() -> str:
   <div class="vignette"></div>
   <div class="letterbox-top"></div>
   <div class="letterbox-bot"></div>
-  <div class="watermark"><i></i><span>FiNotch v1.4.0 · @itzluthfi</span></div>
+  <div class="watermark"><i></i><span>FiNotch v1.0.0 · @itzluthfi</span></div>
   <div class="progress-bar" id="pbar"></div>
 
   <!-- S0: 0.0 -> 4.0s INTRO -->

@@ -26,9 +26,14 @@
 
 | Preview | What You See |
 |---|---|
-| **[Full Launch Trailer v2 (40s, 1080p, Audio + SFX)](scripts/render_trailer_v2.py)** | Real animated `film.webp` interaction, Music + Widgets dual panel, fanned 3D Tools / TaskMgr+NPU / File Shelf deck, **live MCP JSON-RPC demo**, Settings customization, Glass Dock, and kinetic editorial typography. |
-| **[Gemini TTS Narrator Script](scripts/generate_gemini_tts.py)** | Drop in `$env:GEMINI_API_KEY` to generate natural Indonesian voiceover (`gemini-3.8-flash-tts`) auto-mixed with the soundtrack. |
-| **[Interactive Web Sandbox (`web/`)](https://itzluthfi.github.io/FiNotch/)** | Clickable Dynamic Island simulator (Music, Pomodoro, Water, Prayer, OCR/HEX, MCP ping, Dock presets) auto-deployed via **GitHub Pages** (and Vercel-ready). |
+| **Music, Lyrics & Focus**<br><img src="docs/pictures/preview-dual.png" width="380" alt="FiNotch Music and Widgets"> | Real Direct2D Music island (wavy seek bar, synced lyrics) + Widgets (Open-Meteo weather, drives, **Pomodoro 25/5/15**, **Stopwatch**, **offline Kemenag RI prayer times**, **Water +250 ml**). |
+| **Unique Power Tools (3D Deck)**<br><img src="docs/pictures/preview-tools.png" width="380" alt="FiNotch Tools, Task Manager, and File Shelf"> | **Offline `Windows.Media.Ocr`**, **HEX/RGB/HSL eyedropper**, local file converter (PDF/Media/Office), **Task Manager (+NPU)**, and drag-and-drop **File Shelf** (Copy/Move). |
+| **Built-in Local MCP Server**<br><img src="docs/pictures/preview-mcp.png" width="380" alt="FiNotch Local MCP Server"> | Live authenticated `127.0.0.1` JSON-RPC 2.0 demo sending `notch_progress` straight to a FiNotch live toast (**8 tools** for Antigravity, Claude Code & Cursor). |
+| **Native Settings & Glass Dock**<br><img src="docs/pictures/preview-settings.png" width="380" alt="FiNotch Settings and Glass Dock"> | Resizable Mica/Acrylic Settings window (`Style preset`, `Edge highlight`, `Dock border`, `MCP toggle`, **In-App QRIS Support**) + **Glass Dock** with live `WM_SETICON` & Edge PWA fixes. |
+
+- **[Full 40s Kinetic Launch Film (1080p, Ambient Music + SFX)](scripts/render_trailer_v2.py)** → `dist/finotch-showcase-v2.mp4` (`11.44 MB`)
+- **[Gemini TTS Narrator Script](scripts/generate_gemini_tts.py)** → drop in `$env:GEMINI_API_KEY` for natural Indonesian voiceover (`gemini-3.8-flash-tts`)
+- **[Interactive Web Sandbox (`web/`)](https://itzluthfi.github.io/FiNotch/)** → auto-deployed via **GitHub Pages** (and Vercel-ready)
 
 ---
 
