@@ -5,12 +5,12 @@
 **Interactive Dynamic Island notch, glass dock, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
 *One tiny native Rust binary. Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.4.0-2BE4EA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases)
+[![Version](https://img.shields.io/badge/version-1.0.0-2BE4EA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F2F4F8?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64%20%2F%20ARM64)-2BE4EA?style=flat-square&labelColor=14161B)
 ![Size](https://img.shields.io/badge/binary-3.46%20MB-F2F4F8?style=flat-square&labelColor=14161B)
 
-[**Download**](#install) · [**Interactive Web Demo**](web/index.html) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Shortcuts**](#keyboard-shortcuts) · [**Support**](#support-finotch)
+[**Download v1.0.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.0.0) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Shortcuts**](#keyboard-shortcuts) · [**Support**](#support-finotch)
 
 <br>
 
@@ -28,7 +28,7 @@
 |---|---|
 | **[Full Launch Trailer v2 (40s, 1080p, Audio + SFX)](scripts/render_trailer_v2.py)** | Real animated `film.webp` interaction, Music + Widgets dual panel, fanned 3D Tools / TaskMgr+NPU / File Shelf deck, **live MCP JSON-RPC demo**, Settings customization, Glass Dock, and kinetic editorial typography. |
 | **[Gemini TTS Narrator Script](scripts/generate_gemini_tts.py)** | Drop in `$env:GEMINI_API_KEY` to generate natural Indonesian voiceover (`gemini-3.8-flash-tts`) auto-mixed with the soundtrack. |
-| **[Interactive Web Sandbox (`web/`)](web/index.html)** | Clickable Dynamic Island simulator (Music, Pomodoro, Water, Prayer, OCR/HEX, MCP ping, Dock presets) ready for **Vercel** (`Root Directory: web`). |
+| **[Interactive Web Sandbox (`web/`)](https://itzluthfi.github.io/FiNotch/)** | Clickable Dynamic Island simulator (Music, Pomodoro, Water, Prayer, OCR/HEX, MCP ping, Dock presets) auto-deployed via **GitHub Pages** (and Vercel-ready). |
 
 ---
 

@@ -1,0 +1,32 @@
+name: Release v1.0.0 Build
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --release
+      - name: Package finotch.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\finotch.exe dist\finotch.exe -Force
+          Compress-Archive -Path dist\finotch.exe -DestinationPath dist\FiNotch-portable-x64.zip -Force
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/finotch.exe
+            dist/FiNotch-portable-x64.zip
+          generate_release_notes: true
