@@ -57,6 +57,35 @@
         </div>
       </div>
 
+      <!-- RUST & MEMORY EFFICIENCY HIGHLIGHT CARD -->
+      <div class="perf-highlight" aria-label="Native Rust efficiency comparison">
+        <div class="perf-head">
+          <div>
+            <span class="rust-badge">🦀 Pure Rust · Direct2D · Windows.UI.Composition</span>
+            <h2>Built to disappear into your RAM.</h2>
+            <p>Zero Chromium. Zero WebView2. Zero runtime bloat — measured live on Windows 11 x64.</p>
+          </div>
+          <div class="perf-stat-big">
+            <strong>~10×</strong>
+            <span>lighter than Electron apps</span>
+          </div>
+        </div>
+        <div class="perf-bars">
+          <div class="pbar-row">
+            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">23.8 MB RAM · 3.46 MB EXE</span></div>
+            <div class="pbar-track"><div class="pbar-fill finotch" style="width: 7%;"></div></div>
+          </div>
+          <div class="pbar-row">
+            <div class="pbar-label"><span>Tauri / WebView2 Notch Apps</span><span class="mono sub">~110–180 MB RAM · ~12–25 MB</span></div>
+            <div class="pbar-track"><div class="pbar-fill mid" style="width: 42%;"></div></div>
+          </div>
+          <div class="pbar-row">
+            <div class="pbar-label"><span>Typical Electron Utility Apps</span><span class="mono sub">~280–450 MB RAM · ~120+ MB</span></div>
+            <div class="pbar-track"><div class="pbar-fill heavy" style="width: 96%;"></div></div>
+          </div>
+        </div>
+      </div>
+
       <!-- INTERACTIVE LIVE FINOTCH DESKTOP SANDBOX -->
       <section id="sandbox" class="stage-wrap" aria-label="Interactive FiNotch preview">
         <div class="stage-toolbar">
