@@ -1,0 +1,777 @@
++{} background	+{} di latar belakang
++{} more	+{} lainnya
+0 min	0 mnt
+1 event	1 acara
+7 days	7 hari
+A note before events	Pengingat sebelum acara
+A thin strip at the end of the dock	Garis tipis di ujung dock
+AI	AI
+AI apps on this PC, a website, or any program	Aplikasi AI di PC ini, situs web, atau program apa pun
+About this PC	Tentang PC ini
+Accent colour	Warna aksen
+Accessibility	Aksesibilitas
+Activation	Aktivasi
+Add a reminder, e.g. Meeting 15:30	Tambah pengingat, mis. Rapat 15:30
+Add a task, e.g. Pay rent friday	Tambah tugas, mis. Bayar sewa jumat
+Add a time, like 6pm or tomorrow	Tambahkan waktu, seperti 18:00 atau besok
+Add your own	Tambahkan sendiri
+Airplane mode	Mode pesawat
+All	Semua
+All apps	Semua aplikasi
+All day	Sepanjang hari
+Allow it in Windows Settings › Privacy & security › Notifications	Izinkan di Pengaturan Windows › Privasi & keamanan › Notifikasi
+Alt+Space	Alt+Space
+Alt+`	Alt+`
+Always	Selalu
+Always show clock in fullscreen	Selalu tampilkan jam saat layar penuh
+Animation speed	Kecepatan animasi
+Anime	Anime
+App	Aplikasi
+Appearance	Tampilan
+Apps listed in the Task Manager tab	Aplikasi di tab Task Manager
+Apps not kept	Aplikasi yang dilewati
+Apps on each screen	Aplikasi di tiap layar
+Apps show up here once they play something.	Aplikasi muncul di sini setelah memutar sesuatu.
+Apps, Windows settings and your files, by name	Aplikasi, pengaturan Windows, dan file Anda berdasarkan nama
+Area	Area
+Assistants	Asisten
+Auto	Otomatis
+Auto-hide	Sembunyikan otomatis
+Automatic	Otomatis
+Background	Latar belakang
+Backup	Cadangan
+Battery opens	Klik baterai membuka
+Behaviour	Perilaku
+Black	Hitam
+Bluetooth	Bluetooth
+Bluetooth and devices	Bluetooth dan perangkat
+Bluetooth devices	Perangkat Bluetooth
+Bluetooth devices disconnecting	Perangkat Bluetooth terputus
+Bluetooth is off	Bluetooth mati
+Bottom	Bawah
+Brightness	Kecerahan
+Brightness can't be changed on this screen	Kecerahan tidak bisa diubah di layar ini
+Built-in screen	Layar bawaan
+Busy	Sibuk
+CPU	CPU
+Calendar	Kalender
+Calm	Tenang
+Camera	Kamera
+Can't be read	Tidak bisa dibaca
+Cancel	Batal
+Caps Lock	Caps Lock
+Cast	Proyeksikan
+Centred	Tengah
+Change	Ubah
+Changing…	Mengubah…
+Check for updates	Periksa pembaruan
+Checking the link…	Memeriksa tautan…
+Choose files	Pilih file
+City	Kota
+Clear	Hapus
+Clear all	Hapus semua
+Clear all?	Hapus semua?
+Clear sky	Cerah
+Clear unpinned?	Hapus yang tak disemat?
+Clear?	Hapus?
+Click	Klik
+Click one to show or hide it in the AI tab	Klik untuk menampilkan atau menyembunyikan di tab AI
+Click to add	Klik untuk menambah
+Clicking an item also pastes it where you were typing	Mengklik item juga langsung menempelkannya di tempat Anda mengetik
+Clipboard	Papan klip
+Clipboard history	Riwayat papan klip
+Clipboard history, screenshots and wallpapers	Riwayat papan klip, tangkapan layar, dan wallpaper
+Clipboard settings	Pengaturan papan klip
+Clock	Jam
+Clock on the dock	Jam di dock
+Clock size	Ukuran jam
+Clock while music plays	Jam saat musik diputar
+Close	Tutup
+Close after leaving	Tutup setelah kursor keluar
+Close all windows	Tutup semua jendela
+Close window	Tutup jendela
+Closed corners	Sudut saat tertutup
+Closed height	Tinggi saat tertutup
+Closed width	Lebar saat tertutup
+Closing…	Menutup…
+Cloudy	Berawan
+Color filters	Filter warna
+Colors	Warna
+Colours of the island	Warna pulau
+Connect	Hubungkan
+Connected	Terhubung
+Connected, secured	Terhubung, aman
+Convert	Konversi
+Convert files	Konversi file
+Converted	Terkonversi
+Copied, and kept in the Tools tab	Disalin, dan disimpan di tab Alat
+Copy	Salin
+Copy screenshots	Salin tangkapan layar
+Copy text, links, pictures or files and they show up here	Salin teks, tautan, gambar, atau file agar muncul di sini
+Copy the ICS link, then press Paste link.	Salin tautan ICS, lalu tekan Tempel tautan.
+Copy the link, then press Paste link.	Salin tautan, lalu tekan Tempel tautan.
+Copy “Secret address in iCal format”, then press Paste link.	Salin “Alamat rahasia dalam format iCal”, lalu tekan Tempel tautan.
+Couldn't be opened	Tidak bisa dibuka
+Couldn't keep a copy of your own wallpaper, so nothing was changed	Tidak bisa menyimpan salinan wallpaper Anda, jadi tidak ada yang diubah
+Couldn't save the picture	Tidak bisa menyimpan gambar
+Couldn't save the picture: {}	Tidak bisa menyimpan gambar: {}
+Counts an app's new notifications on its icon	Hitung notifikasi baru di ikon aplikasinya
+Ctrl+Print Screen	Ctrl+Print Screen
+Ctrl+Shift+S	Ctrl+Shift+S
+Ctrl+Shift+Space	Ctrl+Shift+Space
+Ctrl+Space	Ctrl+Space
+DISK	DISK
+Daily	Harian
+Data & about	Data & tentang
+Data folder	Folder data
+Data usage	Penggunaan data
+Date and time	Tanggal dan waktu
+Date on the island's clock	Tanggal di jam pulau
+Day and month	Hari dan bulan
+Default apps	Aplikasi bawaan
+Delete it?	Hapus ini?
+Delete settings and history too	Hapus pengaturan dan riwayat juga
+Desktop PCs only	Hanya PC desktop
+Device Manager	Device Manager
+Disconnect	Putuskan
+Disconnected	Terputus
+Disk Management	Disk Management
+Display	Tampilan
+Do not disturb	Jangan ganggu
+Down and up beside the icon, every second	Turun dan naik di samping ikon tiap detik
+Drag all	Seret semua
+Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Seret area, atau klik jendela  ·  Enter ambil semua  ·  Esc
+Drive {}	Drive {}
+Drives	Drive
+Drizzle	Gerimis
+Drop files here	Taruh file di sini
+Drop pictures, videos or documents here	Taruh gambar, video, atau dokumen di sini
+Duplicate	Duplikat
+Dynamic Island and dock	Dynamic Island dan dock
+Empty pill	Pil kosong
+End	Akhiri
+End task	Akhiri tugas
+Energy saver	Penghemat daya
+Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter buka  ·  Ctrl+Enter lihat folder  ·  Esc tutup
+Environment variables	Variabel lingkungan
+Events from the calendars you use	Acara dari kalender yang Anda pakai
+Every screen	Setiap layar
+Export	Ekspor
+Extend	Perluas
+Fetched from LRCLIB using only the song title and artist	Diambil dari LRCLIB hanya menggunakan judul dan artis lagu
+File shelf	Rak file
+Files	File
+Find an app	Cari aplikasi
+Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	Cari “Calendar Subscription URL” (atau “Project calendar feed” pada proyek).
+Fit	Pas
+Fitted to its apps, or along the whole edge like Windows' taskbar	Menyesuaikan isi aplikasi, atau selebar layar seperti taskbar Windows
+Floating	Melayang
+Floating shape only	Khusus bentuk melayang
+Fog	Kabut
+Folder	Folder
+Folder with 1 item	Folder berisi 1 item
+Folder with 10,000 items or more	Folder berisi 10.000 item atau lebih
+Folder with {} items	Folder berisi {} item
+Follow mouse	Ikuti kursor
+Fonts	Font
+For the weather in the Widgets tab	Untuk cuaca di tab Widget
+Force end	Paksa tutup
+Forest	Hutan
+Found 1 event in {} ✓	Ditemukan 1 acara di {} ✓
+Found {} events in {} ✓	Ditemukan {} acara di {} ✓
+Frequent	Sering dipakai
+From the section you switch "Daily" on for in the Wallpapers tab	Dari bagian yang mengaktifkan "Harian" di tab Wallpaper
+From the top	Dari atas
+Full over maximised windows	Penuh di atas jendela maksimal
+Full width	Lebar penuh
+GPU	GPU
+Game Mode	Mode Game
+Games and videos get the whole screen	Game dan video mendapat layar penuh
+Gap from edge	Jarak dari tepi
+Gap from top	Jarak dari atas
+General	Umum
+Get LibreOffice	Unduh LibreOffice
+Getting today's pictures…	Mengambil gambar hari ini…
+Ghibli	Ghibli
+GitHub couldn't be asked	Tidak bisa menghubungi GitHub
+Glass	Kaca
+Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook, atau Todoist melalui tautan rahasia
+Graphite	Grafit
+Group Policy	Group Policy
+Hang from the edge like the notch, or float above it	Menempel di tepi seperti notch, atau melayang di atasnya
+Hanging	Menempel
+Hanging joins the top edge like a laptop notch	Menempel menyatu dengan tepi atas seperti notch laptop
+Heavy rain	Hujan lebat
+Hidden	Tersembunyi
+Hidden (password). Click to copy it again.	Disembunyikan (kata sandi). Klik untuk menyalin lagi.
+Hidden on screen and encrypted for your Windows account	Disembunyikan di layar dan dienkripsi untuk akun Windows Anda
+Hide in fullscreen	Sembunyikan di layar penuh
+Hide the dock	Sembunyikan dock
+Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Menyembunyikan taskbar Windows saat aktif. Klik kanan dock untuk Tampilkan taskbar Windows.
+Hold it down and drag	Tahan lalu seret
+Hover	Arahkan kursor
+How fast the dock moves	Seberapa cepat dock bergerak
+How large the app icons are	Seberapa besar ikon aplikasi
+How long the pointer rests before it opens	Lama kursor diam sebelum terbuka
+How long volume, caps lock… popups stay	Lama popup volume, caps lock… tampil
+How quickly the island opens and closes	Seberapa cepat pulau membuka dan menutup
+How thick the dock is	Seberapa tebal dock
+How thick the line is over maximised windows	Seberapa tebal garis di atas jendela maksimal
+IME mode	Mode IME
+Icon size	Ukuran ikon
+Icon zoom	Zoom ikon
+Icons grow under the pointer	Ikon membesar di bawah kursor
+Icons on a side dock	Ikon di dock samping
+Images	Gambar
+In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Di Explorer dan desktop; tombol panah lanjut, Space atau Esc tutup
+In {} days	Dalam {} hari
+Install	Pasang
+Install and restart	Pasang dan mulai ulang
+Install update	Pasang pembaruan
+Installed apps	Aplikasi terpasang
+Installing. Windows asks for your permission for notifications…	Memasang. Windows meminta izin untuk notifikasi…
+Installing…	Memasang…
+Into Word it needs Office or LibreOffice	Ke Word membutuhkan Office atau LibreOffice
+Into another format	Ke format lain
+Island	Pulau
+Island in the music's colour	Pulau mengikuti warna musik
+It couldn't be put in that folder: {}	Tidak bisa ditaruh di folder itu: {}
+It couldn't be saved	Tidak bisa disimpan
+It couldn't be started: {}	Tidak bisa dijalankan: {}
+It is in the AI tab already.	Sudah ada di tab AI.
+It is in {}	Ada di {}
+It starts with Windows, for this account only.	Berjalan otomatis saat Windows mulai, khusus akun ini.
+It stays on your PC. Off in Settings, Tabs.	Tetap tersimpan di PC Anda. Nonaktifkan di Pengaturan, Tab.
+Items to keep	Jumlah item disimpan
+Its level; a click opens the volume, the wheel over it turns it	Level volume; klik membuka volume, scroll mengubahnya
+Its settings and history are gone too.	Pengaturan dan riwayatnya juga dihapus.
+Its settings are kept for the next time.	Pengaturannya disimpan untuk lain waktu.
+Keep on the shelf	Simpan di rak
+Keep password copies	Simpan salinan kata sandi
+Keep pill	Pertahankan pil
+Keep room for the island	Sisakan ruang untuk pulau
+Keep what you copy	Simpan yang Anda salin
+Keeps the clock pill visible even when a fullscreen app is open	Biarkan pil jam terlihat saat aplikasi layar penuh terbuka
+Kept in the Tools tab	Disimpan di tab Alat
+Keyboard language	Bahasa papan ketik
+Language	Bahasa
+Language and region	Bahasa dan wilayah
+Last: {}	Terakhir: {}
+Last: {} · {}	Terakhir: {} · {}
+Left	Kiri
+Length	Durasi
+LibreOffice couldn't convert that file	LibreOffice tidak bisa mengonversi file itu
+LibreOffice isn't there any more	LibreOffice tidak ada lagi
+LibreOffice took too long	LibreOffice terlalu lama merespons
+Light	Terang
+Line on Show desktop	Garis di Tampilkan desktop
+Links	Tautan
+Live captions	Teks langsung
+Loading controls…	Memuat kontrol…
+Local Security Policy	Local Security Policy
+Location	Lokasi
+Lock screen	Layar kunci
+Look for updates	Periksa pembaruan
+Looking for apps on this PC…	Mencari aplikasi di PC ini…
+Looking outside…	Mengecek cuaca…
+Looking…	Mencari…
+Looking… Windows may ask for your location first	Mencari… Windows mungkin meminta izin lokasi dulu
+Lower shows more of what is behind the island and the dock	Nilai lebih rendah membuat pulau dan dock lebih transparan
+Lyrics and colours while something plays	Lirik dan warna saat musik diputar
+Lyrics on closed island	Lirik di pulau tertutup
+Magnifier	Kaca pembesar
+Main screen	Layar utama
+Make it…	Ubah jadi…
+Make them… (one PDF for all)	Ubah jadi… (satu PDF untuk semua)
+Maximised and snapped windows stop below it	Jendela maksimal dan snap berhenti di bawahnya
+Measuring…	Mengukur…
+Memory	Memori
+Microphone	Mikrofon
+Microphone in use	Mikrofon sedang dipakai
+Microphone is muted	Mikrofon dibisukan
+Microphone mute	Bisukan mikrofon
+Microphone on the dock	Mikrofon di dock
+Minimal	Minimal
+Mirror Windows notifications in the island	Tampilkan notifikasi Windows di pulau
+Mobile hotspot	Hotspot seluler
+Mobile hotspot isn't available on this connection	Hotspot seluler tidak tersedia pada koneksi ini
+Mono	Mono
+Mono audio	Audio mono
+More Bluetooth settings	Pengaturan Bluetooth lainnya
+More Wi-Fi settings	Pengaturan Wi-Fi lainnya
+More accessibility settings	Pengaturan aksesibilitas lainnya
+More apps	Aplikasi lainnya
+More display settings	Pengaturan tampilan lainnya
+More files	File lainnya
+Mostly clear	Cerah berawan
+Mouse	Mouse
+Move	Pindahkan
+Multitasking	Multitasking
+Music	Musik
+Muted	Dibisukan
+Muted apps	Aplikasi dibisukan
+NET	NET
+NPU	NPU
+Narrator	Narator
+Nature	Alam
+Nearby sharing	Berbagi terdekat
+Needs Office or LibreOffice (free)	Membutuhkan Office atau LibreOffice (gratis)
+Needs a password: opening Windows' Wi-Fi list	Butuh kata sandi: membuka daftar Wi-Fi Windows
+Network and internet	Jaringan dan internet
+Network connections	Koneksi jaringan
+Network on the dock	Jaringan di dock
+Network speed always shown	Kecepatan jaringan selalu tampil
+Never	Tidak pernah
+New note	Catatan baru
+New notifications drop down from the island	Notifikasi baru turun dari pulau
+New notifications from your apps show up here	Notifikasi baru dari aplikasi muncul di sini
+New wallpaper every day	Wallpaper baru setiap hari
+Next to the original, which is unchanged	Di samping file asli yang tidak berubah
+Next: {}	Berikut: {}
+Night light	Cahaya malam
+Night light can't be changed on this Windows build	Cahaya malam tidak bisa diubah pada versi Windows ini
+No AI apps found on this PC.	Tidak ada aplikasi AI ditemukan di PC ini.
+No Wi-Fi adapter	Tidak ada adaptor Wi-Fi
+No app is playing sound	Tidak ada aplikasi memutar suara
+No app matches	Tidak ada aplikasi cocok
+No lyrics for this track	Tidak ada lirik untuk lagu ini
+No matches	Tidak ada hasil
+No more fit	Tidak ada lagi yang muat
+No networks found	Tidak ada jaringan ditemukan
+No output device	Tidak ada perangkat output
+No paired devices	Tidak ada perangkat terhubung
+No place by that name	Tidak ada tempat dengan nama itu
+No screenshot	Tidak ada tangkapan layar
+No sound device	Tidak ada perangkat suara
+No wireless displays found	Tidak ada layar nirkabel ditemukan
+None. Use the bell-off button on a notification to mute its app.	Kosong. Gunakan tombol lonceng-silang di notifikasi untuk membisukan aplikasinya.
+None. Use the button on a clipboard item to skip its app.	Kosong. Gunakan tombol di item papan klip untuk melewati aplikasinya.
+Normal	Normal
+Not adjustable on this screen	Tidak bisa diatur di layar ini
+Not all converted	Tidak semua terkonversi
+Not available	Tidak tersedia
+Not connected	Tidak terhubung
+Not converted	Tidak terkonversi
+Not converted: {}	Tidak terkonversi: {}
+Not converted: {} and {} more	Tidak terkonversi: {} dan {} lainnya
+Not read yet	Belum dibaca
+Not saved. FiNotch can't write to its folder: {}	Tidak tersimpan. FiNotch tidak bisa menulis ke foldernya: {}
+Not saved. There is a mistake in config.toml.	Tidak tersimpan. Ada kesalahan di config.toml.
+Not set up	Belum diatur
+Not supported on this Windows build	Tidak didukung di versi Windows ini
+Not there now	Tidak ada sekarang
+Notch	Notch
+Notes	Catatan
+Nothing came out of that file	Tidak ada hasil dari file itu
+Nothing copied yet	Belum ada yang disalin
+Nothing counted here yet	Belum ada yang dihitung di sini
+Nothing on this day	Tidak ada acara hari ini
+Nothing playing	Tidak ada yang diputar
+Nothing to do	Tidak ada tugas
+Notification access is off	Akses notifikasi mati
+Notifications	Notifikasi
+Notifications aren't set up: {}. You can do it later in the Notifications tab.	Notifikasi belum diatur: {}. Anda bisa mengaturnya nanti di tab Notifikasi.
+Notifications couldn't be set up: {}	Notifikasi tidak bisa diatur: {}
+Notifications in the island	Notifikasi di pulau
+Notifications need your permission	Notifikasi membutuhkan izin Anda
+Notifications: not set up yet: see the Notifications tab	Notifikasi: belum diatur: lihat tab Notifikasi
+Notifications: set up	Notifikasi: aktif
+Ocean	Lautan
+Of the words in the island, the dock and Settings	Dari teks di pulau, dock, dan Pengaturan
+Off	Mati
+Off: nothing is counted. It never leaves your PC.	Mati: tidak ada yang dihitung. Data tetap di PC Anda.
+Off: the Windows key still opens Start	Mati: tombol Windows tetap membuka Start
+Office couldn't be started	Office tidak bisa dijalankan
+Office couldn't convert that file	Office tidak bisa mengonversi file itu
+Office took too long	Office terlalu lama merespons
+On	Nyala
+On GitHub, every hour; they are installed when you say so	Di GitHub, setiap jam; dipasang hanya saat Anda menyetujui
+On the closed island, between the cover and the bars	Di pulau tertutup, di antara sampul dan bar
+On the island, 10 minutes before each one starts	Di pulau, 10 menit sebelum tiap acara mulai
+On the left, under “Settings for my calendars”, pick a calendar.	Di kiri, di bawah “Settings for my calendars”, pilih kalender.
+One moment	Sebentar
+Only icons on the buttons	Hanya ikon pada tombol
+Only open apps	Hanya aplikasi terbuka
+Only read: FiNotch never changes your calendar.	Hanya dibaca: FiNotch tidak pernah mengubah kalender Anda.
+Only that screen's	Hanya layar itu
+Opacity	Opasitas
+Open	Buka
+Open Google Calendar's settings with the button below.	Buka pengaturan Google Calendar lewat tombol di bawah.
+Open Outlook's shared calendar settings with the button below.	Buka pengaturan berbagi kalender Outlook lewat tombol di bawah.
+Open FiNotch when you sign in	Buka FiNotch saat Anda masuk
+Open Todoist's integration settings with the button below.	Buka pengaturan integrasi Todoist lewat tombol di bawah.
+Open after hovering	Buka setelah diarahkan
+Open config file	Buka file konfigurasi
+Open corners	Sudut saat terbuka
+Open data folder	Buka folder data
+Open height	Tinggi saat terbuka
+Open island	Buka pulau
+Open island key	Tombol buka pulau
+Open network	Jaringan terbuka
+Open width	Lebar saat terbuka
+Open {}	Buka {}
+Opens Windows' search	Membuka pencarian Windows
+Opens or closes the island from any app	Membuka atau menutup pulau dari aplikasi mana pun
+Opens the Search tab from any app	Membuka tab Pencarian dari aplikasi mana pun
+Or copy a website's link or a program's path, then press Paste link.	Atau salin tautan situs web atau path program, lalu tekan Tempel tautan.
+Other screen	Layar lain
+Over maximised windows	Di atas jendela maksimal
+PC screen only	Layar PC saja
+Paired	Terhubung
+Partly cloudy	Berawan sebagian
+Paste link	Tempel tautan
+Paste on click	Tempel saat diklik
+Pause notch	Jeda notch
+Paused	Dijeda
+Permission wasn't given	Izin tidak diberikan
+Photos	Foto
+Pick an area or a window, from any app	Pilih area atau jendela dari aplikasi mana pun
+Pin to taskbar	Sematkan ke taskbar
+Pinned	Disematkan
+Pinned items are always kept	Item disematkan selalu disimpan
+FiNotch Settings	Pengaturan FiNotch
+FiNotch Setup	Pemasangan FiNotch
+FiNotch is removed	FiNotch telah dihapus
+FiNotch is running	FiNotch sedang berjalan
+FiNotch is still in use: {}	FiNotch masih digunakan: {}
+FiNotch is still running and couldn't be closed: {}	FiNotch masih berjalan dan tidak bisa ditutup: {}
+FiNotch isn't in that folder any more	FiNotch sudah tidak ada di folder itu
+FiNotch needs Windows 11, or Windows 10 version 2004 or later.	FiNotch membutuhkan Windows 11, atau Windows 10 versi 2004 ke atas.
+FiNotch's controls on the island, or Windows' quick settings	Kontrol FiNotch di pulau, atau pengaturan cepat Windows
+FiNotch's own dock	Dock FiNotch
+Player doesn't report progress	Pemutar tidak melaporkan progres
+Player to follow	Pemutar yang diikuti
+Point at the closed island, or click it	Arahkan kursor ke pulau tertutup, atau klik
+Pop up when Windows' banners are off	Tampil saat banner Windows dimatikan
+Popup time	Durasi popup
+Popups	Popup
+Power and battery	Daya dan baterai
+Power plans	Skema daya
+Press Enter to save	Tekan Enter untuk menyimpan
+Preview files with Space	Pratinjau file dengan Space
+Printers and scanners	Printer dan pemindai
+Privacy and security	Privasi dan keamanan
+Programs and Features	Programs and Features
+Project	Proyeksikan
+Project page	Halaman proyek
+Push the pointer against the edge to bring the dock back	Arahkan kursor ke tepi layar untuk memunculkan dock
+Quick	Cepat
+Quick Controls	Kontrol Cepat
+Quick settings	Pengaturan cepat
+Quick settings button	Tombol pengaturan cepat
+Quit	Keluar
+RAM	RAM
+Rain	Hujan
+Ready to paste; each one is saved in your Screenshots folder too	Siap ditempel; masing-masing juga disimpan di folder Screenshots Anda
+Recent	Terbaru
+Recovery	Pemulihan
+Reminder	Pengingat
+Remote Desktop	Remote Desktop
+Remove	Hapus
+Remove FiNotch	Hapus FiNotch
+Remove FiNotch from this PC?	Hapus FiNotch dari PC ini?
+Removing. Windows may ask for your permission…	Menghapus. Windows mungkin meminta izin Anda…
+Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Arahkan kursor ke pulau di atas layar untuk membukanya. Berjalan otomatis saat Windows mulai; semua pengaturan ada di menu Pengaturan.
+Restart	Mulai ulang
+Restore	Pulihkan
+Restore and restart	Pulihkan dan mulai ulang
+Right	Kanan
+Rose	Mawar
+Same as Windows	Sama seperti Windows
+Saved as {}	Disimpan sebagai {}
+Saved just now	Baru saja disimpan
+Saved {} ago	Disimpan {} lalu
+Saved. Anyone who has the file can read the notes in it.	Disimpan. Siapa pun yang memegang file ini bisa membaca catatannya.
+Say Yes when Windows asks	Pilih Ya saat Windows meminta izin
+Screen	Layar
+Screen time	Waktu layar
+Screen {}	Layar {}
+Screens	Layar
+Screenshot	Tangkapan layar
+Screenshot key	Tombol tangkapan layar
+Screenshot taken	Tangkapan layar diambil
+Scroll over the dock to turn the volume	Gulir di atas dock untuk mengatur volume
+Search	Cari
+Search key	Tombol pencarian
+Search on the dock	Pencarian di dock
+Search the web for “{}”	Cari di web untuk “{}”
+Second screen only	Layar kedua saja
+Secured	Aman
+Set up	Atur
+Setting up	Mengatur
+Settings	Pengaturan
+Settings and clipboard history live here	Pengaturan dan riwayat papan klip tersimpan di sini
+Settings error	Kesalahan pengaturan
+Settings, notes, tasks and reminders in one file	Pengaturan, catatan, tugas, dan pengingat dalam satu file
+Shape	Bentuk
+Show Windows taskbar	Tampilkan taskbar Windows
+Show Windows' taskbar	Tampilkan taskbar Windows
+Show desktop	Tampilkan desktop
+Show hidden icons	Tampilkan ikon tersembunyi
+Show it	Tampilkan
+Show notch	Tampilkan notch
+Show notifications	Tampilkan notifikasi
+Show the current line on the closed island while playing	Tampilkan baris lirik aktif di pulau tertutup saat diputar
+Show tray icon	Tampilkan ikon tray
+Showers	Hujan rintik
+Shown beside the time; Windows means your short date	Ditampilkan di samping jam; Windows berarti format tanggal singkat Anda
+Shown when you have more than one; a click switches	Tampil saat ada lebih dari satu; klik untuk beralih
+Shows when it's muted or in use; a click opens its settings	Tampil saat dibisukan atau dipakai; klik membuka pengaturannya
+Shrink to a thin line so it never covers tabs	Mengecil jadi garis tipis agar tidak menutupi tab
+Side	Sisi
+Sign-in options	Opsi masuk
+Size	Ukuran
+Snow	Salju
+Solid when closed	Solid saat tertutup
+Some files are still in use: {}	Beberapa file masih digunakan: {}
+Song title on the closed island	Judul lagu di pulau tertutup
+Sound	Suara
+Sound devices	Perangkat suara
+Sound on the dock	Suara di dock
+Sound output	Output suara
+Space	Luar angkasa
+Space between an island dock and the screen edge	Jarak antara dock melayang dan tepi layar
+Speakers	Speaker
+Start	Start
+Start at the top and add below, or centred along the side	Mulai dari atas ke bawah, atau di tengah sisi
+Start button	Tombol Start
+Start on the dock	Start di dock
+Start settings	Pengaturan Start
+Start with Windows	Mulai bersama Windows
+Startup apps	Aplikasi startup
+Startup, updates and where the island shows	Startup, pembaruan, dan lokasi tampil pulau
+Sticky keys	Sticky keys
+Sticky keys aren't available	Sticky keys tidak tersedia
+Stopped; the rest wasn't converted	Dihentikan; sisanya tidak dikonversi
+Storage	Penyimpanan
+Sunset	Senja
+Support FiNotch	Dukung FiNotch
+Synced lyrics	Lirik sinkron
+System properties	Properti sistem
+Tabs	Tab
+Task Manager	Task Manager
+Task Manager order	Urutan Task Manager
+Task Manager rows	Baris Task Manager
+Taskbar	Taskbar
+Taskbar settings	Pengaturan taskbar
+Tasks	Tugas
+Temperature	Suhu
+Text	Teks
+Text size	Ukuran teks
+That PDF can't be read	PDF itu tidak bisa dibaca
+That calendar is here already.	Kalender itu sudah ada.
+That device can only be connected from Windows' Bluetooth settings	Perangkat itu hanya bisa dihubungkan lewat pengaturan Bluetooth Windows
+That didn't work	Tidak berhasil
+That file can't be read	File itu tidak bisa dibaca
+That file has a password	File itu dilindungi kata sandi
+That file has no name	File itu tidak punya nama
+That folder can't be written to	Folder itu tidak bisa ditulis
+That isn't a calendar link: copy the link first, then press Paste link.	Itu bukan tautan kalender: salin tautannya dulu, lalu tekan Tempel tautan.
+That kind of file can't be converted	Jenis file itu tidak bisa dikonversi
+That link gives a web page, not a calendar: copy the secret (iCal) address.	Tautan itu mengarah ke halaman web, bukan kalender: salin alamat rahasia (iCal).
+That picture couldn't be written	Gambar itu tidak bisa ditulis
+That time is over	Waktu itu sudah lewat
+The AI apps on this PC are all in the AI tab.	Aplikasi AI di PC ini sudah semua di tab AI.
+The AI tab is full: hide one to add another.	Tab AI penuh: sembunyikan satu untuk menambah yang lain.
+The Windows logo in your accent colour, or in Windows' blue	Logo Windows dalam warna aksen Anda, atau biru Windows
+The backup couldn't be restored. Nothing was changed.	Cadangan tidak bisa dipulihkan. Tidak ada yang diubah.
+The backup couldn't be saved.	Cadangan tidak bisa disimpan.
+The clipboard has no link or program path.	Papan klip tidak berisi tautan atau path program.
+The closed island stays a thin line; hover it to see the music	Pulau tertutup tetap garis tipis; arahkan kursor untuk melihat musik
+The dock sits in the middle of this edge	Dock berada di tengah tepi ini
+The last ones show here	Yang terakhir muncul di sini
+The link didn't answer: check the internet connection, or copy it again.	Tautan tidak merespons: periksa koneksi internet, atau salin lagi.
+The notch already shows the time when nothing is playing	Notch sudah menampilkan jam saat tidak ada yang diputar
+The one playing	Yang sedang diputar
+The picture service didn't answer	Layanan gambar tidak merespons
+The shelf is full	Rak sudah penuh
+The update couldn't be put in place. Nothing has changed.	Pembaruan tidak bisa dipasang. Tidak ada yang diubah.
+The update is being fetched again	Pembaruan sedang diambil ulang
+The weather service didn't answer	Layanan cuaca tidak merespons
+The window couldn't be opened.	Jendela tidak bisa dibuka.
+Their copies stay out of the history	Salinannya tidak masuk ke riwayat
+Theme	Tema
+Theme, shape and size of the island	Tema, bentuk, dan ukuran pulau
+Themes	Tema
+Themes without an accent of their own use it, and follow when it changes	Tema tanpa aksen sendiri mengikutinya saat berubah
+Then go to another folder or app and drag them out again	Lalu pindah ke folder atau aplikasi lain dan seret keluar lagi
+There is no room for the pictures	Tidak ada ruang untuk gambar
+There is no room to work in	Tidak ada ruang kerja
+There is no update	Tidak ada pembaruan
+There is no wallpaper of your own to go back to	Tidak ada wallpaper Anda sendiri untuk kembali
+These never pop up	Ini tidak pernah muncul
+Thin line	Garis tipis
+Thin line thickness	Ketebalan garis tipis
+Thin line while music plays	Garis tipis saat musik diputar
+This file can't be made into that format	File ini tidak bisa diubah ke format itu
+This file can't be read: {}	File ini tidak bisa dibaca: {}
+This file couldn't be converted	File ini tidak bisa dikonversi
+This file isn't whole ({} names)	File ini tidak lengkap ({} nama)
+This is FiNotch {}	Ini FiNotch {}
+This is no FiNotch backup, or it is damaged.	Ini bukan cadangan FiNotch, atau rusak.
+This is the newest	Ini sudah versi terbaru
+This needs Microsoft Office or LibreOffice	Ini membutuhkan Microsoft Office atau LibreOffice
+This replaces your settings, notes, tasks and reminders.	Ini menggantikan pengaturan, catatan, tugas, dan pengingat Anda.
+Thunderstorm	Badai petir
+Time's up	Waktu habis
+Timer	Timer
+To drag out again anywhere	Untuk diseret keluar ke mana saja
+To {}  ·  {}%	Ke {}  ·  {}%
+Today	Hari ini
+Today {} to {}	Hari ini {} s.d. {}
+Today's	Hari ini
+Todo	Tugas
+Tomorrow	Besok
+Tools	Alat
+Top	Atas
+Touchpad	Touchpad
+Town or city	Kota atau kabupaten
+Tray icons	Ikon tray
+Troubleshoot	Pemecahan masalah
+Try again	Coba lagi
+Try another word, or another tab	Coba kata lain, atau tab lain
+Turn auto-hide off	Matikan sembunyi otomatis
+Turn auto-hide on	Aktifkan sembunyi otomatis
+Turn off an app's banners in Windows to see it only here	Matikan banner aplikasi di Windows agar hanya tampil di sini
+Turn on location for desktop apps to see networks	Aktifkan lokasi untuk aplikasi desktop agar melihat jaringan
+Turn on the color filter shortcut in Settings once	Aktifkan shortcut filter warna di Pengaturan sekali
+Type your town to see it here	Ketik kota Anda untuk melihatnya di sini
+Typing	Mengetik
+Under the record: the apps' icons, without their names	Di bawah riwayat: ikon aplikasi tanpa namanya
+Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	Di bawah “Publish a calendar”, pilih kalender dan “Can view all details”, lalu Publish.
+Unknown title	Judul tidak diketahui
+Unpin from taskbar	Lepas sematan taskbar
+Unread badges	Lencana belum dibaca
+Until {}	Sampai {}
+Untitled window	Jendela tanpa judul
+Up to 8 calendars can be followed.	Maksimal 8 kalender bisa diikuti.
+Update	Perbarui
+Update ready	Pembaruan siap
+Updated	Diperbarui
+Updates	Pembaruan
+Updates come from the Microsoft Store	Pembaruan datang dari Microsoft Store
+Use FiNotch's taskbar	Gunakan taskbar FiNotch
+VPN	VPN
+Version {}	Versi {}
+Violet	Ungu
+Voice access	Akses suara
+Volume	Volume
+Volume mixer	Mixer volume
+Volume per app	Volume per aplikasi
+Volume with the wheel	Volume dengan gulir
+Volume, Wi-Fi and more in one click	Volume, Wi-Fi, dan lainnya dalam sekali klik
+Wait for this one first	Tunggu proses ini selesai dulu
+Wallpaper	Wallpaper
+Wallpapers	Wallpaper
+Weather	Cuaca
+Website	Situs web
+Weekday	Hari
+What drops down from the island	Yang turun dari pulau
+What the closed island shows	Yang ditampilkan pulau tertutup
+What you copy, kept for later	Yang Anda salin, disimpan untuk nanti
+Whatever you start shows up here	Apa pun yang Anda jalankan muncul di sini
+When a network connects or disconnects	Saat jaringan terhubung atau terputus
+When nothing is playing	Saat tidak ada yang diputar
+When several apps have music, the island shows this one	Saat beberapa aplikasi memutar musik, pulau menampilkan yang ini
+Where FiNotch goes	Lokasi FiNotch
+Where things are kept, and the version	Lokasi penyimpanan data dan versi
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Apakah papan ketik China, Jepang, atau Korea mengetik huruf aslinya atau Latin
+Which assistants the AI tab shows	Asisten yang tampil di tab AI
+Which monitor shows the island	Monitor yang menampilkan pulau
+Which one?	Yang mana?
+Which tabs the open island has, and their keys	Tab yang tampil di pulau terbuka dan pintasannya
+While something plays	Saat ada yang diputar
+Wi-Fi	Wi-Fi
+Wi-Fi is off	Wi-Fi mati
+Wi-Fi or cable; a click shows how fast it is	Wi-Fi atau kabel; klik untuk melihat kecepatannya
+Wider while music plays, with the title and artist beside the cover	Lebih lebar saat musik diputar, dengan judul dan artis di samping sampul
+Widgets	Widget
+Windows	Windows
+Windows Security	Keamanan Windows
+Windows Update	Pembaruan Windows
+Windows accent colour	Warna aksen Windows
+Windows asks for your permission once	Windows meminta izin Anda sekali
+Windows asks once; FiNotch then restarts	Windows meminta izin sekali; FiNotch lalu dimulai ulang
+Windows behind don't show through; music colours still do	Jendela di belakang tidak tembus; warna musik tetap tampil
+Windows blue	Biru Windows
+Windows can't read that picture	Windows tidak bisa membaca gambar itu
+Windows couldn't join {}	Windows tidak bisa terhubung ke {}
+Windows couldn't list Wi-Fi networks	Windows tidak bisa menampilkan jaringan Wi-Fi
+Windows couldn't switch the display mode	Windows tidak bisa mengganti mode tampilan
+Windows didn't allow it just now	Windows belum mengizinkan saat ini
+Windows didn't change the mobile hotspot	Windows tidak mengubah hotspot seluler
+Windows didn't take the certificate	Windows tidak menerima sertifikat
+Windows didn't take the picture	Windows tidak menerima gambar
+Windows didn't turn {} on	Windows tidak menyalakan {}
+Windows features	Fitur Windows
+Windows go under the dock	Jendela lewat di bawah dock
+Windows has no support for this file's format	Windows tidak mendukung format file ini
+Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows belum menemukan perangkat Bluetooth Anda. Jika halaman Bluetooth Windows juga terus mencari, Windows bisa membantu memeriksa masalahnya.
+Windows kept {} on	Windows membiarkan {} menyala
+Windows notifications in the island	Notifikasi Windows di pulau
+Windows refused the change	Windows menolak perubahan
+Windows refused the change ({})	Windows menolak perubahan ({})
+Windows tool	Alat Windows
+Windows' folder wasn't found	Folder Windows tidak ditemukan
+Windows' picture support is missing	Dukungan gambar Windows tidak tersedia
+Windows' search isn't running, so files are left out	Pencarian Windows tidak berjalan, jadi file dilewati
+Wired	Kabel
+With Auto-hide off: maximised windows fill the screen	Saat Sembunyi otomatis mati: jendela maksimal mengisi layar
+With Auto-hide on	Saat Sembunyi otomatis nyala
+With more than one screen	Dengan lebih dari satu layar
+Without it, right-click the island for Settings and Quit	Tanpa itu, klik kanan pulau untuk Pengaturan dan Keluar
+Without it, the strip lights up only under the pointer	Tanpa itu, garis menyala hanya di bawah kursor
+Working on it…	Sedang diproses…
+Write something down…	Tulis sesuatu…
+W{}	M{}
+Yesterday	Kemarin
+You're all caught up	Semua sudah selesai
+Your calendars	Kalender Anda
+Your info	Info Anda
+Your {} minute timer	Timer {} menit Anda
+Yours	Milik Anda
+admin	admin
+min	mnt
+not on this PC yet	belum ada di PC ini
+now	sekarang
+permission wasn't given	izin tidak diberikan
+there is no app to update	tidak ada aplikasi untuk diperbarui
+under 1 min	di bawah 1 mnt
+{} PDFs	{} PDF
+{} a day	{} sehari
+{} bytes	{} bita
+{} days ago	{} hari lalu
+{} documents	{} dokumen
+{} done	{} selesai
+{} events	{} acara
+{} files saved	{} file tersimpan
+{} free	{} bebas
+{} h	{} j
+{} h {} min	{} j {} mnt
+{} is out of range	{} di luar rentang
+{} is ready	{} siap
+{} is taken by another app. Pick other keys in Settings.	{} sudah dipakai aplikasi lain. Pilih tombol lain di Pengaturan.
+{} min	{} mnt
+{} more, scroll here	{} lagi, gulir di sini
+{} on the shelf	{} di rak
+{} pictures	{} gambar
+{} presentations	{} presentasi
+{} sound files	{} file suara
+{} spreadsheets	{} lembar kerja
+{} videos	{} video
+{} — {} windows	{} — {} jendela
+{}, feels like {}	{}, terasa seperti {}
+{}: open the island and click Update	{}: buka pulau dan klik Perbarui
+{}d	{}h
+{}h	{}j
+{}m	{}m
+
+127.0.0.1 JSON-RPC bridge for AI agents	Jembatan JSON-RPC 127.0.0.1 untuk agen AI
+Dock border	Garis tepi dock
+Edge highlight	Sorotan tepi
+Lines between dock groups	Garis pemisah grup dock
+Local MCP server	Server MCP lokal
+Show dividers	Tampilkan pemisah
+Style preset	Preset gaya
+Subtle frosted glass border	Garis tepi kaca buram tipis
+Visual look for the dock	Tampilan visual dock

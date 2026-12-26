@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FiNotch — Dynamic Island &amp; Glass Dock for Windows</title>
+  <meta name="description" content="A lightweight native Rust Dynamic Island notch, glass dock, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11. 3.46 MB. Free & MIT." />
+  <link rel="icon" type="image/svg+xml" href="assets/finotch-icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="nav" role="banner">
+    <a class="nav-brand" href="#top" aria-label="FiNotch home">
+      <img src="assets/finotch-icon.png" alt="FiNotch icon" width="28" height="28" />
+      <span class="wordmark"><span class="fi">Fi</span><span class="notch">Notch</span><span class="dot"></span></span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#sandbox" data-i18n="nav_try">Try it</a>
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#mcp" data-i18n="nav_mcp">MCP</a>
+      <a href="#compare" data-i18n="nav_compare">Compare</a>
+      <a href="#shortcuts" data-i18n="nav_shortcuts">Shortcuts</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="langToggle" class="pill-btn ghost" type="button" aria-label="Switch language">ID</button>
+      <button id="supportBtn" class="pill-btn ghost" type="button" data-i18n="nav_support">Support</button>
+      <a class="pill-btn primary" href="https://github.com/itzluthfi/FiNotch/releases" target="_blank" rel="noopener" data-i18n="nav_download">Download</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="status-dot"></span>
+          <span>v1.4.0 · Windows 10 &amp; 11 · MIT Open-Source</span>
+        </div>
+        <h1 data-i18n="hero_title">Your top edge, finally useful.</h1>
+        <p class="lead" data-i18n="hero_lead">
+          A native Rust Dynamic Island notch and macOS-style glass dock in one 3.46 MB file.
+          Music with lyrics, offline OCR, Pomodoro, Kemenag RI prayer times, water tracking, and a local MCP bridge for AI agents.
+        </p>
+        <div class="hero-cta">
+          <a class="btn-main" href="https://github.com/itzluthfi/FiNotch/releases" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="cta_download">Download finotch.exe</span>
+          </a>
+          <a class="btn-secondary" href="https://github.com/itzluthfi/FiNotch" target="_blank" rel="noopener">
+            <span data-i18n="cta_github">View on GitHub</span>
+          </a>
+        </div>
+        <div class="metrics-row" aria-label="Measured performance">
+          <div class="metric"><strong>3.46 MB</strong><span data-i18n="m_size">Single binary</span></div>
+          <div class="metric"><strong>~23.8 MB</strong><span data-i18n="m_ram">Private RAM (idle)</span></div>
+          <div class="metric"><strong>0</strong><span data-i18n="m_webview">WebView / Electron</span></div>
+          <div class="metric"><strong>1,212</strong><span data-i18n="m_tests">Passing tests</span></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LIVE FINOTCH DESKTOP SANDBOX -->
+      <section id="sandbox" class="stage-wrap" aria-label="Interactive FiNotch preview">
+        <div class="stage-toolbar">
+          <div class="toolbar-group">
+            <span class="toolbar-label" data-i18n="sb_style">Notch style</span>
+            <button class="chip active" data-notch-shape="hanging" type="button">Hanging</button>
+            <button class="chip" data-notch-shape="floating" type="button">Floating</button>
+            <button class="chip" id="edgeToggle" type="button">Edge highlight</button>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label" data-i18n="sb_dock">Dock preset</span>
+            <button class="chip active" data-dock-preset="glass" type="button">Glass</button>
+            <button class="chip" data-dock-preset="minimal" type="button">Minimal</button>
+            <button class="chip" data-dock-preset="notch" type="button">Notch</button>
+            <button class="chip" data-dock-preset="windows" type="button">Windows</button>
+          </div>
+        </div>
+
+        <div class="desktop-stage" id="desktopStage">
+          <div class="stage-glow" aria-hidden="true"></div>
+
+          <!-- LIVE INTERACTIVE ISLAND -->
+          <div class="island hanging" id="liveIsland" role="region" aria-label="Interactive FiNotch Island">
+            <button class="island-closed" id="islandToggle" type="button" aria-expanded="false">
+              <span class="pip-mini" aria-hidden="true"><i></i><i></i></span>
+              <span class="closed-clock" id="liveClock">01:48</span>
+              <span class="closed-sep">·</span>
+              <span class="closed-prayer" id="closedPrayer">Subuh 04:12</span>
+              <span class="eq-bars" id="miniEq" aria-hidden="true"><b></b><b></b><b></b></span>
+            </button>
+
+            <div class="island-open" id="islandOpen">
+              <div class="island-tabs" role="tablist">
+                <button class="i-tab active" data-tab="music" role="tab" type="button">Music</button>
+                <button class="i-tab" data-tab="widgets" role="tab" type="button">Widgets</button>
+                <button class="i-tab" data-tab="tools" role="tab" type="button">Tools</button>
+                <button class="i-tab" data-tab="ai" role="tab" type="button">AI / MCP</button>
+                <button class="i-tab" data-tab="controls" role="tab" type="button">Controls</button>
+                <button class="i-collapse" id="islandClose" type="button" aria-label="Collapse notch">✕</button>
+              </div>
+
+              <!-- TAB: MUSIC -->
+              <div class="i-pane active" data-pane="music">
+                <div class="music-row">
+                  <div class="album-art"><span>♪</span></div>
+                  <div class="music-meta">
+                    <div class="track-title">Midnight Coding</div>
+                    <div class="track-sub">Lo-Fi Sessions · LRCLIB Synced</div>
+                    <div class="lyric-line" id="lyricLine">“Building quiet tools that stay out of your way…”</div>
+                  </div>
+                  <button class="circle-btn" id="playBtn" type="button" aria-label="Play or pause">⏸</button>
+                </div>
+                <div class="seek-wrap">
+                  <span class="mono">1:24</span>
+                  <div class="seek-bar"><div class="seek-fill" id="seekFill" style="width:42%"></div></div>
+                  <span class="mono">3:18</span>
+                </div>
+              </div>
+
+              <!-- TAB: WIDGETS (Live Pomodoro / Water / Prayer) -->
+              <div class="i-pane" data-pane="widgets">
+                <div class="widgets-grid">
+                  <div class="w-card">
+                    <div class="w-head"><span>Surabaya</span><span class="mono">28°C</span></div>
+                    <div class="w-big">Partly Cloudy</div>
+                    <div class="w-sub">Today 25° – 32° · Open-Meteo</div>
+                  </div>
+                  <div class="w-card">
+                    <div class="w-head"><span>Next Prayer</span><span class="mono accent">04:12</span></div>
+                    <div class="w-big">Subuh</div>
+                    <div class="water-strip">
+                      <button class="water-btn" id="waterBtn" type="button">+250 ml · <span id="waterCups">3</span>/8</button>
+                      <div class="mini-prog"><i id="waterFill" style="width:37.5%"></i></div>
+                    </div>
+                  </div>
+                  <div class="w-card center">
+                    <div class="pomo-modes">
+                      <button class="pm active" data-mins="25" type="button">25/5</button>
+                      <button class="pm" data-mins="5" type="button">5m</button>
+                      <button class="pm" data-mins="0" type="button">SW</button>
+                    </div>
+                    <div class="pomo-time mono" id="pomoTime">25:00</div>
+                    <button class="mini-cta" id="pomoStart" type="button">Start</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB: TOOLS (OCR + HEX) -->
+              <div class="i-pane" data-pane="tools">
+                <div class="tools-grid">
+                  <div class="w-card">
+                    <div class="w-head"><span>Smart Capture</span><span class="mono sub">Offline</span></div>
+                    <div class="tool-btns">
+                      <button class="mini-cta" id="simOcr" type="button">Run OCR</button>
+                      <button class="mini-cta alt" id="simHex" type="button">Pick HEX</button>
+                    </div>
+                    <div class="tool-out mono" id="toolOut">Ready · Windows.Media.Ocr (0 MB dep)</div>
+                  </div>
+                  <div class="w-card">
+                    <div class="w-head"><span>Convert Files</span><span class="mono sub">Local</span></div>
+                    <div class="w-sub">PNG ↔ JPG · PDF ↔ Word · MP4 ↔ MP3 · FLAC · CSV</div>
+                    <div class="tag-row">
+                      <span>No upload</span><span>Original untouched</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB: AI / MCP -->
+              <div class="i-pane" data-pane="ai">
+                <div class="tools-grid">
+                  <div class="w-card">
+                    <div class="w-head"><span>Instant Command</span><span class="mono accent">No API key</span></div>
+                    <form id="cmdForm" class="cmd-form">
+                      <input id="cmdInput" type="text" placeholder="Try: timer 10 menit, volume 60, sholat" autocomplete="off" />
+                      <button class="mini-cta" type="submit">Run</button>
+                    </form>
+                    <div class="tool-out" id="cmdOut">Local parser · Indonesian &amp; English</div>
+                  </div>
+                  <div class="w-card">
+                    <div class="w-head"><span>Local MCP Bridge</span><span class="mono accent">127.0.0.1</span></div>
+                    <div class="w-sub">8 tools: notify, progress, todo, note, clipboard, shelf, timer</div>
+                    <button class="mini-cta alt" id="simMcp" type="button">Simulate Agent Ping</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB: CONTROLS -->
+              <div class="i-pane" data-pane="controls">
+                <div class="ctl-grid">
+                  <button class="ctl-tile active" data-ctl type="button">Wi-Fi<small>Connected</small></button>
+                  <button class="ctl-tile active" data-ctl type="button">Bluetooth<small>Ready</small></button>
+                  <button class="ctl-tile" data-ctl type="button">Night Light<small>Off</small></button>
+                  <button class="ctl-tile" data-ctl type="button">DND<small>Quiet</small></button>
+                </div>
+                <div class="ctl-sliders">
+                  <label><span>Volume</span><input type="range" min="0" max="100" value="68" /></label>
+                  <label><span>Brightness</span><input type="range" min="10" max="100" value="82" /></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toast area inside stage -->
+          <div class="stage-toast" id="stageToast" role="status" aria-live="polite"></div>
+
+          <div class="stage-hint">
+            <span data-i18n="sb_hint">Click the notch above to open it, switch tabs, test Pomodoro, Water, OCR, MCP &amp; Dock presets.</span>
+          </div>
+
+          <!-- INTERACTIVE GLASS DOCK -->
+          <div class="glass-dock glass" id="liveDock" aria-label="Interactive FiNotch Dock">
+            <button class="d-item" title="Start" type="button">⊞</button>
+            <button class="d-item" title="Explorer" type="button">📁<i class="d-dot"></i></button>
+            <button class="d-item active" title="Chrome" type="button">🌐<i class="d-dot active"></i></button>
+            <button class="d-item" title="Edge PWA (WhatsApp)" type="button">💬<i class="d-dot"></i></button>
+            <button class="d-item" title="VS Code" type="button">⟨/⟩<i class="d-dot"></i></button>
+            <button class="d-item" title="Antigravity (live WM_SETICON)" type="button">A<i class="d-dot"></i></button>
+            <span class="d-sep"></span>
+            <button class="d-item sm" title="FiNotch" type="button"><img src="assets/finotch-icon.png" alt="FiNotch" width="22" height="22" /></button>
+            <span class="d-tray">93%</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="features" class="section">
+      <div class="section-head">
+        <h2 data-i18n="feat_title">Everything others lock behind Pro — free &amp; native.</h2>
+        <p data-i18n="feat_sub">Real screenshots drawn by FiNotch itself using Direct2D and Windows.UI.Composition.</p>
+      </div>
+      <div class="bento-grid">
+        <article class="bento-card wide">
+          <img src="assets/film.webp" alt="FiNotch live demo" loading="lazy" />
+          <div class="bento-meta">
+            <h3>Fluid Dynamic Island + Glass Dock</h3>
+            <p>Zero per-frame CPU work when idle. Springs and blur run natively on Windows.UI.Composition.</p>
+          </div>
+        </article>
+        <article class="bento-card">
+          <img src="assets/widgets.png" alt="FiNotch Widgets" loading="lazy" />
+          <div class="bento-meta">
+            <h3>Focus, Prayer &amp; Water</h3>
+            <p>Countdown, 25/5/15 Pomodoro, Stopwatch, offline Kemenag RI prayer times, and daily water counter.</p>
+          </div>
+        </article>
+        <article class="bento-card">
+          <img src="assets/tools.png" alt="FiNotch Tools" loading="lazy" />
+          <div class="bento-meta">
+            <h3>Offline OCR &amp; Color Picker</h3>
+            <p>Extract text with <code>Windows.Media.Ocr</code>, sample HEX/RGB/HSL, and convert PDF/media/Office locally.</p>
+          </div>
+        </article>
+        <article class="bento-card">
+          <img src="assets/taskmgr.png" alt="FiNotch Task Manager" loading="lazy" />
+          <div class="bento-meta">
+            <h3>Task Manager (+ NPU)</h3>
+            <p>Live CPU, GPU, RAM, Disk, and NPU graphs with instant End Task.</p>
+          </div>
+        </article>
+        <article class="bento-card">
+          <img src="assets/controls.png" alt="FiNotch Quick Controls" loading="lazy" />
+          <div class="bento-meta">
+            <h3>Quick Controls &amp; Mixer</h3>
+            <p>Wi-Fi, Bluetooth, Night Light, display modes, and per-app audio volume mixer.</p>
+          </div>
+        </article>
+        <article class="bento-card wide">
+          <img src="assets/dock.png" alt="FiNotch Glass Dock" loading="lazy" />
+          <div class="bento-meta">
+            <h3>Taskbar Replacement With Real Fixes</h3>
+            <p>Fixes Electron/Antigravity live window icons (<code>WM_SETICON</code>) and Edge/Chrome PWA active dots (<code>_pin_</code> ↔ <code>_crx_</code>).</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="mcp" class="section split-section">
+      <div>
+        <div class="eyebrow"><span class="status-dot"></span><span>Unique to FiNotch</span></div>
+        <h2>Local MCP Server for AI Coding Agents.</h2>
+        <p class="lead">
+          Let Antigravity, Claude Code, Cursor, or Codex push live progress pills, notifications, todos, notes, shelf files, and timers straight to your notch over authenticated <code>127.0.0.1</code> JSON-RPC 2.0.
+        </p>
+        <ul class="clean-list">
+          <li>Disabled by default — <strong>0 threads, 0 RAM</strong> when off.</li>
+          <li>Zero async runtime bloat — pure <code>std::net::TcpListener</code> + Bearer token.</li>
+          <li>8 ready tools: <code>notch_notify</code>, <code>notch_progress</code>, <code>notch_clear_progress</code>, <code>todo_add</code>, <code>note_append</code>, <code>clipboard_set</code>, <code>shelf_add</code>, <code>timer_start</code>.</li>
+        </ul>
+      </div>
+      <div class="code-card">
+        <div class="code-head">
+          <span>mcp.json</span>
+          <button id="copyMcp" class="copy-btn" type="button">Copy</button>
+        </div>
+<pre><code id="mcpSnippet">{
+  "mcpServers": {
+    "finotch": {
+      "url": "http://127.0.0.1:47321/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;data/mcp.json&gt;"
+      }
+    }
+  }
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="compare" class="section">
+      <div class="section-head">
+        <h2>Honest Comparison</h2>
+        <p>Every core feature in FiNotch stays free and MIT open-source.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="hl">FiNotch</th>
+              <th>Poni</th>
+              <th>Aya Notch</th>
+              <th>Nusa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Open-Source (MIT)</td><td class="hl">✓ Free</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
+            <tr><td>Binary Size</td><td class="hl">3.46 MB</td><td>~8 MB</td><td>~9 MB ZIP</td><td>—</td></tr>
+            <tr><td>Glass Dock (Taskbar Replacement)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td></tr>
+            <tr><td>Offline OCR &amp; HEX Color Picker</td><td class="hl">✓ Free</td><td>—</td><td>Pro (HEX)</td><td>✓ OCR</td></tr>
+            <tr><td>Pomodoro / Stopwatch / Prayer / Water</td><td class="hl">✓ Free</td><td>Partial</td><td>✓ Free</td><td>✓ Free</td></tr>
+            <tr><td>Local MCP Server (AI Agents)</td><td class="hl">✓ Free</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>File Converter &amp; TaskMgr (+NPU)</td><td class="hl">✓ Free</td><td>Partial</td><td>Pro</td><td>—</td></tr>
+            <tr><td>Bahasa Indonesia</td><td class="hl">✓ 15 langs</td><td>✓</td><td>✓ 9 langs</td><td>✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="shortcuts" class="section">
+      <div class="section-head">
+        <h2>Conflict-Free Shortcuts</h2>
+        <p>Designed to leave Windows 11, VS Code, Chrome, and Antigravity bindings untouched.</p>
+      </div>
+      <div class="shortcut-grid">
+        <div class="s-card"><kbd>Alt + `</kbd><span>Toggle FiNotch open / close</span></div>
+        <div class="s-card"><kbd>Alt + Space</kbd><span>Search apps, files &amp; calc</span></div>
+        <div class="s-card"><kbd>Ctrl + PrtSc</kbd><span>Area / window screenshot</span></div>
+        <div class="s-card"><kbd>Space</kbd><span>Quick Look in Explorer</span></div>
+        <div class="s-card"><kbd>Win + 1–9</kbd><span>Focus pinned dock apps</span></div>
+        <div class="s-card"><kbd>Ctrl + Alt + Space</kbd><span>Ask FiNotch (planned)</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-left">
+      <img src="assets/finotch-wordmark.svg" alt="FiNotch" width="180" />
+      <p>Made by <strong>Luthfi Shidqi Habibulloh</strong> · Free &amp; MIT Open-Source.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/itzluthfi/FiNotch" target="_blank" rel="noopener">GitHub @itzluthfi</a>
+      <a href="https://www.tiktok.com/@itzluthfi" target="_blank" rel="noopener">TikTok @itzluthfi</a>
+      <a href="https://www.instagram.com/itzluthfi" target="_blank" rel="noopener">Instagram @itzluthfi</a>
+      <button id="footerSupport" class="link-btn" type="button">Support via QRIS</button>
+    </div>
+  </footer>
+
+  <!-- QRIS MODAL -->
+  <div class="modal-backdrop" id="qrisModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qrisTitle">
+      <button class="modal-close" id="qrisClose" type="button" aria-label="Close modal">✕</button>
+      <h3 id="qrisTitle">Support FiNotch</h3>
+      <p>Scan with any Indonesian bank or e-wallet (GoPay, OVO, DANA, ShopeePay).</p>
+      <div class="qris-frame">
+        <img src="assets/qris.png" alt="QRIS Luthfi Shidqi Habibulloh" />
+      </div>
+      <small>Luthfi Shidqi Habibulloh · Digital &amp; Kreatif</small>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

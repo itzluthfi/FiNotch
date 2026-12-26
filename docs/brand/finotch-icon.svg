@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="glassC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#30343C" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#14161B" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="rimC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <!-- Smoked frosted glass base -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#glassC)" stroke="url(#rimC)" stroke-width="2.5"/>
+  <!-- Minimal companion silhouette (translucent white frosted tint) -->
+  <path d="M68 104V76c0-10 11-16 20-10l20 13h40l20-13c9-6 20 0 20 10v28c12 9 20 23 20 39 0 28-22 50-50 50H98c-28 0-50-22-50-50 0-16 8-30 20-39z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+  <!-- Expressive calm eyes -->
+  <rect x="96" y="122" width="16" height="30" rx="8" fill="#F2F4F8"/>
+  <rect x="144" y="122" width="16" height="30" rx="8" fill="#F2F4F8"/>
+  <!-- Tiny cyan F-bar accent / mouth -->
+  <rect x="117" y="164" width="22" height="5" rx="2.5" fill="#2BE4EA"/>
+  <!-- Subtle F badge in top-right corner of the glass card -->
+  <rect x="184" y="28" width="40" height="40" rx="12" fill="#0D0E11" fill-opacity="0.5" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5"/>
+  <path d="M197 38h16v4.5h-11v5h8.5v4.5H202V60h-5V38z" fill="#F2F4F8"/>
+</svg>
