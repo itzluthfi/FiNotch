@@ -16,7 +16,19 @@
 
 <img src="docs/pictures/film.webp" width="820" alt="FiNotch opening with music, natural-language reminders, file shelf, and glass dock">
 
+<sub>🎬 **Full 40s Launch Film (1080p + Ambient Soundtrack &amp; SFX):** generated via <code>scripts/render_trailer_v2.py</code> → <code>dist/finotch-showcase-v2.mp4</code> (add Gemini TTS via <code>scripts/generate_gemini_tts.py</code>) · 🌐 **Interactive Live Demo:** <a href="web/index.html"><code>web/index.html</code></a> (Vercel-ready)</sub>
+
 </div>
+
+---
+
+## Video Showcase & Live Preview
+
+| Preview | What You See |
+|---|---|
+| **[Full Launch Trailer v2 (40s, 1080p, Audio + SFX)](scripts/render_trailer_v2.py)** | Real animated `film.webp` interaction, Music + Widgets dual panel, fanned 3D Tools / TaskMgr+NPU / File Shelf deck, **live MCP JSON-RPC demo**, Settings customization, Glass Dock, and kinetic editorial typography. |
+| **[Gemini TTS Narrator Script](scripts/generate_gemini_tts.py)** | Drop in `$env:GEMINI_API_KEY` to generate natural Indonesian voiceover (`gemini-3.8-flash-tts`) auto-mixed with the soundtrack. |
+| **[Interactive Web Sandbox (`web/`)](web/index.html)** | Clickable Dynamic Island simulator (Music, Pomodoro, Water, Prayer, OCR/HEX, MCP ping, Dock presets) ready for **Vercel** (`Root Directory: web`). |
 
 ---
 
