@@ -62,14 +62,23 @@
       <!-- RUST & MEMORY EFFICIENCY HIGHLIGHT CARD -->
       <div class="perf-highlight" aria-label="Native Rust efficiency comparison">
         <div class="perf-head">
-          <div>
-            <span class="rust-badge">🦀 Pure Rust · Direct2D · Windows.UI.Composition</span>
-            <h2>Built to disappear into your RAM.</h2>
-            <p>Zero Chromium. Zero WebView2. Zero runtime bloat — measured live on Windows 11 x64.</p>
+          <div class="perf-title-row">
+            <div class="rust-emblem" aria-label="Built with Rust">
+              <svg viewBox="0 0 100 100" width="44" height="44" fill="currentColor" aria-hidden="true">
+                <path d="M50 8l6 7.5 9.3-2.5 2.5 9.3 9.5 1.8-1.1 9.5 8.2 5.1-4.5 8.5 5.6 7.8-7.2 6.4 2.2 9.4-9.1 3.3-1.4 9.5-9.5-.4-4.7 8.4-8.8-3.8-7.5 6-6.9-6.7-9.2 2.9-3.9-8.8-9.5-1.4-.2-9.6-8.7-4.1 3.4-9-6.5-7 6.5-7-3.4-9 8.7-4.1.2-9.6 9.5-1.4 3.9-8.8 9.2 2.9 6.9-6.7 7.5 6 8.8-3.8 4.7 8.4z" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round"/>
+                <circle cx="50" cy="50" r="26" fill="none" stroke="currentColor" stroke-width="5.5"/>
+                <text x="50" y="61" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="36" font-weight="900" fill="currentColor">R</text>
+              </svg>
+            </div>
+            <div>
+              <span class="rust-badge">Pure Rust · Direct2D · Windows.UI.Composition</span>
+              <h2>Native Rust. 21 MB RAM.</h2>
+              <p>No Chromium. No WebView2. Measured on Windows 11 x64.</p>
+            </div>
           </div>
           <div class="perf-stat-big">
             <strong>~10×</strong>
-            <span>lighter than Electron apps</span>
+            <span>lighter than Electron</span>
           </div>
         </div>
         <div class="perf-bars">
@@ -283,8 +292,8 @@
 
     <section id="features" class="section reveal">
       <div class="section-head">
-        <h2 data-i18n="feat_title">Everything others lock behind Pro — free &amp; native.</h2>
-        <p data-i18n="feat_sub">Real screenshots drawn by FiNotch itself using Direct2D and Windows.UI.Composition.</p>
+        <h2 data-i18n="feat_title">All features included. Free &amp; MIT.</h2>
+        <p data-i18n="feat_sub">Captured directly from FiNotch on Windows 11.</p>
       </div>
 
       <!-- 1080p HD Launch Film with Real Voiceover -->
@@ -297,11 +306,11 @@
         </div>
         <div class="bento-meta film-meta">
           <div>
-            <h3>Fluid Dynamic Island + Glass Dock · 1080p Launch Film</h3>
-            <p>Full HD 30 fps H.264 + AAC stereo voiceover (<code>gemini-3.8-flash-tts</code> Sulafat). Zero per-frame CPU work when idle.</p>
+            <h3>Launch Film</h3>
+            <p>1080p · 30 fps · Indonesian voiceover.</p>
           </div>
           <div class="film-actions">
-            <button class="pill-btn ghost" id="filmUnmuteBtn" type="button">Play with Sound</button>
+            <button class="pill-btn ghost" id="filmUnmuteBtn" type="button">Unmute Sound</button>
             <a class="pill-btn ghost" href="assets/finotch-showcase-v3.mp4" download="finotch-showcase-v3.mp4">Download MP4</a>
           </div>
         </div>
@@ -309,7 +318,7 @@
 
       <!-- Auto-Sliding Real App Panel Showcase (All 14 real panels!) -->
       <div class="carousel-bar">
-        <div class="eyebrow" style="margin:0"><span class="status-dot"></span><span>Real App Panels · Auto-Slides (hover to pause)</span></div>
+        <div class="eyebrow" style="margin:0"><span class="status-dot"></span><span>App Panels</span></div>
         <div class="carousel-controls">
           <button class="c-arrow" id="featPrev" type="button" aria-label="Previous panel">←</button>
           <span class="c-count" id="featCount">01 / 14</span>
@@ -338,15 +347,15 @@
 
     <section id="mcp" class="section split-section">
       <div>
-        <div class="eyebrow"><span class="status-dot"></span><span>Unique to FiNotch</span></div>
-        <h2>Local MCP Server for AI Coding Agents.</h2>
+        <div class="eyebrow"><span class="status-dot"></span><span>AI &amp; Automation</span></div>
+        <h2>Local MCP Server</h2>
         <p class="lead">
-          Let Antigravity, Claude Code, Cursor, or Codex push live progress pills, notifications, todos, notes, shelf files, and timers straight to your notch over authenticated <code>127.0.0.1</code> JSON-RPC 2.0.
+          Connect Antigravity, Claude Code, Cursor, or Codex directly over <code>127.0.0.1</code> JSON-RPC 2.0.
         </p>
         <ul class="clean-list">
-          <li>Disabled by default — <strong>0 threads, 0 RAM</strong> when off.</li>
-          <li>Zero async runtime bloat — pure <code>std::net::TcpListener</code> + Bearer token.</li>
-          <li>8 ready tools: <code>notch_notify</code>, <code>notch_progress</code>, <code>notch_clear_progress</code>, <code>todo_add</code>, <code>note_append</code>, <code>clipboard_set</code>, <code>shelf_add</code>, <code>timer_start</code>.</li>
+          <li>Off by default: <strong>0 threads, 0 RAM</strong>.</li>
+          <li>Pure <code>std::net::TcpListener</code> + Bearer token.</li>
+          <li>8 tools: <code>notch_notify</code>, <code>notch_progress</code>, <code>notch_clear_progress</code>, <code>todo_add</code>, <code>note_append</code>, <code>clipboard_set</code>, <code>shelf_add</code>, <code>timer_start</code>.</li>
         </ul>
       </div>
       <div class="code-card">
@@ -369,8 +378,8 @@
 
     <section id="compare" class="section reveal">
       <div class="section-head">
-        <h2>Honest Comparison</h2>
-        <p>Where FiNotch leads, and where rivals still do things we haven't shipped yet. Slide or hover the 3D cards.</p>
+        <h2>Comparison</h2>
+        <p>Side-by-side with current Windows notches.</p>
       </div>
 
       <div class="carousel-bar">
@@ -508,8 +517,8 @@
 
     <section id="shortcuts" class="section">
       <div class="section-head">
-        <h2>Conflict-Free Shortcuts</h2>
-        <p>Designed to leave Windows 11, VS Code, Chrome, and Antigravity bindings untouched.</p>
+        <h2>Shortcuts</h2>
+        <p>Built not to collide with Windows or IDE bindings.</p>
       </div>
       <div class="shortcut-grid">
         <div class="s-card"><kbd>Alt + `</kbd><span>Toggle FiNotch open / close</span></div>
@@ -551,7 +560,7 @@
   <div class="loop-seam" id="loopSeam" aria-label="Infinite scroll seam">
     <span class="seam-line"></span>
     <span class="seam-pill">
-      <span>↻ Keep scrolling · seamless cycle</span>
+      <span>↻ Scroll to restart</span>
       <button id="loopToggle" type="button" aria-pressed="true">Loop: On</button>
     </span>
     <span class="seam-line"></span>

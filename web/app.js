@@ -208,18 +208,18 @@ const I18N = {
     nav_support: "Dukung",
     nav_download: "Unduh",
     hero_title: "Tepi atas layarmu, akhirnya berguna.",
-    hero_lead: "Notch Dynamic Island dan glass dock bergaya macOS dalam satu file Rust 3,50 MB. Karakter Pip hidup, musik + lirik, OCR offline, Pomodoro, jadwal shalat 38 kota Kemenag RI, tracker minum, dan server MCP lokal.",
+    hero_lead: "Notch Dynamic Island dan glass dock dalam satu file Rust 3,51 MB. Pip, musik + lirik, OCR offline, Pomodoro, jadwal shalat 38 kota, dan MCP lokal.",
     cta_download: "Unduh finotch.exe",
     cta_github: "Lihat di GitHub",
     m_size: "Satu binary",
-    m_ram: "RAM privat (idle)",
+    m_ram: "RAM idle",
     m_webview: "WebView / Electron",
     m_tests: "Test lulus",
     sb_style: "Gaya notch",
     sb_dock: "Preset dock",
-    sb_hint: "Klik notch di atas untuk membukanya, ganti tab, coba Pomodoro, Minum, OCR, MCP & preset Dock.",
-    feat_title: "Semua yang di tempat lain Pro — gratis & native.",
-    feat_sub: "Tangkapan layar asli yang digambar langsung oleh FiNotch memakai Direct2D & Windows.UI.Composition."
+    sb_hint: "Klik notch di atas, ganti tab, coba Pomodoro, Minum, OCR, MCP & Dock.",
+    feat_title: "Semua fitur gratis. Native & MIT.",
+    feat_sub: "Tangkapan layar asli dari FiNotch di Windows 11."
   }
 };
 const enSnap = {};
