@@ -31,6 +31,55 @@ pub fn transparency_enabled() -> bool {
     r.is_err() || v != 0
 }
 
+/// Applies real behind-window Acrylic blur (`SetWindowCompositionAttribute`,
+/// `ACCENT_ENABLE_ACRYLICBLURBEHIND`) so live open app windows blur cleanly
+/// through the Glass Dock on Windows 10 & Windows 11 (including Build 26300+).
+/// Passing `None` disables the accent policy.
+pub fn apply_acrylic_blur(hwnd_raw: isize, tint: Option<Rgba>) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    use windows::core::s;
+
+    #[repr(C)]
+    struct AccentPolicy {
+        state: i32,
+        flags: u32,
+        gradient_color: u32,
+        animation_id: i32,
+    }
+    #[repr(C)]
+    struct WinCompAttrData {
+        attribute: i32,
+        data: *mut core::ffi::c_void,
+        size: usize,
+    }
+    type SetWinCompAttrFn = unsafe extern "system" fn(HWND, *mut WinCompAttrData) -> i32;
+
+    if hwnd_raw == 0 {
+        return;
+    }
+    unsafe {
+        let Ok(user32) = GetModuleHandleW(w!("user32.dll")) else { return };
+        let Some(proc_addr) = GetProcAddress(user32, s!("SetWindowCompositionAttribute")) else { return };
+        let set_attr: SetWinCompAttrFn = core::mem::transmute(proc_addr);
+        let mut policy = match tint {
+            Some(c) => {
+                // ABGR packed color; clamp alpha low enough so frosted blur reads clearly.
+                let a = u32::from(c.3.clamp(0x28, 0xCC));
+                let abgr = (a << 24) | (u32::from(c.2) << 16) | (u32::from(c.1) << 8) | u32::from(c.0);
+                AccentPolicy { state: 4, flags: 2, gradient_color: abgr, animation_id: 0 }
+            }
+            None => AccentPolicy { state: 0, flags: 0, gradient_color: 0, animation_id: 0 },
+        };
+        let mut data = WinCompAttrData {
+            attribute: 19, // WCA_ACCENT_POLICY
+            data: (&mut policy as *mut AccentPolicy).cast(),
+            size: size_of::<AccentPolicy>(),
+        };
+        let _ = set_attr(HWND(hwnd_raw as *mut _), &mut data);
+    }
+}
+
 /// Whether Windows blurs what is behind a window of ours. It takes the
 /// transparency effects and Windows 11, which draws that blur; Windows 10
 /// draws none, whatever its settings say.

@@ -538,11 +538,13 @@ code, pre, .mono { font-family: var(--mono); }
 .d-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.16); margin: 0 4px; }
 .d-tray { font-size: 12px; color: var(--sub); padding-left: 4px; font-variant-numeric: tabular-nums; }
 
-/* Sections */
+/* Sections (content-visibility skips offscreen paint for 60fps scroll) */
 .section {
   max-width: 1120px;
   margin: 0 auto;
   padding: 72px 20px 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }
 .section-head { text-align: center; margin-bottom: 34px; }
 .section-head h2 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.03em; }

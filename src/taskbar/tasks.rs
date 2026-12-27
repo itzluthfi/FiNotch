@@ -102,11 +102,80 @@ fn same_aumid(a: &str, b: &str) -> bool {
     }
 }
 
-/// The pin a window goes under: the one with its own app id, else the first
-/// of its program.
-fn pin_of(w: &TaskWindow, pins: &[PinKeys]) -> Option<usize> {
+/// Browser family name for Edge/Chrome/Chromium AUMID matching.
+fn browser_family(aumid: &str) -> Option<&'static str> {
+    let low = aumid.to_ascii_lowercase();
+    if low.contains("msedge") || low.contains("microsoftedge") {
+        Some("msedge")
+    } else if low.contains("chrome") {
+        Some("chrome")
+    } else if low.contains("brave") {
+        Some("brave")
+    } else if low.contains("vivaldi") {
+        Some("vivaldi")
+    } else {
+        None
+    }
+}
+
+/// Strips leading unread counter prefixes like `"(171) "` from browser tab titles.
+fn strip_unread_prefix(title: &str) -> &str {
+    let t = title.trim_start();
+    if let Some(rest) = t.strip_prefix('(')
+        && let Some(end) = rest.find(')')
+    {
+        let inside = &rest[..end];
+        if !inside.is_empty() && inside.bytes().all(|b| b.is_ascii_digit() || b == b'+') {
+            return rest[end + 1..].trim_start();
+        }
+    }
+    t
+}
+
+/// Matches a plain browser window (e.g. `AUMID="MSEdge"`, title
+/// `"(171) WhatsApp - Personal - Microsoft Edge"`) to a pinned PWA of the same
+/// browser family when its display name matches a title segment.
+fn pwa_title_match(w: &TaskWindow, pin_aumid: &str, pin_name: &str) -> bool {
+    if pwa_app_hash(pin_aumid).is_none() || pin_name.trim().len() < 3 {
+        return false;
+    }
+    let Some(win_id) = w.aumid.as_deref() else { return false };
+    if pwa_app_hash(win_id).is_some() {
+        return false;
+    }
+    let (Some(pf), Some(wf)) = (browser_family(pin_aumid), browser_family(win_id)) else {
+        return false;
+    };
+    if pf != wf {
+        return false;
+    }
+    let clean = strip_unread_prefix(&w.title).to_ascii_lowercase();
+    let target = pin_name.trim().to_ascii_lowercase();
+    clean == target
+        || clean
+            .split(" - ")
+            .flat_map(|s| s.split(" — "))
+            .flat_map(|s| s.split(" | "))
+            .any(|seg| seg.trim() == target)
+}
+
+/// The pin a window goes under: a pinned PWA whose name matches a normal
+/// browser tab's title, else exact app id (`_pin_` ↔ `_crx_`), else exe match.
+fn pin_of(w: &TaskWindow, pins: &[PinKeys], pin_names: &[Option<String>]) -> Option<usize> {
+    let by_pwa_title = |(i, p): (usize, &PinKeys)| {
+        let (Some(id), Some(name)) = (p.aumid.as_deref(), pin_names.get(i).and_then(|n| n.as_deref())) else {
+            return false;
+        };
+        pwa_title_match(w, id, name)
+    };
+    if let Some(i) = pins.iter().enumerate().position(by_pwa_title) {
+        return Some(i);
+    }
     let by_id = |p: &PinKeys| matches!((p.aumid.as_deref(), w.aumid.as_deref()), (Some(a), Some(b)) if same_aumid(a, b));
-    pins.iter().position(by_id).or_else(|| pins.iter().position(|p| matches_pin(w, p)))
+    if let Some(i) = pins.iter().position(by_id) {
+        return Some(i);
+    }
+    pins.iter().position(|p| matches_pin(w, p))
 }
 
 pub fn matches_pin(w: &TaskWindow, p: &PinKeys) -> bool {
@@ -200,6 +269,7 @@ pub struct Group {
 #[derive(Default)]
 pub struct TaskList {
     pins: Vec<PinKeys>,
+    pin_names: Vec<Option<String>>,
     /// Task windows in the order they arrived.
     windows: Vec<TaskWindow>,
     flashing: Vec<isize>,
@@ -225,9 +295,17 @@ impl TaskList {
         self.rebuild();
     }
 
+    pub fn set_pin_names(&mut self, names: Vec<Option<String>>) {
+        self.pin_names = names;
+        self.rebuild();
+    }
+
     /// Puts the pin in slot `from` in slot `to`, the others making way.
     pub fn move_pin(&mut self, from: usize, to: usize) {
         self.pins = super::drag::moved(&self.pins, from, to);
+        if self.pin_names.len() > from.max(to) {
+            self.pin_names = super::drag::moved(&self.pin_names, from, to);
+        }
         self.rebuild();
     }
 
@@ -353,7 +431,7 @@ impl TaskList {
             .map(|(i, p)| Group { key: pin_key(i, p), pin: Some(i), windows: Vec::new(), flashing: false })
             .collect();
         for w in &self.windows {
-            if let Some(i) = pin_of(w, &self.pins) {
+            if let Some(i) = pin_of(w, &self.pins, &self.pin_names) {
                 groups[i].windows.push(w.hwnd);
                 continue;
             }
@@ -828,6 +906,31 @@ mod tests {
             exe: r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe".into(),
         };
         assert!(matches_pin(&win, &pin));
-        assert_eq!(pin_of(&win, &[pin]), Some(0));
+        assert_eq!(pin_of(&win, &[pin], &[Some("WhatsApp".into())]), Some(0));
+    }
+
+    #[test]
+    fn edge_whatsapp_tab_matches_whatsapp_pwa_pin_and_keeps_new_tab_on_edge() {
+        let edge_pin = PinKeys { aumid: Some("MSEdge".into()), exe: Some(r"C:\Edge\msedge.exe".into()) };
+        let wa_pin = PinKeys {
+            aumid: Some("Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe!App:MSEdge._pin_hnpfjngllnfapefoaidbinmjnm".into()),
+            exe: None,
+        };
+        let pins = vec![edge_pin, wa_pin];
+        let names = vec![Some("Microsoft Edge".into()), Some("WhatsApp".into())];
+        let wa_tab = TaskWindow {
+            hwnd: 100,
+            title: "(171) WhatsApp - Personal - Microsoft Edge".into(),
+            aumid: Some("MSEdge".into()),
+            exe: r"C:\Edge\msedge.exe".into(),
+        };
+        let new_tab = TaskWindow {
+            hwnd: 101,
+            title: "New Tab - Personal - Microsoft Edge".into(),
+            aumid: Some("MSEdge".into()),
+            exe: r"C:\Edge\msedge.exe".into(),
+        };
+        assert_eq!(pin_of(&wa_tab, &pins, &names), Some(1));
+        assert_eq!(pin_of(&new_tab, &pins, &names), Some(0));
     }
 }

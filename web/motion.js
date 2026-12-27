@@ -30,6 +30,35 @@
   window.addEventListener("scroll", updateProgress, { passive: true });
   updateProgress();
 
+  // Scroll-triggered Launch Film autoplay (starts muted for reliable browser autoplay; pauses when offscreen)
+  const film = document.getElementById("launchFilm");
+  const unmuteBtn = document.getElementById("filmUnmuteBtn");
+  if (film && "IntersectionObserver" in window && !reduced) {
+    film.muted = true;
+    film.playsInline = true;
+    let userPaused = false;
+    let autoPlaying = false;
+    film.addEventListener("pause", () => { if (autoPlaying) userPaused = true; });
+    film.addEventListener("play", () => { if (!film.muted) userPaused = false; });
+    if (unmuteBtn) unmuteBtn.textContent = "Unmute Sound";
+    const videoIO = new IntersectionObserver((entries) => {
+      entries.forEach((ent) => {
+        if (ent.isIntersecting && ent.intersectionRatio >= 0.38) {
+          if (!userPaused && film.paused) {
+            autoPlaying = true;
+            film.play().then(() => {
+              if (unmuteBtn) unmuteBtn.textContent = film.muted ? "Unmute Sound" : "Sound On";
+            }).catch(() => {});
+          }
+        } else if (!ent.isIntersecting && !film.paused) {
+          autoPlaying = false;
+          film.pause();
+        }
+      });
+    }, { threshold: [0, 0.38, 0.7] });
+    videoIO.observe(film);
+  }
+
   // Keep dock clock synced live
   const dockClock = document.getElementById("dockClock");
   function tickDock() {

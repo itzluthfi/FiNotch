@@ -250,6 +250,7 @@ Icons grow under the pointer
 Icons on a side dock
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
+In notch
 In {} days
 Inline chat & quick commands inside the AI tab
 Install
@@ -463,6 +464,7 @@ Pick an area or a window, from any app
 Pin to taskbar
 Pinned
 Pinned items are always kept
+Pip companion
 Player doesn't report progress
 Player to follow
 Point at the closed island, or click it
@@ -547,6 +549,8 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Smart
+Smart hides during music and focus
 Snow
 Solid when closed
 Some files are still in use: {}

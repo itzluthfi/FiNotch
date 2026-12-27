@@ -15,7 +15,7 @@ use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{
     IShellItem, IShellItem2, IShellLinkW, KF_FLAG_DEFAULT, SEE_MASK_FLAG_NO_UI, SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHCreateItemFromIDList,
-    SHCreateItemFromParsingName, SHELLEXECUTEINFOW, SHGetIDListFromObject, SHGetKnownFolderPath, SHGetNameFromIDList, SIGDN_DESKTOPABSOLUTEPARSING,
+    SHCreateItemFromParsingName, SHELLEXECUTEINFOW, SHGetIDListFromObject, SHGetKnownFolderPath, SHGetNameFromIDList, SIGDN_DESKTOPABSOLUTEPARSING, SIGDN_NORMALDISPLAY,
     ShellExecuteExW, ShellLink,
 };
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SW_SHOWNORMAL};
@@ -346,6 +346,14 @@ pub fn keys_for(entry: &str) -> PinKeys {
         PinTarget::Path(p) if p.to_lowercase().ends_with(".lnk") => link_keys(&p),
         PinTarget::Path(p) => PinKeys { aumid: None, exe: Some(p) },
     }
+}
+
+/// Human-readable display name of a pinned item (e.g. `"WhatsApp"` for an Edge PWA pin).
+pub fn display_name(entry: &str) -> Option<String> {
+    let item: IShellItem = unsafe { SHCreateItemFromParsingName(&HSTRING::from(entry), None) }.ok()?;
+    let name = unsafe { take_shell_string(item.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?) }?;
+    let trimmed = name.trim();
+    if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
 }
 
 /// `PKEY_Link_TargetParsingPath`: the program behind a Start entry.

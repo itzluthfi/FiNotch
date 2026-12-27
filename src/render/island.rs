@@ -331,6 +331,29 @@ impl IslandVisual {
         Ok(())
     }
 
+    /// Applies real behind-window Acrylic blur (`SetWindowCompositionAttribute`)
+    /// for dock windows so live app windows behind the dock (e.g. Chrome/Edge)
+    /// blur cleanly even on Windows 11 26H2+ where `HostBackdropBrush` renders solid.
+    pub fn set_dock_theme(&mut self, t: &Theme) -> Result<()> {
+        let c = &self.dev_compositor;
+        match t.backdrop {
+            Backdrop::Glass if super::transparency_enabled() => {
+                super::apply_acrylic_blur(self.hwnd, Some(t.tint));
+                // Keep the composition backdrop transparent so the OS Acrylic blur shows straight through.
+                let sheen = Rgba(0xFF, 0xFF, 0xFF, 0x0A);
+                let sheen_brush: CompositionBrush = c.CreateColorBrushWithColor(color(sheen))?.cast()?;
+                self.backdrop.SetBrush(None::<&CompositionBrush>)?;
+                self.tint.SetBrush(&sheen_brush)?;
+                self.shoulders.set_brushes(&sheen_brush, None)?;
+            }
+            _ => {
+                super::apply_acrylic_blur(self.hwnd, None);
+                self.set_theme(t)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Shows or hides the whole island (fullscreen apps, tray "Pause").
     pub fn set_visible(&self, visible: bool) -> Result<()> {
         self.root.SetIsVisible(visible)

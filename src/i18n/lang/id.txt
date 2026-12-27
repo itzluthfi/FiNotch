@@ -796,3 +796,7 @@ No API key	Belum ada kunci API
 Paste URL	Tempel URL
 Paste key	Tempel kunci
 Paste model	Tempel model
+Pip companion	Karakter Pip
+Smart hides during music and focus	Mode pintar sembunyi saat musik & fokus
+Smart	Pintar
+In notch	Di notch

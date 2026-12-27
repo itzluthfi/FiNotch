@@ -510,15 +510,18 @@
 }
 .fn-ai-tile:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-1px); }
 .fn-ai-badge {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
   display: grid;
   place-items: center;
-  font-size: 13px;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.14);
+  background: transparent;
 }
+.fn-ai-badge img { width: 26px; height: 26px; object-fit: contain; display: block; }
+.fn-ai-badge img[alt="ChatGPT"],
+.fn-ai-badge img[alt="Grok"],
+.fn-ai-badge img[alt="NotebookLM"],
+.fn-ai-badge img[alt="Kimi"] { filter: brightness(0) invert(1); }
 
 /* ==== SHARED INPUT / BUTTONS / CHIPS ==== */
 .fn-btn-w {
@@ -632,6 +635,9 @@
 .fn-tm-box small { display: flex; justify-content: space-between; font-size: 10px; color: rgba(245,247,250,0.68); margin-bottom: 4px; }
 .fn-row-list { display: grid; gap: 5px; overflow: auto; }
 .fn-row-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.06); font-size: 12px; }
+.fn-ri { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.fn-ri svg, .fn-sub svg { width: 13.5px; height: 13.5px; flex-shrink: 0; opacity: 0.85; }
+.fn-tool-card svg { width: 22px; height: 22px; opacity: 0.94; }
 .fn-wall-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex: 1; }
 .fn-wall-swatch { border-radius: 14px; border: 2px solid transparent; cursor: pointer; display: flex; align-items: flex-end; padding: 8px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 .fn-wall-swatch.on { border-color: #f5f7fa; }

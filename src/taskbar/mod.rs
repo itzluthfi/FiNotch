@@ -119,6 +119,9 @@ const TIMER_NET_LIVE: usize = 16;
 const TIMER_TRAY_MENU: usize = 17;
 /// The docks come above other topmost windows once the windows have settled.
 const TIMER_RAISE: usize = 18;
+/// Animates macOS-style launch bounce on dock icons until their window opens.
+const TIMER_BOUNCE: usize = 19;
+const BOUNCE_MS: u32 = 16;
 /// Longer than Windows takes to bring every window back after Win+D.
 const RAISE_MS: u32 = 700;
 const LANG_MS: u32 = 300;
@@ -344,6 +347,8 @@ struct Host {
     badges: badges::Badges,
     /// The screen (monitor id) each window is on.
     screens: HashMap<isize, String>,
+    /// Icons currently hopping with macOS-style launch bounce `(group_key, started)`.
+    bouncing: Vec<(String, std::time::Instant)>,
     /// A window just minimised or restored from a dock: (hwnd, bar index, ms since boot).
     min_bar: Option<(isize, usize, u64)>,
     /// A button held down, or dragged.
@@ -617,6 +622,7 @@ impl Host {
             flyout_press: None,
             over: drop::DragOver::default(),
             number_keys: None,
+            bouncing: Vec::new(),
         };
         if mode == Mode::Real {
             // The watchdog first: from the moment Windows' bar is hidden,
@@ -728,7 +734,7 @@ impl Host {
         for m in mons {
             match Bar::new(&self.dev, &m, &self.cfg, self.side) {
                 Ok(mut b) => {
-                    if let Err(e) = b.visual.set_theme(&self.theme) {
+                    if let Err(e) = b.visual.set_dock_theme(&self.theme) {
                         log::debug(&format!("taskbar theme failed: {e}"));
                     }
                     self.bars.push(b);
@@ -841,7 +847,7 @@ impl Host {
     fn set_theme(&mut self, t: &Theme) {
         self.theme = t.clone();
         for b in &mut self.bars {
-            if let Err(e) = b.visual.set_theme(t) {
+            if let Err(e) = b.visual.set_dock_theme(t) {
                 log::debug(&format!("taskbar theme failed: {e}"));
             }
         }
@@ -1127,6 +1133,7 @@ impl Host {
             self.cfg.windows_pins = Some(windows);
         }
         self.tasks.set_pins(entries.iter().map(|e| known.keys(e)).collect());
+        self.tasks.set_pin_names(entries.iter().map(|e| pins::display_name(e)).collect());
         log::debug(&format!("taskbar: pins took {} ms", started.elapsed().as_millis()));
     }
 
@@ -1215,11 +1222,51 @@ impl Host {
         }
     }
 
+    pub(super) fn bounce_offset_for(&self, key: &str) -> f32 {
+        let Some((_, started)) = self.bouncing.iter().find(|(k, _)| k == key) else { return 0.0 };
+        let t = started.elapsed().as_secs_f32();
+        if t >= 3.2 {
+            return 0.0;
+        }
+        let decay = (-t * 0.65).exp();
+        -(t * 7.8).sin().abs() * 11.0 * decay
+    }
+
+    pub(super) fn start_bounce(&mut self, key: &str) {
+        self.bouncing.retain(|(k, _)| k != key);
+        self.bouncing.push((key.to_string(), std::time::Instant::now()));
+        if let Some(first) = self.bars.first() {
+            unsafe {
+                SetTimer(Some(first.hwnd), TIMER_BOUNCE, BOUNCE_MS, None);
+            }
+        }
+    }
+
+    fn on_bounce_timer(&mut self) {
+        let groups = self.tasks.groups();
+        self.bouncing.retain(|(key, started)| {
+            let still_closed = !groups.iter().any(|g| g.key == *key && !g.windows.is_empty());
+            still_closed && started.elapsed().as_secs_f32() < 3.2
+        });
+        self.redraw_all();
+        if self.bouncing.is_empty()
+            && let Some(first) = self.bars.first()
+        {
+            unsafe {
+                let _ = KillTimer(Some(first.hwnd), TIMER_BOUNCE);
+            }
+        }
+    }
+
     /// Runs `f` on the task list and redraws when a button changed (a title
     /// alone changes nothing on the dock).
     fn update_tasks(&mut self, f: impl FnOnce(&mut TaskList) -> bool) {
         let (groups, active) = (self.tasks.groups().to_vec(), self.tasks.active());
         if f(&mut self.tasks) && (self.tasks.groups() != groups.as_slice() || self.tasks.active() != active) {
+            if !self.bouncing.is_empty() {
+                let gs = self.tasks.groups();
+                self.bouncing.retain(|(key, _)| !gs.iter().any(|g| g.key == *key && !g.windows.is_empty()));
+            }
             log::debug(&format!("taskbar: {} buttons", self.tasks.groups().len()));
             self.redraw_all();
             self.refresh_flyout();
@@ -1367,6 +1414,7 @@ impl Host {
             WM_TIMER if wp.0 == peekbar::TIMER_PEEK => self.on_peek_timer(i),
             WM_TIMER if wp.0 == peekbar::TIMER_AIM => self.on_aim_timer(i),
             WM_TIMER if wp.0 == TIMER_LENS => self.on_lens_timer(i),
+            WM_TIMER if wp.0 == TIMER_BOUNCE => self.on_bounce_timer(),
             WM_APP_NUMBER => self.on_number(wp.0, lp.0 != 0),
             WM_APP_PINS => self.on_windows_pins(),
             WM_APP_NET => self.on_net_changed(),
@@ -1678,7 +1726,7 @@ mod tests {
 
     #[test]
     fn the_dock_timers_never_share_an_id() {
-        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE];
+        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, TIMER_BOUNCE];
         let mut seen = std::collections::HashSet::new();
         assert!(ids.iter().all(|i| seen.insert(*i)), "{ids:?}");
         // Win+Space changes it without a reliable word from Windows (#37),

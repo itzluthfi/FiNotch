@@ -803,3 +803,7 @@ No API key	API anahtarı yok
 Paste URL	URL yapıştır
 Paste key	Anahtar yapıştır
 Paste model	Model yapıştır
+Pip companion	Pip companion
+Smart hides during music and focus	Smart hides during music and focus
+Smart	Smart
+In notch	In notch

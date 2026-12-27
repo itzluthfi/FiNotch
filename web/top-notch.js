@@ -33,6 +33,26 @@
     pause: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>`,
     play: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>`,
     next: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 12L4 6v12l9-6zm9 0l-9-6v12l9-6z"/></svg>`,
+    vol: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>`,
+    pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
+    moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`,
+    drop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7l5.7 6.8a7.4 7.4 0 1 1-11.4 0z"/></svg>`,
+    sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4"/></svg>`,
+    cloudSun: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M2 12h2m14.4-5.7l-1.4 1.4"/><path d="M15.6 10.6a4 4 0 0 0-7.2-1.1"/><path d="M17.5 19H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 10a3.5 3.5 0 0 1 .5 9z"/></svg>`,
+    rain: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 6a3.5 3.5 0 0 1 .5 9z"/><path d="M9 19l-1 2m4-2l-1 2m4-2l-1 2"/></svg>`,
+    cloud: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M17.5 19H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 10a3.5 3.5 0 0 1 .5 9z"/></svg>`,
+    crop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>`,
+    scan: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>`,
+    picker: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22l1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3z"/></svg>`,
+    convert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>`,
+    file: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+    box: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>`,
+    cpu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 5h3M1 9h3m-3 5h3"/></svg>`,
+    globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    code: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+    img: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
+    zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
   };
 
   function makeWavePath(maxX) {
@@ -93,7 +113,7 @@
                 <button class="fn-tbtn" id="fnPlayBtn" type="button">${IC.pause}</button>
                 <button class="fn-tbtn" id="fnNextBtn" type="button">${IC.next}</button>
               </div>
-              <div class="fn-vol-row"><span>🔊</span><input id="fnVolSlider" type="range" min="0" max="100" value="68" /></div>
+              <div class="fn-vol-row">${IC.vol}<input id="fnVolSlider" type="range" min="0" max="100" value="68" /></div>
             </div>
           </div>
           <div class="fn-squig-wrap">
@@ -131,9 +151,9 @@
             <span style="font-size:11px;color:rgba(245,247,250,0.58)">Ollama · Gemini · OpenRouter · Groq · OpenAI · 9Router (DPAPI)</span>
           </div>
           <div class="fn-ai-grid" id="fnAiApps">
-            ${[["ChatGPT","G","#ffffff22"],["Claude","C","#e0845640"],["Gemini","✦","#5c9cff40"],["Perplexity","P","#22b8cf40"],["Copilot","Co","#7c6cff40"],["Grok","X","#ffffff22"],["DeepSeek","D","#4c6ef540"],
-              ["Meta AI","M","#a855f738"],["Mistral","Mi","#f59e0b38"],["Qwen","Q","#3b82f638"],["Kimi","K","#ffffff20"],["NotebookLM","N","#10b98135"],["Poe","Po","#ec489935"],["Hugging","🤗","#facc1530"]]
-              .map(([n,g,bg])=>`<button class="fn-ai-tile" type="button" data-aiapp="${n}"><span class="fn-ai-badge" style="background:${bg}">${g}</span><span>${n}</span></button>`).join("")}
+            ${[["ChatGPT","chatgpt"],["Claude","claude"],["Gemini","gemini"],["Perplexity","perplexity"],["Copilot","copilot"],["Grok","grok"],["DeepSeek","deepseek"],
+              ["Meta AI","metaai"],["Mistral","mistral"],["Qwen","qwen"],["Kimi","kimi"],["NotebookLM","notebooklm"],["Poe","poe"],["Hugging","huggingface"]]
+              .map(([n,slug])=>`<button class="fn-ai-tile" type="button" data-aiapp="${n}"><span class="fn-ai-badge"><img src="assets/brands/${slug}.svg" alt="${n}" width="26" height="26" loading="lazy" decoding="async" /></span><span>${n}</span></button>`).join("")}
           </div>
           <div id="fnAiAsk" style="display:none;flex:1;flex-direction:column;gap:8px;min-height:0">
             <div class="fn-ask-reply" id="fnAskReply">Halo! Aku <b>Pip</b> dari <b>Ask FiNotch</b>. Ketik perintah lokal seperti <code>timer 10 menit</code>, <code>sholat</code>, <code>volume 40%</code>, atau tanya <b>9Router / DPAPI</b>.</div>
@@ -164,9 +184,9 @@
             <div class="fn-card">
               <div class="fn-card-title"><span>Upcoming &amp; Reminders</span><span class="fn-sub">Read-only</span></div>
               <div class="fn-row-list">
-                <div class="fn-row-item"><span>📌 Finalize FiNotch v1.2</span><span class="fn-sub">14:30</span></div>
-                <div class="fn-row-item"><span>🕌 Ashar (Kemenag RI)</span><span class="fn-sub">15:18</span></div>
-                <div class="fn-row-item"><span>💧 Drink water reminder</span><span class="fn-sub">16:00</span></div>
+                <div class="fn-row-item"><span class="fn-ri">${IC.pin} Finalize FiNotch v1.2.1</span><span class="fn-sub">14:30</span></div>
+                <div class="fn-row-item"><span class="fn-ri">${IC.moon} Ashar (Kemenag RI)</span><span class="fn-sub">15:18</span></div>
+                <div class="fn-row-item"><span class="fn-ri">${IC.drop} Drink water reminder</span><span class="fn-sub">16:00</span></div>
               </div>
               <div class="fn-sub">No OAuth required · paste any Google/Outlook <code>.ics</code> URL.</div>
             </div>
@@ -195,16 +215,16 @@
           <div class="fn-wgrid">
             <div class="fn-card">
               <div class="fn-card-title"><span>Surabaya</span><span class="fn-sub">38 Cities ID</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0"><span class="fn-temp">29°C</span><span style="font-size:32px;line-height:1">⛅</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0"><span class="fn-temp">29°C</span><span style="opacity:.9">${IC.cloudSun}</span></div>
               <div class="fn-sub">Next prayer: <b style="color:#fff">Ashar 15:18</b></div>
-              <div class="fn-fc-row"><div><div class="fn-sub">Mon</div><div>☀️ 32°</div></div><div><div class="fn-sub">Tue</div><div>🌦 28°</div></div><div><div class="fn-sub">Wed</div><div>☁️ 30°</div></div></div>
+              <div class="fn-fc-row"><div><div class="fn-sub">Mon</div><div class="fn-ri" style="margin-top:3px">${IC.sun}32°</div></div><div><div class="fn-sub">Tue</div><div class="fn-ri" style="margin-top:3px">${IC.rain}28°</div></div><div><div class="fn-sub">Wed</div><div class="fn-ri" style="margin-top:3px">${IC.cloud}30°</div></div></div>
             </div>
             <div class="fn-card">
               <div class="fn-card-title"><span>Drives &amp; Water</span></div>
               <div><div class="fn-card-title" style="font-size:11.5px"><span>Drive C</span><span class="fn-sub">12 GB free</span></div><div class="fn-drive-bar"><i style="width:86%"></i></div></div>
               <div><div class="fn-card-title" style="font-size:11.5px"><span>Drive E</span><span class="fn-sub">184 GB free</span></div><div class="fn-drive-bar"><i style="width:46%"></i></div></div>
               <div style="display:flex;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px solid rgba(255,255,255,0.09)">
-                <span style="font-size:12px;font-weight:700" id="fnWaterTxt">💧 1.0 / 2.0 L</span>
+                <span class="fn-ri" style="font-size:12px;font-weight:700" id="fnWaterTxt">${IC.drop} 1.0 / 2.0 L</span>
                 <button class="fn-btn-w" id="fnWaterBtn" type="button" style="padding:4px 10px;font-size:11px">+250 ml</button>
               </div>
             </div>
@@ -233,18 +253,18 @@
         <!-- 8. TOOLS -->
         <div class="fn-pane" data-fnpane="tools">
           <div class="fn-tools-grid">
-            <button class="fn-tool-card" data-tool="shot" type="button"><span style="font-size:24px">✂️</span><b>Screenshot</b><small>Ctrl + PrtScr</small></button>
-            <button class="fn-tool-card" data-tool="ocr" type="button"><span style="font-size:24px">📝</span><b>Offline OCR</b><small>Windows.Media.Ocr</small></button>
-            <button class="fn-tool-card" data-tool="hex" type="button"><span style="font-size:24px">🎨</span><b>Color Picker</b><small>HEX / RGB / HSL</small></button>
-            <button class="fn-tool-card" data-tool="conv" type="button"><span style="font-size:24px">🔁</span><b>Convert</b><small>PDF / Media / Office</small></button>
+            <button class="fn-tool-card" data-tool="shot" type="button">${IC.crop}<b>Screenshot</b><small>Ctrl + PrtScr</small></button>
+            <button class="fn-tool-card" data-tool="ocr" type="button">${IC.scan}<b>Offline OCR</b><small>Windows.Media.Ocr</small></button>
+            <button class="fn-tool-card" data-tool="hex" type="button">${IC.picker}<b>Color Picker</b><small>HEX / RGB / HSL</small></button>
+            <button class="fn-tool-card" data-tool="conv" type="button">${IC.convert}<b>Convert</b><small>PDF / Media / Office</small></button>
           </div>
         </div>
 
         <!-- 9. FILE SHELF -->
         <div class="fn-pane" data-fnpane="shelf" style="gap:10px">
           <div class="fn-row-list" id="fnShelfList">
-            <div class="fn-row-item"><span>📄 proposal-skripsi.pdf</span><span class="fn-sub">2.4 MB · Drag or Copy</span></div>
-            <div class="fn-row-item"><span>📦 finotch.exe</span><span class="fn-sub">3.50 MB · Pure Rust</span></div>
+            <div class="fn-row-item"><span class="fn-ri">${IC.file} proposal-skripsi.pdf</span><span class="fn-sub">2.4 MB · Drag or Copy</span></div>
+            <div class="fn-row-item"><span class="fn-ri">${IC.box} finotch.exe</span><span class="fn-sub">3.50 MB · Pure Rust</span></div>
           </div>
           <div style="display:flex;gap:8px;margin-top:auto">
             <button class="fn-btn-w" id="fnShelfAdd" type="button">+ Stage sample file</button>
@@ -252,15 +272,15 @@
           </div>
         </div>
 
-        <!-- 10. TASK MANAGER (+ NPU) -->
+        <!-- 10. TASK MANAGER (+ NPU & Wi-Fi) -->
         <div class="fn-pane" data-fnpane="taskmgr" style="gap:10px">
           <div class="fn-tm-sparks">
-            ${[["CPU","19%"],["RAM","44%"],["GPU","12%"],["NPU","0%"],["NET","2.4M"]].map(([k,v])=>`<div class="fn-tm-box"><small><span>${k}</span><b style="color:#fff">${v}</b></small><svg viewBox="0 0 80 22" style="width:100%;height:22px"><polyline fill="none" stroke="#f5f7fa" stroke-width="1.8" points="0,18 14,12 28,15 44,7 58,13 70,9 80,11"/></svg></div>`).join("")}
+            ${[["CPU","19%"],["RAM","44%"],["GPU","12%"],["NPU","0%"],["Wi-Fi","2.4M"]].map(([k,v])=>`<div class="fn-tm-box"><small><span>${k}</span><b style="color:#fff" data-tm="${k}">${v}</b></small><svg viewBox="0 0 80 22" style="width:100%;height:22px"><polyline data-tms="${k}" fill="none" stroke="#f5f7fa" stroke-width="1.8" points="0,18 14,12 28,15 44,7 58,13 70,9 80,11"/></svg></div>`).join("")}
           </div>
           <div class="fn-row-list">
-            <div class="fn-row-item"><span>🦀 finotch.exe</span><span class="fn-sub">0.1% CPU · 20.2 MB WS</span></div>
-            <div class="fn-row-item"><span>🌐 chrome.exe</span><span class="fn-sub">4.8% CPU · 1.2 GB</span></div>
-            <div class="fn-row-item"><span>💻 Code.exe</span><span class="fn-sub">2.1% CPU · 540 MB</span></div>
+            <div class="fn-row-item"><span class="fn-ri">${IC.cpu} finotch.exe</span><span class="fn-sub">0.1% CPU · 21.1 MB WS</span></div>
+            <div class="fn-row-item"><span class="fn-ri">${IC.globe} chrome.exe</span><span class="fn-sub">4.8% CPU · 1.2 GB</span></div>
+            <div class="fn-row-item"><span class="fn-ri">${IC.code} Code.exe</span><span class="fn-sub">2.1% CPU · 540 MB</span></div>
           </div>
         </div>
 
@@ -281,7 +301,7 @@
             ${["cargo build --release","http://127.0.0.1:47321/mcp","#F5F7FA · Transparent Glass White","https://itzluthfi.github.io/FiNotch/"]
               .map(t=>`<button class="fn-row-item" data-clip="${t}" type="button" style="border:none;color:#f5f7fa;cursor:pointer;text-align:left"><span style="font-family:Consolas,monospace;font-size:11.5px">${t}</span><span class="fn-sub">Copy</span></button>`).join("")}
           </div>
-          <div class="fn-sub">🔐 Encrypted with Windows DPAPI · skips password managers automatically.</div>
+          <div class="fn-sub fn-ri">${IC.lock} Encrypted with Windows DPAPI · skips password managers automatically.</div>
         </div>
 
         <!-- 13. NOTIFICATIONS -->
@@ -343,9 +363,9 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
   document.getElementById("fnGearBtn").addEventListener("click", () => flashToast("Opens full resizable FiNotchSettings window (General · Glass White · AI DPAPI · MCP)"));
 
-  // Living Pip blink + tracking + sleepy idle
+  // Idle-safe intervals: zero churn when tab is hidden or notch is closed
   setInterval(() => {
-    if (pips[0].classList.contains("happy")) return;
+    if (document.hidden || pips[0].classList.contains("happy")) return;
     pips.forEach((p) => p.classList.add("blink"));
     setTimeout(() => pips.forEach((p) => p.classList.remove("blink")), 150);
   }, 3800);
@@ -408,7 +428,7 @@
   document.getElementById("fnPrevBtn").addEventListener("click", () => { trackIdx = (trackIdx + TRACKS.length - 1) % TRACKS.length; curSec = 18; updateMusicUI(); });
   document.getElementById("fnNextBtn").addEventListener("click", () => { trackIdx = (trackIdx + 1) % TRACKS.length; curSec = 12; updateMusicUI(); });
   document.getElementById("fnSeekTrack").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect(); curSec = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[trackIdx][4]); updateMusicUI(); });
-  setInterval(() => { if (!playing) return; curSec = (curSec + 1) % TRACKS[trackIdx][4]; updateMusicUI(); }, 1000);
+  setInterval(() => { if (!playing || document.hidden || !notch.classList.contains("open")) return; curSec = (curSec + 1) % TRACKS[trackIdx][4]; updateMusicUI(); }, 1000);
 
   // Search + quick calc
   const SAMPLE_FILES = [["C:","README.md","C:\\Users\\luthf\\Documents"],["D:","proposal-final.pdf","D:\\Kuliah\\Skripsi"],["E:","finotch.exe","E:\\FiNotch\\dist"],["E:","render_trailer_v3.py","E:\\FiNotch\\scripts"],["E:","finotch-showcase-v3.mp4","E:\\FiNotch\\dist"],["D:","design-notes.docx","D:\\Work"]];
@@ -422,7 +442,7 @@
     const q = raw.toLowerCase();
     const list = SAMPLE_FILES.filter(([d, n]) => (curDrv === "all" || d === curDrv) && (!q || n.toLowerCase().includes(q)));
     res.innerHTML = list.length
-      ? list.map(([d, n, p]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span><b>${n}</b></span><span style="color:rgba(220,226,236,.55)">${p}</span></div>`).join("") + `<div style="margin-top:6px;font-size:11px;color:rgba(220,226,236,.6)">⚡ Measured warm SystemIndex COM: <b>164 ms</b> for 40 files · zero Bing/WebView</div>`
+      ? list.map(([d, n, p]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span><b>${n}</b></span><span style="color:rgba(220,226,236,.55)">${p}</span></div>`).join("") + `<div class="fn-ri" style="margin-top:6px;font-size:11px;color:rgba(220,226,236,.6)">${IC.zap} Measured warm SystemIndex COM: <b>164 ms</b> for 40 files · zero Bing/WebView</div>`
       : `<div style="color:rgba(220,226,236,.55)">No matches on ${curDrv}.</div>`;
   }
   document.getElementById("fnSearchInput").addEventListener("input", renderSearch);
@@ -442,10 +462,10 @@
     const q = raw.trim(); if (!q) return;
     const low = q.toLowerCase();
     let ans = `FiNotch meneruskan <b>“${q.replace(/</g,"&lt;")}”</b> ke provider pilihanmu (Ollama, Gemini, OpenRouter, Groq, OpenAI, atau 9Router) dengan kunci terenkripsi <b>Windows DPAPI</b>.`;
-    if (low.includes("timer")) ans = "✅ <b>Timer started for 10 min.</b> Lokal tanpa API key.";
-    else if (low.includes("vol")) ans = "🔊 <b>Volume set to 40%.</b> Windows Core Audio API.";
-    else if (low.includes("sholat") || low.includes("salat")) ans = "🕌 <b>Ashar pukul 15:18</b> (38 kota Kemenag RI offline).";
-    else if (low.includes("9router") || low.includes("key")) ans = "🔐 Buka <b>Gerigi kiri atas → AI → AI provider & key</b> → pilih <b>9Router / Custom</b> → <b>Paste key</b> (DPAPI).";
+    if (low.includes("timer")) ans = "<b>Timer started for 10 min.</b> Lokal tanpa API key.";
+    else if (low.includes("vol")) ans = "<b>Volume set to 40%.</b> Windows Core Audio API.";
+    else if (low.includes("sholat") || low.includes("salat")) ans = "<b>Ashar pukul 15:18</b> (38 kota Kemenag RI offline).";
+    else if (low.includes("9router") || low.includes("key")) ans = "Buka <b>Gerigi kiri atas → AI → AI provider & key</b> → pilih <b>9Router / Custom</b> → <b>Paste key</b> (DPAPI).";
     document.getElementById("fnAskReply").innerHTML = `<div style="color:rgba(220,226,236,.6);margin-bottom:4px">Kamu: ${q.replace(/</g,"&lt;")}</div><div>${ans}</div>`;
     makeHappy(2400); document.getElementById("fnAskInput").value = "";
   }
@@ -457,7 +477,7 @@
   let ml = 1000;
   document.getElementById("fnWaterBtn").addEventListener("click", () => {
     ml = ml >= 2000 ? 0 : ml + 250;
-    document.getElementById("fnWaterTxt").textContent = `💧 ${(ml / 1000).toFixed(1)} / 2.0 L`;
+    document.getElementById("fnWaterTxt").innerHTML = `${IC.drop} ${(ml / 1000).toFixed(1)} / 2.0 L`;
     makeHappy(); flashToast(ml === 0 ? "Water counter reset" : `Logged +250 ml · ${(ml / 1000).toFixed(2)} L today`);
   });
   let cdInt = null, cdLeft = 0;
@@ -481,18 +501,31 @@
   }));
   document.getElementById("fnShelfAdd").addEventListener("click", () => {
     const row = document.createElement("div"); row.className = "fn-row-item";
-    row.innerHTML = `<span>🖼 preview-capture.png</span><span class="fn-sub">0.4 MB · Staged</span>`;
+    row.innerHTML = `<span class="fn-ri">${IC.img} preview-capture.png</span><span class="fn-sub">0.4 MB · Staged</span>`;
     document.getElementById("fnShelfList").appendChild(row); makeHappy(1200);
   });
   document.getElementById("fnShelfClear").addEventListener("click", () => { document.getElementById("fnShelfList").innerHTML = `<div class="fn-sub">Shelf empty — drop files anytime.</div>`; });
   shell.querySelectorAll("[data-clip]").forEach((b) => b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.dataset.clip); } catch {} flashToast(`Copied: ${b.dataset.clip}`); }));
   shell.querySelectorAll("[data-ctl]").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
 
-  // Wire Launch Film "Play with Sound"
+  // Wire Launch Film sound toggle ("Unmute Sound" / "Mute")
   const film = document.getElementById("launchFilm"), unmuteBtn = document.getElementById("filmUnmuteBtn");
   if (film && unmuteBtn) {
-    unmuteBtn.addEventListener("click", () => { film.muted = false; film.volume = 1.0; film.play().catch(() => {}); unmuteBtn.textContent = "Playing (Sound On)"; });
+    unmuteBtn.addEventListener("click", () => {
+      if (film.paused) {
+        film.muted = false;
+        film.volume = 1.0;
+        film.play().catch(() => {});
+        unmuteBtn.textContent = "Mute Sound";
+      } else {
+        film.muted = !film.muted;
+        unmuteBtn.textContent = film.muted ? "Unmute Sound" : "Mute Sound";
+      }
+    });
+    film.addEventListener("volumechange", () => {
+      unmuteBtn.textContent = film.muted ? "Unmute Sound" : "Mute Sound";
+    });
     film.addEventListener("pause", () => { unmuteBtn.textContent = "Play with Sound"; });
-    film.addEventListener("play", () => { if (!film.muted) unmuteBtn.textContent = "Playing (Sound On)"; });
+    film.addEventListener("play", () => { unmuteBtn.textContent = film.muted ? "Unmute Sound" : "Mute Sound"; });
   }
 })();

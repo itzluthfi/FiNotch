@@ -35,7 +35,7 @@ use crate::config::{BarShape, Rgba, StartLogo, StatusItem, TaskbarCfg, Theme, Ve
 use crate::controls::panel::{battery_color, battery_glyph};
 use crate::layout::{RectF, RectI};
 use crate::log;
-use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
+use windows::Win32::Graphics::Gdi::{CreateRectRgn, CreateRoundRectRgn, SetWindowRgn};
 use crate::monitors::MonitorInfo;
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
@@ -268,6 +268,8 @@ pub struct TaskCell {
     pub active: bool,
     /// One of its windows asks for attention.
     pub flashing: bool,
+    /// Temporary vertical/axis hop offset (DIP) during macOS-style launch bounce.
+    pub bounce_y: f32,
 }
 
 /// Whether a dock is to come above other topmost windows: its strip always,
@@ -582,8 +584,18 @@ impl Bar {
         }
         self.clipped = dock;
         unsafe {
-            // The window owns the region from here on.
-            let region = dock.map(|d| region_in(d, self.rect)).map(|r| CreateRectRgn(r.left, r.top, r.right, r.bottom));
+            // Clip to the rounded dock body so Acrylic blur never leaks square corners.
+            let rad = (self.radius_px() * 2.0).round() as i32;
+            let region = dock.map(|d| region_in(d, self.rect)).map(|r| {
+                if rad > 0 && self.hang.is_none() {
+                    CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + 1, rad, rad)
+                } else if rad > 0 && self.side == Side::Bottom {
+                    // Flush at bottom edge: keep bottom corners square by extending clip past bottom.
+                    CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + rad + 1, rad, rad)
+                } else {
+                    CreateRectRgn(r.left, r.top, r.right, r.bottom)
+                }
+            });
             if SetWindowRgn(self.hwnd, region, true) == 0 {
                 log::debug("taskbar region failed");
             }
@@ -1125,7 +1137,14 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     if let Some(c) = back {
         p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
     }
-    let icon = centred(cell, ICON * zoom);
+    let mut icon = centred(cell, ICON * zoom);
+    if t.bounce_y != 0.0 {
+        if side.is_vertical() {
+            icon.x += if side == Side::Left { -t.bounce_y * zoom } else { t.bounce_y * zoom };
+        } else {
+            icon.y += if side == Side::Top { -t.bounce_y * zoom } else { t.bounce_y * zoom };
+        }
+    }
     match (&t.icon, &t.large) {
         (_, Some(large)) if zoom >= ZOOM_MIN => p.scaled_image(large, icon),
         (Some(bmp), _) => p.crisp_image(bmp, icon),
@@ -1488,7 +1507,7 @@ mod tests {
             battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, border: false, show_dividers: true,
-            tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
+            tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None, bounce_y: 0.0 }],
         };
         let main = make().with_tray(true);
         let second = make().with_tray(false);
@@ -1669,6 +1688,7 @@ mod tests {
             running,
             active,
             flashing: false,
+            bounce_y: 0.0,
         };
         let contents = Contents {
             search: true, tasks: 8, chevron: true, mic: true, lang: true, net: true,

@@ -803,3 +803,7 @@ No API key	APIキーなし
 Paste URL	URLを貼付
 Paste key	キーを貼付
 Paste model	モデルを貼付
+Pip companion	Pip companion
+Smart hides during music and focus	Smart hides during music and focus
+Smart	Smart
+In notch	In notch

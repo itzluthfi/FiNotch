@@ -89,6 +89,19 @@ pub enum Idle {
     Hidden,
 }
 
+/// When the living Pip companion appears inside the closed idle pill.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum PipMode {
+    /// Appears when idle (hides during music/focus/fullscreen to stay out of the way).
+    #[default]
+    Smart,
+    /// Always shows in the idle pill when there is enough horizontal room.
+    InNotch,
+    /// Completely hidden (maximum focus mode).
+    Off,
+}
+
 /// What stands beside the time on the closed island's clock (#163).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -205,6 +218,8 @@ pub struct IslandCfg {
     pub edge_highlight: bool,
     /// Custom ordering of cards inside the Widgets / Home tab.
     pub home_widgets: Vec<String>,
+    /// Visibility mode for the living Pip companion inside the idle notch.
+    pub pip_mode: PipMode,
 }
 
 /// Bounds for `[island] clock_size` (percent).
@@ -248,6 +263,7 @@ impl Default for IslandCfg {
             clock_size: CLOCK_SIZE_MIN,
             edge_highlight: false,
             home_widgets: Vec::new(),
+            pip_mode: PipMode::Smart,
         }
     }
 }
@@ -277,7 +293,7 @@ impl Default for Theme {
     fn default() -> Self {
         Self {
             backdrop: Backdrop::Glass,
-            tint: Rgba(0x16, 0x18, 0x1C, 0x6E),
+            tint: Rgba(0x16, 0x18, 0x1C, 0x57),
             text: WHITE,
             subtext: WHITE_DIM,
             accent: ACCENT,

@@ -803,3 +803,7 @@ No API key	无 API 密钥
 Paste URL	粘贴 URL
 Paste key	粘贴密钥
 Paste model	粘贴模型
+Pip companion	Pip companion
+Smart hides during music and focus	Smart hides during music and focus
+Smart	Smart
+In notch	In notch

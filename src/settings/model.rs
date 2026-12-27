@@ -270,6 +270,24 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Open corners"), "", slider("island", "radius_expanded", 12.0, 40.0, 1.0, "", |c| c.island.radius_expanded)),
                 row(k!("Gap from top"), k!("Floating shape only"), slider("island", "top_offset", 0.0, 24.0, 1.0, "", |c| c.island.top_offset)),
                 row(k!("Edge highlight"), k!("Subtle frosted glass border"), toggle("island", "edge_highlight", |c| c.island.edge_highlight)),
+                row(
+                    k!("Pip companion"),
+                    k!("Smart hides during music and focus"),
+                    Control::Choice {
+                        table: "island",
+                        key: "pip_mode",
+                        options: &[
+                            ("smart", k!("Smart")),
+                            ("in_notch", k!("In notch")),
+                            ("off", k!("Off")),
+                        ],
+                        get: |c| match c.island.pip_mode {
+                            crate::config::PipMode::Smart => "smart",
+                            crate::config::PipMode::InNotch => "in_notch",
+                            crate::config::PipMode::Off => "off",
+                        },
+                    },
+                ),
             ],
         },
         Page {
@@ -807,7 +825,7 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..14]);
         // The theme cards stand alone; sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..14]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..15]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

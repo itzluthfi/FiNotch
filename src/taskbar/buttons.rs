@@ -397,6 +397,7 @@ impl Host {
                 running: !g.windows.is_empty(),
                 active: active.is_some_and(|a| g.windows.contains(&a)),
                 flashing: g.flashing,
+                bounce_y: self.bounce_offset_for(&g.key),
             });
         }
         out
@@ -443,7 +444,12 @@ impl Host {
         self.close_peek();
         match tasks::number_action(&g, self.tasks.active()) {
             _ if new_window => self.launch_group(&g),
-            TaskClick::Launch | TaskClick::Choose => self.launch_group(&g),
+            TaskClick::Launch | TaskClick::Choose => {
+                if g.windows.is_empty() {
+                    self.start_bounce(&g.key);
+                }
+                self.launch_group(&g);
+            }
             TaskClick::Activate(h) => {
                 self.note_min_bar(h, i);
                 winwatch::activate(h);
@@ -557,7 +563,10 @@ impl Host {
     pub(super) fn click_task(&mut self, i: usize, g: usize, anchor: Option<RectI>) {
         let Some(group) = self.bar_groups(i).get(g).cloned() else { return };
         match click_action(&group, self.tasks.active(), winwatch::is_minimised) {
-            TaskClick::Launch => self.launch_group(&group),
+            TaskClick::Launch => {
+                self.start_bounce(&group.key);
+                self.launch_group(&group);
+            }
             TaskClick::Activate(h) => {
                 self.note_min_bar(h, i);
                 winwatch::activate(h);
