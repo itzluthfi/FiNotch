@@ -549,19 +549,44 @@
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3zm4 4h3v3h-3zm-4 3h1.5m3.5-6.5V14"/></svg>
         <span>Support QRIS</span>
       </button>
+      <button id="loopToggle" class="social-pill loop-btn" type="button" aria-pressed="true" title="Toggle seamless scroll loop">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <span>Loop: On</span>
+      </button>
     </div>
   </footer>
 
-  <!-- True Seamless Infinite Loop: Architectural Seam + 1:1 Hero Portal Clone -->
-  <div class="loop-seam" id="loopSeam" aria-label="Infinite scroll seam">
-    <span class="seam-line"></span>
-    <span class="seam-pill">
-      <span>↻ Scroll to restart</span>
-      <button id="loopToggle" type="button" aria-pressed="true">Loop: On</button>
-    </span>
-    <span class="seam-line"></span>
-  </div>
+  <!-- Night → Dawn Invisible Story Bridge (links footer naturally back to Hero) -->
+  <section class="infinity-bridge" id="loopSeam" aria-hidden="true">
+    <div class="bridge-ambient"></div>
+    <div class="bridge-content" id="bridgeContent">
+      <div class="bridge-cat" id="bridgeCat">
+        <svg viewBox="0 0 54 46" width="54" height="46" aria-hidden="true">
+          <path d="M8 17 L12 3 L22 13 L32 13 L42 3 L46 17 L52 28 L47 41 L27 44 L7 41 L2 28 Z" fill="rgba(245,247,250,0.08)" stroke="rgba(245,247,250,0.45)" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M11 15 L13 7 L19 13 Z" fill="rgba(245,247,250,0.16)"/>
+          <path d="M43 15 L41 7 L35 13 Z" fill="rgba(245,247,250,0.16)"/>
+          <line x1="6" y1="30" x2="0.5" y2="28" stroke="rgba(245,247,250,0.28)" stroke-width="1.3" stroke-linecap="round"/>
+          <line x1="6" y1="35" x2="0.5" y2="37" stroke="rgba(245,247,250,0.28)" stroke-width="1.3" stroke-linecap="round"/>
+          <line x1="48" y1="30" x2="53.5" y2="28" stroke="rgba(245,247,250,0.28)" stroke-width="1.3" stroke-linecap="round"/>
+          <line x1="48" y1="35" x2="53.5" y2="37" stroke="rgba(245,247,250,0.28)" stroke-width="1.3" stroke-linecap="round"/>
+          <g class="cat-eyes-sleep">
+            <rect x="14" y="26" width="9" height="2.6" rx="1.3" fill="#f5f7fa" opacity="0.72"/>
+            <rect x="31" y="26" width="9" height="2.6" rx="1.3" fill="#f5f7fa" opacity="0.72"/>
+          </g>
+          <g class="cat-eyes-awake">
+            <path d="M14 29 L18.5 22 L23 29" fill="none" stroke="#f5f7fa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M31 29 L35.5 22 L40 29" fill="none" stroke="#f5f7fa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <path d="M23 36 L25.2 38 L27 36.2 L28.8 38 L31 36" fill="none" stroke="rgba(245,247,250,0.75)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="bridge-zzz" aria-hidden="true">z</span>
+      </div>
+      <p class="bridge-line">Your screen stays quiet. Pip stays awake.</p>
+      <div class="bridge-ribbon"><span></span></div>
+    </div>
+  </section>
 
+  <!-- 1:1 Pixel-Exact Hero Mirror (invisible zero-snap wraparound) -->
   <section class="infinite-clone-wrap" id="infiniteHeroClone" aria-hidden="true">
     <div class="infinite-clone-inner" id="infiniteCloneInner"></div>
   </section>

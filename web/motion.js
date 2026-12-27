@@ -7,19 +7,71 @@
   const cloneWrap = document.getElementById("infiniteHeroClone");
   const cloneInner = document.getElementById("infiniteCloneInner");
 
-  // Populate 1:1 visual mirror of Hero + top of Perf card (ZERO blackout fade, continuous spatial loop!)
-  const realHeroCopy = document.querySelector(".hero-copy");
-  const realPerf = document.querySelector(".perf-highlight");
-  if (cloneInner && realHeroCopy) {
+  // Populate 1:1 pixel-exact visual mirror of Hero + Perf + top of Stage!
+  // Zero scale/blur difference at wraparound line so the eye sees a continuous scroll.
+  const realHeroCopy = document.querySelector("#top .hero-copy");
+  const realPerf = document.querySelector("#top .perf-highlight");
+  const realStage = document.querySelector("#sandbox");
+  const bridgeCat = document.getElementById("bridgeCat");
+  let cloneHeroCopy = null;
+
+  function buildClone() {
+    if (!cloneInner || !realHeroCopy) return;
+    cloneInner.innerHTML = "";
     const hClone = realHeroCopy.cloneNode(true);
     hClone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    // Keep final metric values crisp (never mid-count-up)
+    const realMetrics = realHeroCopy.querySelectorAll(".metric strong");
+    hClone.querySelectorAll(".metric strong").forEach((el, i) => {
+      if (realMetrics[i]?.dataset.final) el.textContent = realMetrics[i].dataset.final;
+    });
+    hClone.style.opacity = "1";
+    hClone.style.transform = "none";
+    hClone.style.filter = "none";
+    hClone.querySelectorAll("*").forEach((el) => {
+      el.style.opacity = "";
+      el.style.transform = "";
+      el.style.filter = "";
+    });
     cloneInner.appendChild(hClone);
+    cloneHeroCopy = hClone;
     if (realPerf) {
       const pClone = realPerf.cloneNode(true);
       pClone.removeAttribute("id");
+      pClone.style.transform = "none";
+      pClone.style.opacity = "1";
       cloneInner.appendChild(pClone);
     }
+    if (realStage) {
+      const sClone = realStage.cloneNode(true);
+      sClone.removeAttribute("id");
+      sClone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+      sClone.style.transform = "none";
+      sClone.style.opacity = "1";
+      cloneInner.appendChild(sClone);
+    }
   }
+  // Record final hero metric text before count-up mutates it
+  document.querySelectorAll("#top .metric strong").forEach((el) => {
+    el.dataset.final = el.textContent.trim();
+  });
+  buildClone();
+
+  // Compute exact vertical offset of realHeroCopy relative to scrollY = 0
+  function realHeroY() {
+    if (!realHeroCopy) return 0;
+    return realHeroCopy.getBoundingClientRect().top + window.scrollY;
+  }
+  function alignClonePadding() {
+    if (!cloneInner || !realHeroCopy) return;
+    // Match real top padding under the fixed header exactly so swap is 0.0 px!
+    cloneInner.style.paddingTop = `${Math.max(64, Math.round(realHeroY()))}px`;
+  }
+  alignClonePadding();
+  window.addEventListener("resize", () => {
+    alignClonePadding();
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+  });
 
   function updateProgress() {
     if (!prog) return;
@@ -171,26 +223,15 @@
       );
     });
 
-    // TRUE PORTAL TRANSITION on the Infinite Hero Clone!
-    // Rises smoothly out of 3D depth to EXACT 1:1 flat full-scale BEFORE it reaches top=0.
-    if (cloneWrap && cloneInner) {
-      gsap.fromTo(
-        cloneInner,
-        { rotateX: 9, scale: 0.91, opacity: 0.42, filter: "blur(3px)", transformPerspective: 1200 },
-        {
-          rotateX: 0,
-          scale: 1,
-          opacity: 1,
-          filter: "blur(0px)",
-          ease: "none",
-          scrollTrigger: {
-            trigger: cloneWrap,
-            start: "top 92%",
-            end: "top 14%",
-            scrub: 0.4,
-          },
-        }
-      );
+    // Wake Pip cat gently as the Night → Dawn bridge enters view!
+    if (loopSeam && bridgeCat) {
+      ScrollTrigger.create({
+        trigger: loopSeam,
+        start: "top 68%",
+        end: "bottom 20%",
+        onEnter: () => bridgeCat.classList.add("awake"),
+        onLeaveBack: () => bridgeCat.classList.remove("awake"),
+      });
     }
 
     // Staggered shortcut cards reveal
@@ -205,48 +246,46 @@
     });
   }
 
-  // TRUE SILENT SEAM RESET — zero fade, zero blackout, zero jump!
-  // Only triggers when scrolling DOWN and the 1:1 flat Hero Clone hits viewport top.
+  // TRUE 0.0 px PIXEL-EXACT WRAPAROUND — zero snap, zero blackout, zero blur jump!
+  // Because `cloneHeroCopy` is already 100% flat/opaque/sharp with exact realHeroY padding,
+  // mapping `cloneTop === C` → `scrollY = H0 - C` leaves EVERY pixel on screen identical.
   let loopOn = true;
   let lastY = window.scrollY;
-  let lastCloneTop = 9999;
   let seamLock = false;
 
   loopToggle?.addEventListener("click", () => {
     loopOn = !loopOn;
     loopToggle.setAttribute("aria-pressed", String(loopOn));
-    loopToggle.textContent = `Loop: ${loopOn ? "On" : "Off"}`;
+    const lbl = loopToggle.querySelector("span");
+    if (lbl) lbl.textContent = `Loop: ${loopOn ? "On" : "Off"}`;
+    else loopToggle.textContent = `Loop: ${loopOn ? "On" : "Off"}`;
+    loopSeam?.classList.toggle("off", !loopOn);
     cloneWrap?.classList.toggle("off", !loopOn);
     if (window.ScrollTrigger) window.ScrollTrigger.refresh();
   });
 
   function checkSeam() {
-    if (!loopOn || !cloneWrap || reduced || seamLock) {
+    if (!loopOn || !cloneHeroCopy || reduced || seamLock) {
       lastY = window.scrollY;
-      if (cloneWrap) lastCloneTop = cloneWrap.getBoundingClientRect().top;
       return;
     }
     const y = window.scrollY;
-    const top = cloneWrap.getBoundingClientRect().top;
-    // Crossing top=0 downward: clone frame == y=0 frame pixel-for-pixel!
-    if (y > lastY && lastCloneTop > 4 && top <= 4) {
+    const h0 = realHeroY();
+    const cTop = cloneHeroCopy.getBoundingClientRect().top;
+    // Trigger as soon as cloneHeroCopy crosses realHeroCopy's resting y=0 viewport position
+    if (y > lastY && cTop <= h0) {
       seamLock = true;
-      // Happy Pip wink celebrating the seamless cycle!
-      const pClosed = document.getElementById("fnPipClosed");
-      if (pClosed) {
-        pClosed.classList.add("happy");
-        setTimeout(() => pClosed.classList.remove("happy"), 1200);
-      }
-      if (lenis) lenis.scrollTo(0, { immediate: true });
-      else window.scrollTo({ top: 0, behavior: "instant" });
-      lastY = 0;
-      lastCloneTop = cloneWrap.getBoundingClientRect().top;
+      const targetY = Math.max(0, h0 - cTop);
+      if (lenis) lenis.scrollTo(targetY, { immediate: true });
+      else window.scrollTo({ top: targetY, behavior: "instant" });
+      lastY = targetY;
       updateProgress();
-      setTimeout(() => { seamLock = false; }, 260);
+      requestAnimationFrame(() => {
+        seamLock = false;
+      });
       return;
     }
     lastY = y;
-    lastCloneTop = top;
   }
 
   window.addEventListener("scroll", checkSeam, { passive: true });

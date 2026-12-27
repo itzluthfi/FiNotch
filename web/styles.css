@@ -889,66 +889,116 @@ kbd {
   background: linear-gradient(90deg, rgba(245, 247, 250, 0.35), #ffffff);
   pointer-events: none;
 }
-/* True Seamless Infinite Hero Clone Portal (zero fade blackout, zero jump!) */
-.loop-seam {
-  max-width: 1120px;
-  margin: 28px auto 0;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.seam-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(245, 247, 250, 0.16), transparent);
-}
-.seam-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px 6px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
+/* Night → Dawn Story Bridge + 1:1 Pixel-Exact Hero Wraparound */
+.loop-btn {
   font-size: 12px;
-  color: var(--sub);
-  white-space: nowrap;
+  gap: 6px;
 }
-.seam-pill button {
-  border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.09);
-  color: #f5f7fa;
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 11px;
+.infinity-bridge {
+  position: relative;
+  min-height: 76vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 64px 20px 24px;
+}
+.infinity-bridge.off { display: none; }
+.bridge-ambient {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(62% 50% at 50% 100%, rgba(245, 247, 250, 0.095), transparent 72%),
+    linear-gradient(180deg, rgba(7, 9, 12, 0) 0%, rgba(16, 20, 28, 0.48) 55%, rgba(7, 9, 12, 0) 100%);
+  pointer-events: none;
+}
+.bridge-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.bridge-cat {
+  position: relative;
+  width: 64px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bridge-cat .cat-eyes-awake { opacity: 0; transition: opacity 0.45s ease; }
+.bridge-cat .cat-eyes-sleep { opacity: 1; transition: opacity 0.45s ease; }
+.bridge-cat.awake { transform: translateY(-4px) scale(1.06); }
+.bridge-cat.awake .cat-eyes-awake { opacity: 1; }
+.bridge-cat.awake .cat-eyes-sleep { opacity: 0; }
+.bridge-cat.awake .bridge-zzz { opacity: 0; transform: translateY(-10px); }
+.bridge-zzz {
+  position: absolute;
+  top: -4px;
+  right: 2px;
+  font-size: 13px;
   font-weight: 700;
-  cursor: pointer;
+  color: rgba(245, 247, 250, 0.55);
+  animation: zzzFloat 2.8s ease-in-out infinite;
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
-.seam-pill button:hover { background: rgba(255, 255, 255, 0.18); }
+@keyframes zzzFloat {
+  0%, 100% { transform: translate(0, 0); opacity: 0.35; }
+  50% { transform: translate(4px, -6px); opacity: 0.85; }
+}
+.bridge-line {
+  margin: 0;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+  color: rgba(245, 247, 250, 0.62);
+}
+.bridge-ribbon {
+  width: 1px;
+  height: 112px;
+  background: linear-gradient(180deg, rgba(245, 247, 250, 0.28), rgba(245, 247, 250, 0.04));
+  position: relative;
+  overflow: hidden;
+}
+.bridge-ribbon span {
+  position: absolute;
+  left: 0;
+  top: -36px;
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, #f5f7fa, transparent);
+  animation: ribbonFlow 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes ribbonFlow {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(148px); }
+}
 
 .infinite-clone-wrap {
   min-height: 100vh;
   overflow: hidden;
-  perspective: 1200px;
+  pointer-events: none;
 }
 .infinite-clone-wrap.off { display: none; }
 .infinite-clone-inner {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 122px 20px 32px;
+  padding: 0 20px 32px;
   text-align: center;
-  transform-origin: center top;
-  will-change: transform, opacity, filter;
 }
 .infinite-clone-inner .perf-highlight {
-  margin-top: 40px;
-  opacity: 0.92;
-  pointer-events: none;
+  margin: 28px auto 0;
+}
+.infinite-clone-inner .stage-wrap {
+  margin-top: 28px;
 }
 
 /* Deep Mobile Responsiveness (390px iPhone & small Androids) */
 @media (max-width: 640px) {
+  .infinity-bridge { min-height: 58vh; padding: 48px 16px 20px; }
+  .bridge-ribbon { height: 78px; }
+  .infinite-clone-inner { padding: 0 16px 24px; }
   .nav {
     margin: 8px 10px 0;
     padding: 8px 10px;
