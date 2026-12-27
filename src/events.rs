@@ -117,6 +117,8 @@ pub enum AppEvent {
     Update(crate::update::Status),
     /// Notifications were set up from their tab, or not.
     Identity(crate::setup::identity::Outcome),
+    /// Reply from the Ask FiNotch BYOK chat client (background thread).
+    AiReply { seq: u64, answer: Result<String, String> },
     /// An app added, changed or removed a tray icon.
     TrayChanged,
     /// Authenticated command from the local FiNotch MCP server.

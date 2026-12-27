@@ -47,7 +47,7 @@ use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab, tab_dot_rect};
+use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_settings, draw_tabs, draw_update, step_tab, tab_dot_rect};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
@@ -1148,6 +1148,7 @@ impl App {
         let clock_on = self.cfg.current.music.clock;
         let date = self.cfg.current.island.clock_date;
         let clock_scale = self.cfg.current.island.clock_scale();
+        let edge_highlight = self.cfg.current.island.edge_highlight;
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut shapes = Vec::new();
@@ -1159,10 +1160,17 @@ impl App {
                 SizeClass::Expanded => {
                     p.keep_shapes();
                     let area = draw_tabs(p, full, &order, order[active], marker, &mut hits);
+                    draw_settings(p, full, &mut hits);
                     if matches!(update::status(), Status::Ready(_)) {
                         draw_update(p, full, order.len(), &mut hits);
                     }
                     panels[active].draw(p, area, &mut hits);
+                    if edge_highlight {
+                        let r = self.cfg.current.island.radius_expanded;
+                        let is_dark = (theme.tint.0 as u16 + theme.tint.1 as u16 + theme.tint.2 as u16) < 380;
+                        let stroke = crate::config::Rgba(0xFF, 0xFF, 0xFF, if is_dark { 0x1F } else { 0x2E });
+                        p.round_rect_stroke(RectF { x: full.x + 0.5, y: full.y + 0.5, w: full.w - 1.0, h: full.h - 1.0 }, r, 1.0, stroke);
+                    }
                     shapes = p.take_shapes();
                 }
                 SizeClass::Slim => {
@@ -1676,6 +1684,10 @@ impl App {
                 self.install_update();
                 false
             }
+            Action::OpenSettings => {
+                self.open_settings();
+                false
+            }
             #[allow(unreachable_patterns)]
             a => self.with_active(|p, ctx| p.on_action(a, ctx)),
         };
@@ -1770,6 +1782,7 @@ impl App {
             | AppEvent::Wallpaper(_)
             | AppEvent::DailyWallpaper
             | AppEvent::Search(_)
+            | AppEvent::AiReply { .. }
             | AppEvent::TaskSample(_)
             | AppEvent::ClipboardChanged
             | AppEvent::Notifications(_)
@@ -2956,7 +2969,7 @@ fn choose_monitor(cfg: &Config) -> Option<MonitorInfo> {
 fn open_settings_file() {
     let path = config::config_path();
     if !path.exists() {
-        let _ = std::fs::write(&path, "# PixelPerch settings. Empty = all defaults. See README for every option.\n");
+        let _ = std::fs::write(&path, "# FiNotch settings. Empty = all defaults. See README for every option.\n");
     }
     unsafe {
         ShellExecuteW(None, w!("open"), &HSTRING::from(path.as_os_str()), None, None, SW_SHOWNORMAL);

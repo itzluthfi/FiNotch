@@ -870,6 +870,8 @@ impl Host {
             chevron,
             desktop: self.cfg.desktop,
             desktop_line: self.cfg.desktop_line,
+            border: self.cfg.border || self.cfg.style_preset.metrics().2,
+            show_dividers: self.cfg.show_dividers,
         }.with_tray(self.bar_has_tray(i))
     }
 

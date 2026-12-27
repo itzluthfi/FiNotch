@@ -783,3 +783,9 @@ Show dividers	Show dividers
 Style preset	Style preset
 Subtle frosted glass border	Subtle frosted glass border
 Visual look for the dock	Visual look for the dock
+Apps	אפליקציות
+Ask	שאל
+Ask FiNotch anything, or run a quick command	שאל את FiNotch כל דבר או הרץ פקודה מהירה
+Ask or type a command…	שאל או הקלד פקודה…
+Send	שלח
+Thinking…	חושב…

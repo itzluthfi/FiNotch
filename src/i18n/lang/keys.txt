@@ -29,12 +29,16 @@ Animation speed
 Anime
 App
 Appearance
+Apps
 Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
 Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
+Ask
+Ask FiNotch anything, or run a quick command
+Ask or type a command…
 Assistants
 Auto
 Auto-hide
@@ -502,6 +506,7 @@ Search on the dock
 Search the web for “{}”
 Second screen only
 Secured
+Send
 Set up
 Setting up
 Settings
@@ -611,6 +616,7 @@ These never pop up
 Thin line
 Thin line thickness
 Thin line while music plays
+Thinking…
 This file can't be made into that format
 This file can't be read: {}
 This file couldn't be converted

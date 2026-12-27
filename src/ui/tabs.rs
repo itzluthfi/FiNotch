@@ -39,6 +39,15 @@ fn update_place(full: RectF, tabs: usize, word_w: f32) -> RectF {
     RectF { x: full.x + full.w - 14.0 - w, y: full.y + 11.0, w, h: 24.0 }
 }
 
+/// Draws a subtle gear button in the left gutter to open FiNotch's full Settings window.
+pub fn draw_settings(p: &mut Painter, full: RectF, hits: &mut Vec<HitRegion>) {
+    let r = RectF { x: full.x + 14.0, y: full.y + 11.0, w: ARROW_W, h: ARROW_W };
+    let theme = p.theme.clone();
+    p.icon('\u{E713}', r, 13.0, theme.subtext);
+    p.light_as(r, 7.0);
+    hits.push(HitRegion { rect: r, action: Action::OpenSettings, drag: false });
+}
+
 /// A new version can be put in place.
 pub fn draw_update(p: &mut Painter, full: RectF, tabs: usize, hits: &mut Vec<HitRegion>) {
     let st = TextStyle { size: 11.5, weight: 700, color: INK, align: Align::Center, ..TextStyle::default() };

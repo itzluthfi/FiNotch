@@ -782,3 +782,9 @@ Show dividers	Show dividers
 Style preset	Style preset
 Subtle frosted glass border	Subtle frosted glass border
 Visual look for the dock	Visual look for the dock
+Apps	アプリ
+Ask	質問
+Ask FiNotch anything, or run a quick command	FiNotchに質問するか、クイックコマンドを実行
+Ask or type a command…	質問またはコマンドを入力…
+Send	送信
+Thinking…	考え中…

@@ -3,15 +3,27 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use super::chat::{self, ChatMessage};
+use super::commands::{self, LocalCommand};
 use super::{Face, Tile, reordered, tiles};
 use crate::config::{Rgba, Theme};
 use crate::controls::system;
 use crate::events::AppEvent;
+use crate::i18n::tr;
 use crate::layout::RectF;
+use crate::mcp::McpCommand;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::ui::brand::Brands;
+use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::window::tray::TrayCommand;
+
+const HEADER_H: f32 = 24.0;
+const HEADER_GAP: f32 = 6.0;
+const INPUT_H: f32 = 32.0;
+const CTRL_V: char = '\u{16}';
+const MAX_PROMPT: usize = 600;
 
 const COLUMNS: usize = 7;
 const GAP: f32 = 6.0;
@@ -107,6 +119,12 @@ pub struct AiPanel {
     motion: HashMap<String, Motion>,
     last_step: Option<Instant>,
     animating: bool,
+    /// Interactive Ask FiNotch chat mode (`false` = AI apps grid, `true` = Chat & local commands).
+    chat_mode: bool,
+    field: Field,
+    history: Vec<ChatMessage>,
+    busy: bool,
+    seq: u64,
 }
 
 impl Default for AiPanel {
@@ -120,6 +138,11 @@ impl Default for AiPanel {
             motion: HashMap::new(),
             last_step: None,
             animating: false,
+            chat_mode: false,
+            field: Field::with_room(MAX_PROMPT),
+            history: Vec::new(),
+            busy: false,
+            seq: 0,
         }
     }
 }
@@ -292,6 +315,215 @@ impl AiPanel {
         let name = TextStyle { size: 11.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
         p.text(&item.name, RectF { y: y + logo_size + SPACE, h: LABEL_H, ..rect }, &name);
     }
+
+    fn draw_mode_bar(&self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) -> RectF {
+        let theme = p.theme.clone();
+        let faint = |c: Rgba, a: u8| Rgba(c.0, c.1, c.2, a);
+        let top = RectF { h: HEADER_H, ..area };
+        let pill_w = 54.0;
+        let gap = 4.0;
+        for (i, (is_chat, label)) in [(false, tr("Apps")), (true, tr("Ask"))].into_iter().enumerate() {
+            let r = RectF { x: top.x + i as f32 * (pill_w + gap), y: top.y, w: pill_w, h: HEADER_H };
+            let active = self.chat_mode == is_chat;
+            p.round_rect(r, 8.0, if active { faint(theme.accent, 0x38) } else { faint(theme.text, 0x10) });
+            p.text(
+                label,
+                r,
+                &TextStyle {
+                    size: 11.5,
+                    weight: if active { 700 } else { 500 },
+                    color: if active { theme.accent } else { theme.subtext },
+                    align: Align::Center,
+                    ..TextStyle::default()
+                },
+            );
+            hits.push(HitRegion { rect: r, action: Action::AiTab(is_chat), drag: false });
+        }
+        if self.chat_mode && !self.history.is_empty() {
+            let clr = RectF { x: top.x + top.w - 48.0, y: top.y, w: 48.0, h: HEADER_H };
+            p.round_rect(clr, 8.0, faint(theme.text, 0x10));
+            p.text(tr("Clear"), clr, &TextStyle { size: 11.0, weight: 500, color: theme.subtext, align: Align::Center, ..TextStyle::default() });
+            hits.push(HitRegion { rect: clr, action: Action::AiClear, drag: false });
+        }
+        RectF { x: area.x, y: area.y + HEADER_H + HEADER_GAP, w: area.w, h: (area.h - HEADER_H - HEADER_GAP).max(0.0) }
+    }
+
+    fn draw_chat(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
+        let faint = |c: Rgba, a: u8| Rgba(c.0, c.1, c.2, a);
+        let input_r = RectF { x: area.x, y: area.y + area.h - INPUT_H, w: area.w, h: INPUT_H };
+        let feed_h = (area.h - INPUT_H - 8.0).max(0.0);
+        let feed = RectF { x: area.x, y: area.y, w: area.w, h: feed_h };
+
+        if self.history.is_empty() {
+            let st = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
+            let mid = feed.y + feed.h / 2.0 - 18.0;
+            p.text(tr("Ask FiNotch anything, or run a quick command"), RectF { y: mid, h: 18.0, ..feed }, &st);
+            p.text(
+                "timer 10m · volume 40% · tugas ... · catat ... · sholat · pengaturan",
+                RectF { y: mid + 20.0, h: 18.0, ..feed },
+                &TextStyle { size: 10.5, ..st },
+            );
+        } else {
+            p.push_clip(feed);
+            let mut y = feed.y + feed.h;
+            let max_w = feed.w - 28.0;
+            let line_st = TextStyle { size: 12.0, color: theme.text, ellipsis: true, ..TextStyle::default() };
+            for msg in self.history.iter().rev().take(6) {
+                let is_user = msg.role == "user";
+                let wrapped = wrap_lines(&msg.content, 64, 4);
+                let widest = wrapped
+                    .iter()
+                    .map(|l| p.text_width(l, &line_st))
+                    .fold(44.0_f32, f32::max);
+                let bw = (widest + 22.0).clamp(68.0, max_w);
+                let h = wrapped.len() as f32 * 16.0 + 12.0;
+                y -= h;
+                if y + h < feed.y {
+                    break;
+                }
+                let bx = if is_user { feed.x + feed.w - bw } else { feed.x };
+                let bubble = RectF { x: bx, y, w: bw, h };
+                let bg = if is_user { faint(theme.accent, 0x2E) } else { faint(theme.text, 0x14) };
+                p.round_rect(bubble, 10.0, bg);
+                for (li, line) in wrapped.iter().enumerate() {
+                    let lr = RectF { x: bubble.x + 10.0, y: bubble.y + 6.0 + li as f32 * 16.0, w: bubble.w - 20.0, h: 16.0 };
+                    p.text(line, lr, &line_st);
+                }
+                y -= 6.0;
+            }
+            p.pop_clip();
+        }
+
+        let send_w = 54.0;
+        let field_r = RectF { w: input_r.w - send_w - 6.0, ..input_r };
+        p.round_rect(field_r, INPUT_H / 2.0, faint(theme.text, if self.field.active() { 0x20 } else { 0x14 }));
+        self.field.draw(
+            p,
+            RectF { x: field_r.x + 14.0, w: field_r.w - 26.0, ..field_r },
+            if self.busy { tr("Thinking…") } else { tr("Ask or type a command…") },
+            12.5,
+        );
+        hits.push(HitRegion { rect: field_r, action: Action::AiFocus, drag: false });
+
+        let send_r = RectF { x: field_r.x + field_r.w + 6.0, y: input_r.y, w: send_w, h: INPUT_H };
+        p.round_rect(send_r, INPUT_H / 2.0, faint(theme.accent, if self.busy { 0x1C } else { 0x3C }));
+        p.text(
+            if self.busy { "…" } else { tr("Send") },
+            send_r,
+            &TextStyle { size: 11.5, weight: 700, color: theme.accent, align: Align::Center, ..TextStyle::default() },
+        );
+        hits.push(HitRegion { rect: send_r, action: Action::AiSend, drag: false });
+    }
+
+    fn run_local_command(&mut self, cmd: LocalCommand, ctx: &mut Ctx) -> String {
+        match cmd {
+            LocalCommand::StartTimer { minutes } => {
+                ctx.tx.send(AppEvent::Mcp(McpCommand::TimerStart { minutes }));
+                format!("Timer started for {minutes} min.")
+            }
+            LocalCommand::SetVolume { percent } => {
+                let level = (percent as f32 / 100.0).clamp(0.0, 1.0);
+                match crate::controls::audio::Audio::new().and_then(|a| a.set_volume(level)) {
+                    Ok(()) => format!("Volume set to {percent}%."),
+                    Err(e) => format!("Volume failed: {e}"),
+                }
+            }
+            LocalCommand::OpenApp { query } => {
+                crate::controls::system::open(&query);
+                format!("Opening {query}…")
+            }
+            LocalCommand::AddTodo { text } => {
+                ctx.tx.send(AppEvent::Mcp(McpCommand::TodoAdd { text: text.clone() }));
+                format!("Added to To-Do: {text}")
+            }
+            LocalCommand::AppendNote { text } => {
+                ctx.tx.send(AppEvent::Mcp(McpCommand::NoteAppend { text: text.clone() }));
+                format!("Saved to Notes: {text}")
+            }
+            LocalCommand::NextPrayer => {
+                use chrono::Timelike;
+                let now = chrono::Local::now();
+                let mins = (now.hour() * 60 + now.minute()) as u16;
+                let city = crate::prayer::find_city(&ctx.cfg.widgets.place).unwrap_or(crate::prayer::CITIES_ID[0]);
+                let pt = crate::prayer::calculate(now.date_naive(), city.lat, city.lon, city.tz_hours, crate::prayer::Method::KemenagRi);
+                let (p_name, p_at, _) = pt.next_after(mins);
+                format!("{p_name} at {} ({})", crate::prayer::format_hhmm(p_at), city.name)
+            }
+            LocalCommand::OpenSettings => {
+                ctx.tx.send(AppEvent::Run(TrayCommand::OpenSettings));
+                "Opening FiNotch Settings…".into()
+            }
+            LocalCommand::Screenshot => {
+                ctx.tx.send(AppEvent::Screenshot { whole: false });
+                "Launching screenshot picker…".into()
+            }
+        }
+    }
+
+    fn submit(&mut self, ctx: &mut Ctx) {
+        let prompt = self.field.text.trim().to_string();
+        if prompt.is_empty() || self.busy {
+            return;
+        }
+        self.field.text.clear();
+        self.history.push(ChatMessage::user(prompt.clone()));
+        if self.history.len() > 24 {
+            let drop_n = self.history.len() - 24;
+            self.history.drain(0..drop_n);
+        }
+
+        if let Some(cmd) = commands::parse(&prompt) {
+            let reply = self.run_local_command(cmd, ctx);
+            self.history.push(ChatMessage::assistant(reply));
+            return;
+        }
+
+        if !ctx.cfg.ai.chat.enabled {
+            self.history.push(ChatMessage::assistant("Inline AI chat is turned off in Settings."));
+            return;
+        }
+
+        self.seq += 1;
+        let seq = self.seq;
+        let endpoint = ctx.cfg.ai.chat.endpoint.clone();
+        let model = ctx.cfg.ai.chat.model.clone();
+        let history = self.history.clone();
+        let key = chat::load_key();
+        let tx = ctx.tx.clone();
+        self.busy = true;
+        std::thread::Builder::new()
+            .name("finotch-ai".into())
+            .spawn(move || {
+                let answer = chat::send(&endpoint, &model, key.as_deref(), &history);
+                tx.send(AppEvent::AiReply { seq, answer });
+            })
+            .ok();
+    }
+}
+
+fn wrap_lines(text: &str, max_chars: usize, max_lines: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for word in text.split_whitespace() {
+        if !cur.is_empty() && cur.chars().count() + 1 + word.chars().count() > max_chars {
+            out.push(std::mem::take(&mut cur));
+            if out.len() == max_lines {
+                return out;
+            }
+        }
+        if !cur.is_empty() {
+            cur.push(' ');
+        }
+        cur.push_str(word);
+    }
+    if !cur.is_empty() && out.len() < max_lines {
+        out.push(cur);
+    }
+    if out.is_empty() {
+        out.push(String::new());
+    }
+    out
 }
 
 impl Panel for AiPanel {
@@ -318,7 +550,7 @@ impl Panel for AiPanel {
     }
 
     fn holds_open(&self) -> bool {
-        self.drag.as_ref().is_some_and(|drag| drag.active)
+        self.drag.as_ref().is_some_and(|drag| drag.active) || (self.chat_mode && self.field.has_keyboard())
     }
 
     fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
@@ -394,6 +626,12 @@ impl Panel for AiPanel {
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        let body = self.draw_mode_bar(p, area, hits);
+        if self.chat_mode {
+            self.draw_chat(p, body, hits);
+            return;
+        }
+        let area = body;
         if self.area.is_some_and(|prev| !same_area(prev, area)) {
             self.motion.clear();
             self.floating = self.drag.as_ref().filter(|drag| drag.active).map(|drag| drag.key.clone());
@@ -446,14 +684,69 @@ impl Panel for AiPanel {
     }
 
     fn on_action(&mut self, action: &Action, ctx: &mut Ctx) -> bool {
-        if let Action::Ai(index) = action {
-            self.open_tile(*index, ctx);
+        match action {
+            Action::Ai(index) => {
+                self.open_tile(*index, ctx);
+                false
+            }
+            Action::AiTab(chat) => {
+                self.chat_mode = *chat;
+                if *chat {
+                    self.field.focus(ctx.hwnd);
+                } else {
+                    self.field.release();
+                }
+                true
+            }
+            Action::AiFocus => {
+                self.field.focus(ctx.hwnd);
+                true
+            }
+            Action::AiSend => {
+                self.submit(ctx);
+                true
+            }
+            Action::AiClear => {
+                self.history.clear();
+                self.busy = false;
+                true
+            }
+            _ => false,
         }
-        false
     }
 
-    fn on_event(&mut self, _event: &AppEvent, _ctx: &mut Ctx) -> bool {
-        false
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
+        if !self.chat_mode {
+            return false;
+        }
+        match c {
+            '\r' | '\n' => self.submit(ctx),
+            CTRL_V => {
+                if !crate::clipboard::watch::read_text(ctx.hwnd).is_some_and(|t| self.field.paste(&t)) {
+                    return false;
+                }
+            }
+            '\u{1b}' if self.field.text.is_empty() => {
+                self.field.release();
+                ctx.tx.send(AppEvent::CloseIsland);
+            }
+            _ => self.field.type_char(c),
+        }
+        true
+    }
+
+    fn on_event(&mut self, event: &AppEvent, _ctx: &mut Ctx) -> bool {
+        let AppEvent::AiReply { seq, answer } = event else { return false };
+        if *seq != self.seq {
+            return false;
+        }
+        self.busy = false;
+        let text = match answer {
+            Ok(reply) => reply.clone(),
+            Err(err) => format!("AI error: {err}"),
+        };
+        self.history.push(ChatMessage::assistant(text));
+        true
     }
 }
 
@@ -466,16 +759,18 @@ mod tests {
     #[test]
     fn every_assistant_has_a_tile_of_its_own_with_room_for_its_name() {
         let mut hits = Vec::new();
+        let grid = RectF { x: AREA.x, y: AREA.y + HEADER_H + HEADER_GAP, w: AREA.w, h: AREA.h - HEADER_H - HEADER_GAP };
         crate::ui::painter::shot::take("ai", 528, 202, |p| {
             AiPanel::default().draw(p, AREA, &mut hits);
             let st = TextStyle { size: 11.0, weight: 600, ..TextStyle::default() };
             for link in &super::super::LINKS {
-                assert!(p.text_width(link.name, &st) <= tile(0, super::super::LINKS.len(), AREA).w, "{}", link.name);
+                assert!(p.text_width(link.name, &st) <= tile(0, super::super::LINKS.len(), grid).w, "{}", link.name);
                 assert!(link.url.starts_with("https://"));
             }
         });
-        assert_eq!(hits.len(), super::super::LINKS.len());
-        let last = hits.last().unwrap().rect;
+        let tile_hits: Vec<&HitRegion> = hits.iter().filter(|h| matches!(h.action, Action::Ai(_))).collect();
+        assert_eq!(tile_hits.len(), super::super::LINKS.len());
+        let last = tile_hits.last().unwrap().rect;
         assert!(last.x + last.w <= AREA.w + 0.01 && last.y + last.h <= AREA.h + 0.01);
     }
 

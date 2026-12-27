@@ -782,3 +782,9 @@ Show dividers	Show dividers
 Style preset	Style preset
 Subtle frosted glass border	Subtle frosted glass border
 Visual look for the dock	Visual look for the dock
+Apps	Ứng dụng
+Ask	Hỏi
+Ask FiNotch anything, or run a quick command	Hỏi FiNotch bất cứ điều gì hoặc chạy lệnh nhanh
+Ask or type a command…	Hỏi hoặc nhập lệnh…
+Send	Gửi
+Thinking…	Đang nghĩ…

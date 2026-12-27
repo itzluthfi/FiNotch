@@ -775,3 +775,9 @@ Show dividers	Tampilkan pemisah
 Style preset	Preset gaya
 Subtle frosted glass border	Garis tepi kaca buram tipis
 Visual look for the dock	Tampilan visual dock
+Apps	Aplikasi
+Ask	Tanya
+Ask FiNotch anything, or run a quick command	Tanya FiNotch apa saja, atau jalankan perintah cepat
+Ask or type a command…	Tanya atau ketik perintah…
+Send	Kirim
+Thinking…	Berpikir…

@@ -42,8 +42,13 @@ fn words(query: &str) -> Vec<String> {
     query.split(|c: char| !c.is_alphanumeric() && !joins(c)).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
 }
 
-/// The question for the index, or `None` when too little was typed.
+/// The question for the index, optionally scoped to a single drive letter
+/// (e.g. `Some('E')` -> `SCOPE='file:E:/'`), or `None` when too little was typed.
 fn question(query: &str) -> Option<String> {
+    question_in(query, None)
+}
+
+pub fn question_in(query: &str, drive: Option<char>) -> Option<String> {
     // The field has room for a long path; that many words would be too much
     // to ask for.
     let query: String = query.chars().take(MAX_TEXT).collect();
@@ -51,10 +56,25 @@ fn question(query: &str) -> Option<String> {
     if words.iter().map(|w| w.chars().count()).max()? < 2 {
         return None;
     }
+    let scope = match drive.filter(|d| d.is_ascii_alphabetic()) {
+        Some(d) => format!("file:{}:/", d.to_ascii_uppercase()),
+        None => "file:".to_string(),
+    };
     let all = words.iter().map(|w| format!("\"{w}*\"")).collect::<Vec<_>>().join(" AND ");
     Some(format!(
-        "SELECT TOP {ROWS} System.ItemUrl FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName,'{all}') ORDER BY System.DateModified DESC"
+        "SELECT TOP {ROWS} System.ItemUrl FROM SystemIndex WHERE SCOPE='{scope}' AND CONTAINS(System.FileName,'{all}') ORDER BY System.DateModified DESC"
     ))
+}
+
+/// Logical fixed/removable drive letters present on this PC (e.g. `['C', 'D', 'E']`).
+pub fn available_drives() -> Vec<char> {
+    unsafe {
+        let mask = windows::Win32::Storage::FileSystem::GetLogicalDrives();
+        (0..26u32)
+            .filter(|i| (mask & (1 << i)) != 0)
+            .map(|i| (b'A' + i as u8) as char)
+            .collect()
+    }
 }
 
 /// The file a `file:` URL from the index is, as "C:\folder\name".
@@ -178,7 +198,7 @@ fn at_path(query: &str) -> Option<Vec<String>> {
 
 /// Asks the index from its own thread; of questions asked in a hurry only
 /// the last is answered.
-pub struct Files(Sender<(u64, String)>);
+pub struct Files(Sender<(u64, String, Option<char>)>);
 
 impl Files {
     pub fn start(tx: EventSender) -> Files {
@@ -190,20 +210,20 @@ impl Files {
         Files(ask)
     }
 
-    pub fn ask(&self, number: u64, query: &str) {
+    pub fn ask(&self, number: u64, query: &str, drive: Option<char>) {
         // A dead thread means no files; apps and settings still work.
-        let _ = self.0.send((number, query.to_string()));
+        let _ = self.0.send((number, query.to_string(), drive));
     }
 }
 
-fn run(asked: &Receiver<(u64, String)>, tx: &EventSender) {
+fn run(asked: &Receiver<(u64, String, Option<char>)>, tx: &EventSender) {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
     let mut index: Option<Index> = None;
     while let Ok(first) = asked.recv() {
-        let (number, query) = asked.try_iter().last().unwrap_or(first);
-        let paths = match (at_path(&query), question(&query)) {
+        let (number, query, drive) = asked.try_iter().last().unwrap_or(first);
+        let paths = match (at_path(&query), question_in(&query, drive)) {
             (Some(there), _) => Some(there),
             (None, None) => Some(Vec::new()),
             (None, Some(sql)) => look(&mut index, &sql).inspect_err(|e| log::debug(&format!("file search failed: {e}"))).ok(),
@@ -274,6 +294,8 @@ mod tests {
         let q = question("report").unwrap();
         assert!(q.contains("SELECT TOP 800 System.ItemUrl FROM"), "{q}");
         assert!(!q.contains("ItemPathDisplay"));
+        let qe = question_in("report", Some('e')).unwrap();
+        assert!(qe.contains("SCOPE='file:E:/'"), "{qe}");
     }
 
     #[test]

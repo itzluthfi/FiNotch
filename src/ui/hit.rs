@@ -9,6 +9,8 @@ pub enum Action {
     SelectTab(PanelId),
     /// Put the fetched update in place.
     Update,
+    /// Open FiNotch's full resizable Settings window.
+    OpenSettings,
     Music(crate::music::MusicAction),
     /// While dragging a seek bar: the fraction under the pointer.
     SeekPreview(f32),
@@ -27,6 +29,11 @@ pub enum Action {
     Time(crate::screentime::panel::TimeAction),
     /// Opens an assistant from the AI tab.
     Ai(usize),
+    /// Interactive Ask FiNotch actions inside the AI tab.
+    AiTab(bool),
+    AiFocus,
+    AiSend,
+    AiClear,
     /// One of the places the empty Music tab offers.
     Listen(usize),
     /// The music panel's volume bar (a drag region).

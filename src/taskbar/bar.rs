@@ -229,6 +229,10 @@ pub struct BarScene {
     pub desktop: bool,
     /// Its short line; without it the strip shows only under the pointer.
     pub desktop_line: bool,
+    /// Draws a subtle 1 px frosted glass border around the dock.
+    pub border: bool,
+    /// Shows hairline dividers between pinned, running, and status groups.
+    pub show_dividers: bool,
 }
 
 impl BarScene {
@@ -326,6 +330,8 @@ pub struct Bar {
     pub full: bool,
     /// Down a side: icons start at the top rather than being centred.
     top: bool,
+    /// Explicit corner radius from `radius` or `style_preset` (DIP).
+    radius_override: Option<f32>,
     status_order: [StatusItem; 8],
 }
 
@@ -487,6 +493,7 @@ impl Bar {
             hang,
             full,
             top,
+            radius_override: cfg.radius.or_else(|| (cfg.style_preset != crate::config::DockPreset::Notch).then(|| cfg.style_preset.metrics().0)),
             status_order: resolved_status_order(&cfg.status_order),
         };
         bar.place(dev)?;
@@ -523,7 +530,7 @@ impl Bar {
     }
 
     fn radius_dip(&self) -> f32 {
-        flat(self.full, self.gap).1
+        if self.full { 0.0 } else { self.radius_override.unwrap_or(DOCK_RADIUS) }
     }
 
     fn radius_px(&self) -> f32 {
@@ -1027,6 +1034,10 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     // screen; the light follows the corners round and dies away there.
     let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
     p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+    if scene.border {
+        let inset = RectF { x: body.x + 0.5, y: body.y + 0.5, w: body.w - 1.0, h: body.h - 1.0 };
+        p.round_rect_stroke(inset, look.radius, 1.0, Rgba(0xFF, 0xFF, 0xFF, 0x22));
+    }
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
     }
@@ -1046,7 +1057,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     } else {
         RectF { x: d.x + d.w / 2.0, y: d.y + d.h * 0.3, w: 1.0, h: d.h * 0.4 }
     };
-    if d.w > 0.0 && d.h > 0.0 {
+    if scene.show_dividers && d.w > 0.0 && d.h > 0.0 {
         p.round_rect(line, 0.5, faint);
     }
     if let (Some(cell), Some(open)) = (parts.chevron, scene.chevron) {
@@ -1476,7 +1487,7 @@ mod tests {
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
-            desktop: true, desktop_line: true,
+            desktop: true, desktop_line: true, border: false, show_dividers: true,
             tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
         };
         let main = make().with_tray(true);
@@ -1698,6 +1709,8 @@ mod tests {
                 chevron: Some(false),
                 desktop: true,
                 desktop_line: true,
+                border: true,
+                show_dividers: true,
             };
             let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS };
             paint(p, &parts, RectF { x: 0.0, y: h - thick, w, h: thick }, &scene, &look);
