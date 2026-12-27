@@ -345,7 +345,7 @@ const I18N = {
     nav_download: "Unduh",
     hero_title: "Tepi atas layarmu, akhirnya berguna.",
     hero_lead: "Notch Dynamic Island, glass dock 4 sisi, 13 hewan Oneko 60 FPS, dan Ask FiNotch v1.9 dalam satu file Rust 3,79 MB.",
-    cta_download: "Unduh finotch.exe",
+    cta_download: "Unduh untuk Windows",
     cta_github: "Lihat di GitHub",
     m_size: "Satu binary",
     m_ram: "RAM idle",
