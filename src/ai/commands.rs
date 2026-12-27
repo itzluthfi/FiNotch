@@ -21,6 +21,7 @@ pub enum LocalCommand {
     AppendNote { text: String },
     ListNotes,
     SystemStatus,
+    Health,
     Calc { answer: String },
     NextPrayer,
     OpenSettings,
@@ -98,6 +99,14 @@ pub fn parse(input: &str) -> Option<LocalCommand> {
     // Live PC status
     if matches!(lower.as_str(), "pc" | "cek pc" | "cpu" | "ram" | "spek" | "status" | "baterai" | "battery" | "sistem") {
         return Some(LocalCommand::SystemStatus);
+    }
+
+    // Battery & SSD/Disk health check (no API key; lazy WMI + powercfg)
+    if matches!(
+        lower.as_str(),
+        "health" | "kesehatan" | "cek kesehatan" | "battery health" | "baterai health" | "cek baterai" | "ssd" | "disk health" | "cek ssd" | "cek disk"
+    ) {
+        return Some(LocalCommand::Health);
     }
 
     // Lock screen
@@ -221,6 +230,9 @@ mod tests {
         assert_eq!(parse("catat ide baru"), Some(LocalCommand::AppendNote { text: "ide baru".into() }));
         assert_eq!(parse("list catatan"), Some(LocalCommand::ListNotes));
         assert_eq!(parse("cek pc"), Some(LocalCommand::SystemStatus));
+        assert_eq!(parse("health"), Some(LocalCommand::Health));
+        assert_eq!(parse("cek ssd"), Some(LocalCommand::Health));
+        assert_eq!(parse("baterai health"), Some(LocalCommand::Health));
         assert_eq!(parse("kunci pc"), Some(LocalCommand::LockPc));
         assert_eq!(parse("bantuan"), Some(LocalCommand::Help));
         assert_eq!(parse("jadwal sholat"), Some(LocalCommand::NextPrayer));

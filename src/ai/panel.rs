@@ -466,13 +466,14 @@ impl AiPanel {
             p.text(tr("Ask FiNotch anything, or run a quick command"), RectF { y: text_y, h: 17.0, ..feed }, &st);
 
             // Clickable Quick-Action AI & Local chips.
-            let chips: [(u8, &str); 6] = [
+            let chips: [(u8, &str); 7] = [
                 (0, "Ringkas"),
                 (1, "Perbaiki"),
                 (2, "Translate EN"),
                 (3, "Cek PC"),
+                (6, "Health"),
                 (4, "Sholat"),
-                (5, "Timer 25m"),
+                (5, "25m"),
             ];
             let chip_st = TextStyle { size: 10.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
             let chip_gap = 6.0;
@@ -678,7 +679,35 @@ impl AiPanel {
                 let cpu = crate::ui::idle_text::cpu_percent();
                 let (ram_pct, ram_used, ram_total) = crate::ui::idle_text::ram_stats();
                 let bat = crate::ui::idle_text::battery_percent().map(|p| format!("{p}%")).unwrap_or_else(|| "AC".into());
-                format!("CPU {cpu}% · RAM {ram_used:.1}/{ram_total:.0} GB ({ram_pct}%) · Baterai {bat}")
+                let bh = crate::controls::health::cached_battery_pct().map(|p| format!(" (sehat {p}%)")).unwrap_or_default();
+                let disks = crate::widgets::drives::read()
+                    .into_iter()
+                    .take(4)
+                    .map(|d| format!("{}: {} bebas", d.letter, d.free))
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                if disks.is_empty() {
+                    format!("CPU {cpu}% · RAM {ram_used:.1}/{ram_total:.0} GB ({ram_pct}%) · Baterai {bat}{bh}")
+                } else {
+                    format!("CPU {cpu}% · RAM {ram_used:.1}/{ram_total:.0} GB ({ram_pct}%) · Baterai {bat}{bh}\n{disks}")
+                }
+            }
+            LocalCommand::Health => {
+                self.seq += 1;
+                let seq = self.seq;
+                let tx = ctx.tx.clone();
+                self.busy = true;
+                self.busy_since = Some(Instant::now());
+                crate::app::set_pip_thinking(true);
+                std::thread::Builder::new()
+                    .name("finotch-health".into())
+                    .spawn(move || {
+                        let snap = crate::controls::health::read_cached();
+                        let reply = crate::controls::health::format_summary(&snap);
+                        tx.send(AppEvent::AiReply { seq, answer: Ok(reply) });
+                    })
+                    .ok();
+                return None;
             }
             LocalCommand::Calc { answer } => answer,
             LocalCommand::NextPrayer => {
@@ -703,7 +732,7 @@ impl AiPanel {
                 "Mengunci layar PC…".into()
             }
             LocalCommand::Help => {
-                "Lokal: timer 10m · pomodoro · vol 40 · mute · cek pc · 15*4800 · tugas ... · list tugas · catat ... · list catatan · sholat · ss · kunci\nAI (otomatis baca clipboard jika kosong): ringkas · perbaiki · jelaskan · tr:en / tr:id / tr:ja".into()
+                "Lokal: timer 10m · pomodoro · vol 40 · mute · cek pc · health / ssd · 15*4800 · tugas ... · list tugas · catat ... · list catatan · sholat · ss · kunci\nAI (otomatis baca clipboard jika kosong): ringkas · perbaiki · jelaskan · tr:en / tr:id / tr:ja".into()
             }
             LocalCommand::AiTask { .. } => return None,
         })
@@ -793,6 +822,9 @@ impl AiPanel {
                 self.history.push(ChatMessage::assistant(reply));
                 self.set_mood(PipMood::Happy, 2400);
                 crate::app::trigger_pip_happy(2400);
+                return;
+            }
+            if self.busy {
                 return;
             }
         }
@@ -1141,6 +1173,7 @@ impl Panel for AiPanel {
                     3 => "cek pc",
                     4 => "sholat",
                     5 => "pomodoro",
+                    6 => "health",
                     _ => return false,
                 };
                 self.submit_raw(cmd.into(), ctx);

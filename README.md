@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.76 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.78 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.7.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.7.0)
+[![Version](https://img.shields.io/badge/version-1.8.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.8.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.76%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C227%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.78%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C230%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.7.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.7.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.8.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.8.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v1.7.0
+## What's New in v1.8.0
+
+- **Native Battery Health & SSD/Disk Health (`+14 KB`, 0 Admin Needed)** — added lazy-cached [`src/controls/health.rs`](src/controls/health.rs) (`10-min` TTL, 0 extra idle RAM/threads). Reads real **Battery Health** (`FullChargeCapacity / DesignCapacity` + cycle count) via `powercfg /batteryreport /xml` and **all physical SSD/HDD drives** via native COM WMI (`MSFT_PhysicalDisk`), gracefully enriching with **temperature °C & wear %** (`MSFT_StorageReliabilityCounter`) when run as Administrator.
+- **`Health` Quick Chip + `cek pc` Drive Summary** — type **`health`**, **`kesehatan`**, **`ssd`**, or **`cek baterai`** (or tap the new **`Health`** chip in **Ask FiNotch**); runs asynchronously with the live animated **Thinking `Pip`**. `cek pc` now also lists free space across all fixed drives and cached battery health.
+- **Optional Idle Bar Tokens (`{bat_health}`, `{disk_c}`)** — customize `[island] idle_template` in `config.toml` with live battery health and `C:` free space.
+
+## Earlier Highlights (v1.7.0)
 
 - **Live Animated `Thinking` Bubble + `Stop` & `Salin` Buttons** — fixed `update_tick()` never waking `TIMER_TICK` after pressing **Enter** or **Send**; added an animated Thinking bubble with mini bouncing `Pip`, 3-dot wave, live elapsed timer (`Gemini sedang berpikir… 2.4s`), pulsing accent rim, real clickable **`Stop`** cancel button, `Salin`/`✓` copy pill on the latest reply, newline-preserving bubble wrapping, and synced `PIP_AI_THINKING` animation to the closed top notch.
 - **6 Quick-Action Chips (`Ask FiNotch`)** — one-click **`Ringkas`**, **`Perbaiki`**, **`Translate EN`**, **`Cek PC`**, **`Sholat`**, and **`Timer 25m`** pills inside the empty chat view.

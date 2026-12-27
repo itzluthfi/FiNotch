@@ -3,7 +3,7 @@
 //! RAM via `GlobalMemoryStatusEx`, and battery via `GetSystemPowerStatus`.
 //!
 //! Supported tokens inside `[island] idle_template`:
-//! `{time}`, `{date}`, `{cpu}`, `{ram}`, `{ram_gb}`, `{bat}`, `{prayer}`, `{timer}`.
+//! `{time}`, `{date}`, `{cpu}`, `{ram}`, `{ram_gb}`, `{bat}`, `{bat_health}`, `{disk_c}`, `{prayer}`, `{timer}`.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -71,6 +71,20 @@ pub fn format_custom(template: &str, date_fmt: ClockDate, countdown: Option<&str
     let ram = format!("{ram_pct}%");
     let ram_gb = format!("{ram_used:.1}/{ram_total:.0}G");
     let bat = battery_percent().map(|p| format!("{p}%")).unwrap_or_else(|| "AC".into());
+    let bat_health = if template.contains("{bat_health}") {
+        crate::controls::health::cached_battery_pct().map(|p| format!("{p}%")).unwrap_or_else(|| "--".into())
+    } else {
+        String::new()
+    };
+    let disk_c = if template.contains("{disk_c}") {
+        crate::widgets::drives::read()
+            .into_iter()
+            .find(|d| d.letter == 'C')
+            .map(|d| d.free)
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     let prayer = if template.contains("{prayer}") {
         let now = chrono::Local::now();
         let mins = (now.hour() * 60 + now.minute()) as u16;
@@ -83,6 +97,8 @@ pub fn format_custom(template: &str, date_fmt: ClockDate, countdown: Option<&str
     };
     let timer = countdown.unwrap_or("");
     render_tokens(template, &time, &date, &cpu, &ram, &ram_gb, &bat, &prayer, timer)
+        .replace("{bat_health}", &bat_health)
+        .replace("{disk_c}", &disk_c)
 }
 
 pub fn render_tokens(
