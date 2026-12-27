@@ -490,6 +490,133 @@ code, pre, .mono { font-family: var(--mono); }
 
 .stage-hint { font-size: 12px; color: var(--sub); text-align: center; padding: 0 20px; }
 
+/* Dock background swatches */
+.bg-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.bg-swatch:hover { transform: scale(1.16); }
+.bg-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
+.bg-swatch[data-dock-bg="island"] { background: rgba(40, 44, 54, 0.8); }
+.bg-swatch[data-dock-bg="clear"] { background: rgba(255, 255, 255, 0.18); }
+.bg-swatch[data-dock-bg="dark"] { background: #14171d; }
+.bg-swatch[data-dock-bg="light"] { background: #eef1f5; }
+.bg-swatch[data-dock-bg="oled"] { background: #000000; }
+.bg-swatch[data-dock-bg="ocean"] { background: #0e2c46; }
+.bg-swatch[data-dock-bg="plum"] { background: #361b3a; }
+
+/* 4-Edge Dock positioning inside Desktop Stage */
+.desktop-stage { position: relative; }
+.desktop-stage.dock-top { padding-top: 72px; }
+.desktop-stage.dock-left { padding-left: 78px; }
+.desktop-stage.dock-right { padding-right: 78px; }
+.glass-dock.edge-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; }
+.glass-dock.edge-left {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  flex-direction: column; padding: 10px 6px; z-index: 6;
+}
+.glass-dock.edge-right {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  flex-direction: column; padding: 10px 6px; z-index: 6;
+}
+.glass-dock.edge-left .d-sep, .glass-dock.edge-right .d-sep { width: 22px; height: 1px; margin: 2px 0; }
+.glass-dock.edge-left .d-tray-wrap, .glass-dock.edge-right .d-tray-wrap { display: none; }
+.glass-dock.edge-left .d-item:hover { transform: translateX(5px) scale(1.16); }
+.glass-dock.edge-right .d-item:hover { transform: translateX(-5px) scale(1.16); }
+
+/* Independent Dock Background presets */
+.glass-dock.bg-clear { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+.glass-dock.bg-dark { background: rgba(14, 16, 21, 0.88); }
+.glass-dock.bg-light { background: rgba(242, 245, 249, 0.86); border-color: rgba(255, 255, 255, 0.55); color: #14171d; }
+.glass-dock.bg-light .d-tray-wrap { color: #1d2129; border-left-color: rgba(20, 23, 29, 0.16); }
+.glass-dock.bg-oled { background: rgba(0, 0, 0, 0.96); border-color: rgba(255, 255, 255, 0.14); }
+.glass-dock.bg-ocean { background: rgba(14, 44, 70, 0.82); border-color: rgba(125, 200, 255, 0.30); }
+.glass-dock.bg-plum { background: rgba(54, 27, 58, 0.82); border-color: rgba(215, 160, 240, 0.30); }
+
+/* Live AI Quick Chips + Animated Thinking Indicator */
+.ai-quick-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ai-chip {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(245, 247, 250, 0.12);
+  color: #f5f7fa;
+  font-size: 9.8px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s, transform 0.12s;
+}
+.ai-chip.local { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); color: rgba(235, 240, 248, 0.84); }
+.ai-chip:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+.ai-status-box { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.think-dots { display: inline-flex; gap: 3px; align-items: center; }
+.think-dots i { width: 4px; height: 4px; border-radius: 50%; background: #f5f7fa; animation: thinkBounce 0.9s infinite ease-in-out; display: inline-block; }
+.think-dots i:nth-child(2) { animation-delay: 0.15s; }
+.think-dots i:nth-child(3) { animation-delay: 0.30s; }
+@keyframes thinkBounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* Real 8-direction Oneko Cursor Cat inside Desktop Stage */
+.stage-oneko {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  background-image: url("assets/pets/calico.png");
+  background-size: 256px 128px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 12;
+  left: 72%;
+  top: 56%;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+.stage-oneko.hidden { opacity: 0; }
+
+/* 13-Skin Oneko Picker Strip below stage */
+.oneko-strip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.oneko-strip-head { font-size: 12px; color: rgba(245, 247, 250, 0.92); margin-bottom: 10px; }
+.oneko-strip-head small { color: var(--sub); font-weight: 400; }
+.oneko-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.oneko-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: rgba(230, 235, 245, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, transform 0.12s;
+}
+.oneko-card:hover { background: rgba(255, 255, 255, 0.10); transform: translateY(-1px); }
+.oneko-card.active { background: rgba(245, 247, 250, 0.16); border-color: rgba(255, 255, 255, 0.48); color: #fff; }
+.oneko-spr {
+  width: 24px;
+  height: 24px;
+  background-size: 192px 96px;
+  background-position: -72px -72px;
+  image-rendering: pixelated;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 /* Interactive Glass Dock */
 .glass-dock {
   display: flex;

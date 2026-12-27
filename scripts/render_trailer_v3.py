@@ -33,14 +33,16 @@ W, H, FPS = 1920, 1080, 30
 # Each scene maps 1-to-1 to a real generated Sulafat clip in manifest.json.
 # (scene_id, wav_file, lead_pad, tail_pad, min_dur)
 SCENE_SPECS = [
-    ("s0", "v3_0.wav", 0.35, 0.70, 5.2),      # Hero Reveal
-    ("s1", "v3_1.wav", 0.30, 0.65, 5.4),      # Glass White 3D Desktop Reveal
-    ("s2", "v3_2.wav", 0.30, 0.65, 5.0),      # Shelf + Glass Dock Z-stack
-    ("s3", "v3_3.wav", 0.30, 0.65, 5.8),      # 6-Panel B-roll Montage -> Split Music/Widgets
-    ("s4", "v3_4.wav", 0.30, 0.65, 6.2),      # OCR + TaskMgr+NPU + Search Drive Filter
-    ("s5", "v3_5.wav", 0.30, 0.65, 6.2),      # Ask FiNotch + Gemini/9Router + MCP
-    ("s6", "v3_6.wav", 0.30, 0.65, 5.6),      # Full-Size Settings (15 languages)
-    ("s7a", "v3_proof.wav", 0.30, 0.75, 4.6), # 10x Lighter Proof Bars (NOW NARRATED!)
+    ("s0", "v3_0.wav", 0.35, 0.65, 5.0),      # Hero Reveal
+    ("s1", "v3_1.wav", 0.30, 0.60, 5.2),      # Glass White 3D Desktop Reveal
+    ("s2", "v3_2.wav", 0.30, 0.60, 4.9),      # Shelf + Glass Dock Z-stack
+    ("s2b", "v4_dock.wav", 0.30, 0.65, 7.2),  # 4-Edge Glass Dock + Independent Colors
+    ("s2c", "v4_cats.wav", 0.30, 0.65, 6.0),  # 13 Real Oneko Cursor Cats
+    ("s3", "v3_3.wav", 0.30, 0.60, 5.8),      # 6-Panel B-roll Montage -> Split Music/Widgets
+    ("s4", "v3_4.wav", 0.30, 0.60, 6.2),      # OCR + TaskMgr+NPU + Search Drive Filter
+    ("s5", "v4_ask.wav", 0.30, 0.65, 7.8),    # Ask FiNotch v1.7.0 Thinking Pip + Stop/Salin + 6 Chips
+    ("s6", "v3_6.wav", 0.30, 0.60, 5.5),      # Full-Size Settings (15 languages)
+    ("s7a", "v3_proof.wav", 0.30, 0.70, 4.6), # 10x Lighter Proof Bars
     ("s7b", "v3_7.wav", 0.30, 1.35, 5.6),     # Iconic Outro CTA
 ]
 
@@ -256,6 +258,8 @@ def build_html(scenes: list[dict], total_dur: float) -> str:
     data = {n: img_uri(PICS / n) for n in names}
     data["icon"] = img_uri(BRAND / "finotch-icon.png")
     data["qris"] = img_uri(ROOT / "res" / "qris.png")
+    for pfile in (ROOT / "res" / "pets").glob("*.png"):
+        data["pet_" + pfile.stem] = img_uri(pfile)
     assets_json = json.dumps(data)
     scenes_json = json.dumps(scenes, ensure_ascii=False)
 
@@ -344,7 +348,7 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
 <div id="stage">
   <div class="grain"></div>
   <div class="beam" id="beam"></div>
-  <div class="badge-tr"><i></i>FiNotch v1.1.0 · @itzluthfi</div>
+  <div class="badge-tr"><i></i>FiNotch v1.7.0 · @itzluthfi</div>
   <div class="sub-pill" id="sub"></div>
 
   <!-- s0: Clean Hero Reveal straight from frame 1 -->
@@ -359,8 +363,8 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
         Transparent Glass Dynamic Island &amp; Dock for Windows
       </div>
       <div class="pill-row">
-        <span class="chip">3.49 MB Rust</span>
-        <span class="chip">~25 MB RAM</span>
+        <span class="chip">3.76 MB Rust</span>
+        <span class="chip">~26 MB RAM</span>
         <span class="chip">Zero WebView</span>
         <span class="chip">Free &amp; MIT</span>
       </div>
@@ -381,6 +385,52 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
     </div>
     <div id="s2-dock" class="glass-card" style="width:940px;position:absolute;bottom:205px;border-radius:20px">
       <img id="img-dock"><div class="sheen"></div>
+    </div>
+  </div>
+
+  <!-- s2b: 4-Edge Glass Dock (Bottom / Right / Top / Left) + Independent Glass Colors -->
+  <div class="scene" id="s2b">
+    <div id="s2b-monitor" style="position:relative;width:1120px;height:560px;border-radius:26px;overflow:hidden;
+      border:1px solid rgba(255,255,255,.2);box-shadow:0 44px 120px rgba(0,0,0,.8);
+      background:radial-gradient(ellipse at 35% 30%,rgba(66,78,108,.48),rgba(14,17,24,.96) 65%)">
+      <div style="position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.06),transparent 45%,rgba(140,180,255,.06))"></div>
+      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);padding:8px 26px;
+        border-radius:0 0 18px 18px;background:rgba(12,14,18,.92);border:1px solid rgba(255,255,255,.16);
+        border-top:0;font-size:15px;font-weight:700;letter-spacing:.3px">FiNotch · 21:55</div>
+      <div id="s2b-label" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center">
+        <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:rgba(240,244,248,.58);margin-bottom:8px">Taskbar Posisi Bebas</div>
+        <div id="s2b-edge-txt" style="font-size:66px;font-weight:800;letter-spacing:-2px">BOTTOM</div>
+        <div id="s2b-swatches" style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+          <span style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.14)">Clear</span>
+          <span style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.2);background:rgba(14,16,21,.88)">Dark</span>
+          <span style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.35);background:rgba(240,244,248,.88);color:#111">Light</span>
+          <span style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.18);background:#000">OLED</span>
+          <span style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(125,200,255,.4);background:rgba(14,44,70,.85)">Ocean</span>
+          <span style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(215,160,240,.4);background:rgba(54,27,58,.85)">Plum</span>
+        </div>
+      </div>
+      <div id="s2b-dock" style="position:absolute;display:flex;gap:12px;padding:12px 18px;border-radius:20px;
+        border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(22px);box-shadow:0 20px 60px rgba(0,0,0,.65);
+        align-items:center;justify-content:center;background:rgba(255,255,255,.14)">
+        <span style="width:36px;height:36px;border-radius:10px;background:#2ea8f2"></span>
+        <span style="width:36px;height:36px;border-radius:10px;background:#f7d06b"></span>
+        <span style="width:36px;height:36px;border-radius:10px;background:#ea4335"></span>
+        <span style="width:36px;height:36px;border-radius:10px;background:#25d366"></span>
+        <span style="width:36px;height:36px;border-radius:10px;background:#23a9f2"></span>
+        <span style="width:36px;height:36px;border-radius:10px;background:#f5f7fa"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- s2c: 13 Real Open-Source Oneko Cursor Cats -->
+  <div class="scene" id="s2c">
+    <div style="text-align:center;width:1280px">
+      <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:rgba(240,244,248,.6);margin-bottom:10px">Pure Rust · 174 KB Total · 0 WebView2</div>
+      <div style="font-size:56px;font-weight:800;letter-spacing:-1.8px;margin-bottom:28px">13 Kucing Oneko Asli.</div>
+      <div id="s2c-grid" style="display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1100px;margin:0 auto"></div>
+      <div id="s2c-runner" style="position:absolute;width:96px;height:96px;image-rendering:pixelated;
+        background-size:768px 384px;background-repeat:no-repeat;pointer-events:none;
+        filter:drop-shadow(0 18px 32px rgba(0,0,0,.78))"></div>
     </div>
   </div>
 
@@ -430,30 +480,42 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
     </div>
   </div>
 
-  <!-- s5: Ask FiNotch + Gemini/9Router + Local MCP -->
+  <!-- s5: Ask FiNotch v1.7.0 (Thinking Pip + Stop/Salin + 6 Chips + Gemini/9Router + MCP) -->
   <div class="scene" id="s5">
-    <div id="s5-ask" class="ask-win" style="position:absolute;left:220px">
+    <div id="s5-ask" class="ask-win" style="position:absolute;left:195px;width:680px">
       <div class="ask-tabs">
         <span class="a-tab">Apps</span>
-        <span class="a-tab on">Ask FiNotch</span>
-        <span style="margin-left:auto;font-size:12px;color:rgba(220,226,236,.52);align-self:center">127.0.0.1:47321/mcp</span>
+        <span class="a-tab on">Ask FiNotch v1.7</span>
+        <span style="margin-left:auto;font-size:12px;color:#22c55e;font-weight:700;align-self:center;padding:4px 10px;border-radius:999px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.4)">● Gemini + MCP</span>
       </div>
-      <div class="bubble-u" id="u-msg" style="opacity:0">timer 10 menit</div>
-      <div class="bubble-a" id="a-msg" style="opacity:0">
-        <b>Timer started for 10 min.</b><br>
-        <span style="color:rgba(215,222,232,.72);font-size:13px">Tanpa API key · Jalan lokal · 8 tools MCP aktif</span>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px">
+        <span class="prov" style="color:#fff;border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.1)">Ringkas</span>
+        <span class="prov" style="color:#fff;border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.1)">Perbaiki</span>
+        <span class="prov" style="color:#fff;border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.1)">Translate EN</span>
+        <span class="prov">Cek PC</span><span class="prov">Sholat</span><span class="prov">Timer 25m</span>
+      </div>
+      <div class="bubble-u" id="u-msg" style="opacity:0">ringkas catatan rapat ini</div>
+      <div id="t-msg" style="opacity:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;
+        background:rgba(245,247,250,.10);border:1px solid rgba(245,247,250,.32);margin-bottom:10px;font-size:14px;font-weight:600">
+        <span id="t-dots" style="display:inline-flex;gap:5px"><i style="width:7px;height:7px;border-radius:50%;background:#fff"></i><i style="width:7px;height:7px;border-radius:50%;background:#fff"></i><i style="width:7px;height:7px;border-radius:50%;background:#fff"></i></span>
+        <span id="t-label">Pip sedang berpikir… 0.0s</span>
+      </div>
+      <div class="bubble-a" id="a-msg" style="opacity:0;position:relative">
+        <span style="position:absolute;right:12px;top:10px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.22);color:#22c55e">Salin ✓</span>
+        <b>• Rilis FiNotch v1.7.0 selesai &amp; aktif</b><br>
+        <span style="color:rgba(215,222,232,.78);font-size:13px">• To-Do &amp; Catatan kini tersimpan permanen<br>• Auto-rotate multi-key DPAPI · 127.0.0.1:47321</span>
       </div>
       <div class="ask-input">
         <span id="ask-typed" style="color:#fff"></span>
-        <span style="font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:#f5f7fa;color:#0d0f14">Kirim</span>
+        <span id="ask-btn" style="font-size:12px;font-weight:700;padding:5px 14px;border-radius:999px;background:#f5f7fa;color:#0d0f14">Send</span>
       </div>
       <div class="prov-row">
         <span class="prov">Ollama</span><span class="prov">Gemini</span><span class="prov">OpenRouter</span>
         <span class="prov">Groq</span><span class="prov">OpenAI</span><span class="prov">9Router</span>
-        <span class="prov" style="border-color:rgba(255,255,255,.35);color:#fff">DPAPI Key</span>
+        <span class="prov" style="border-color:rgba(255,255,255,.35);color:#fff">DPAPI Pool</span>
       </div>
     </div>
-    <div id="s5-ai" class="glass-card" style="width:740px;position:absolute;right:190px">
+    <div id="s5-ai" class="glass-card" style="width:710px;position:absolute;right:175px">
       <img id="img-ai"><div class="sheen"></div>
     </div>
   </div>
@@ -488,7 +550,7 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
       <div style="font-size:14px;letter-spacing:4px;color:rgba(235,240,248,.55);text-transform:uppercase;margin-bottom:14px">Efisiensi Nyata di Windows 11</div>
       <div style="font-size:68px;font-weight:800;letter-spacing:-2px;margin-bottom:36px">10× Lebih Ringan.</div>
       <div class="bar-row">
-        <div class="bar-lbl"><span>FiNotch (Pure Rust · Direct2D)</span><span>~25 MB RAM · 3.49 MB</span></div>
+        <div class="bar-lbl"><span>FiNotch (Pure Rust · Direct2D)</span><span>~26 MB RAM · 3.76 MB</span></div>
         <div class="bar-trk"><div id="bar-fi" class="bar-fill" style="width:0%;background:#f5f7fa"></div></div>
       </div>
       <div class="bar-row" style="opacity:.65">
@@ -551,6 +613,19 @@ for (const k of ['desktop','shelf','dock','music','widgets','tools','taskmgr','a
 ['icon0','icon6','icon7'].forEach(id => document.getElementById(id).src = A.icon);
 document.getElementById('img-qris').src = A.qris;
 const MONTAGE = ['calendar.png','clipboard.png','notes.png','screentime.png','controls.png','wallpapers.png'];
+const PET_LIST = [
+  ['calico','Calico'],['oneko','Classic'],['black','Black'],['tora-x11','Tabby'],
+  ['catppuccin','Catppuccin'],['gray','Gray'],['silver','Silver'],['sakura','Sakura'],
+  ['maia','Maia'],['vaporwave','Vaporwave'],['fox','Fox'],['bunny','Bunny'],['dog','Dog'],
+];
+const pGrid = document.getElementById('s2c-grid');
+for (const [id, lbl] of PET_LIST) {{
+  const d = document.createElement('div');
+  d.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px)';
+  d.innerHTML = `<span style="width:48px;height:48px;display:inline-block;image-rendering:pixelated;background:url('${{A['pet_'+id]}}') -144px -144px / 384px 192px no-repeat"></span><b style="font-size:16px">${{lbl}}</b>`;
+  pGrid.appendChild(d);
+}}
+document.getElementById('s2c-runner').style.backgroundImage = `url('${{A['pet_calico']}}')`;
 
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const norm = (t,a,b)=>clamp((t-a)/(b-a),0,1);
@@ -562,9 +637,11 @@ const lerp = (a,b,x)=>a+(b-a)*x;
 const CAPS = {{
   s1: ['NATIVE DIRECT2D','Tampilan <em>Glass White</em>.','Ringan tanpa WebView · Transparan halus · Edge highlight 1px'],
   s2: ['SHELF &amp; GLASS DOCK','Tarik. <em>Lepas.</em> Meluncur.','Rak file sementara &amp; Dock kaca dengan animasi pegas'],
+  s2b: ['4-EDGE GLASS DOCK','Taruh di <em>Mana Saja</em>.','Bawah, Kanan, Atas, atau Kiri · Warna kaca independen tanpa ikut island'],
+  s2c: ['ONEKO CURSOR CATS','13 Kucing <em>Oneko</em> Asli.','Kejar kursor 8 arah &amp; tidur saat diam · Pure Rust 174 KB'],
   s3: ['ALL-IN-ONE HUB','15 Tab. <em>Satu</em> Pulau.','Musik, lirik, kalender, clipboard, catatan, shalat, timer &amp; kontrol'],
   s4: ['POWER UTILITIES','OCR, TaskMgr+NPU &amp; <em>Filter Disk</em>.','Offline OCR · Konverter lokal · Search cepat [All | C: | D: | E:]'],
-  s5: ['AI &amp; MCP BRIDGE','<em>Ask FiNotch</em> &amp; Server MCP.','Perintah lokal instan · Gemini / 9Router / Ollama (DPAPI) · 8 tools JSON-RPC'],
+  s5: ['ASK FINOTCH v1.7.0','Animasi <em>Thinking</em> &amp; 6 Aksi Cepat.','Mini Pip · Stop · Salin · Simpan To-Do/Catatan · Multi-key DPAPI · MCP'],
   s6: ['FULL CUSTOMIZATION','Pengaturan <em>Penuh</em> di Notch.','Klik gerigi kiri atas · 15 bahasa · Kustomisasi tanpa restart'],
 }};
 
@@ -614,6 +691,30 @@ window.__seek = function(t) {{
   $('s2-shelf').style.transform = `translate3d(${{lerp(-40, 18, pan2).toFixed(1)}}px, ${{lerp(40, -118, p2).toFixed(1)}}px, 40px) rotateX(${{lerp(14, 3, p2).toFixed(2)}}deg) rotateY(${{lerp(10, -3, p2).toFixed(2)}}deg) scale(${{lerp(0.90, 1.08, p2 * (1 - focusDock*0.6)).toFixed(3)}})`;
   $('s2-dock').style.transform = `translate3d(${{lerp(35, -18, pan2).toFixed(1)}}px, ${{lerp(90, -14, p2) - 24 * focusDock}}px, 90px) scale(${{(lerp(0.88, 1.02, p2) + 0.14 * focusDock).toFixed(3)}})`;
 
+  // s2b 4-Edge Glass Dock + Independent Glass Colors
+  const s2b = byId.s2b; showScene(s2b, t);
+  const dPhase = Math.floor(clamp((t - s2b.s) / (s2b.dur * 0.92), 0, 0.999) * 4);
+  const dockEl = $('s2b-dock');
+  const edges = ['BOTTOM', 'RIGHT', 'TOP', 'LEFT'];
+  const colors = ['rgba(255,255,255,.15)', 'rgba(14,44,70,.85)', 'rgba(240,244,248,.84)', 'rgba(54,27,58,.86)'];
+  $('s2b-edge-txt').textContent = edges[dPhase];
+  dockEl.style.background = colors[dPhase];
+  if (dPhase === 0) {{ dockEl.style.cssText = `position:absolute;display:flex;flex-direction:row;gap:12px;padding:12px 18px;border-radius:20px;border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(22px);left:50%;bottom:24px;top:auto;right:auto;transform:translateX(-50%);background:${{colors[dPhase]}}`; }}
+  else if (dPhase === 1) {{ dockEl.style.cssText = `position:absolute;display:flex;flex-direction:column;gap:12px;padding:16px 12px;border-radius:20px;border:1px solid rgba(125,200,255,.45);backdrop-filter:blur(22px);right:24px;top:50%;left:auto;bottom:auto;transform:translateY(-50%);background:${{colors[dPhase]}}`; }}
+  else if (dPhase === 2) {{ dockEl.style.cssText = `position:absolute;display:flex;flex-direction:row;gap:12px;padding:12px 18px;border-radius:20px;border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(22px);left:50%;top:56px;bottom:auto;right:auto;transform:translateX(-50%);background:${{colors[dPhase]}}`; }}
+  else {{ dockEl.style.cssText = `position:absolute;display:flex;flex-direction:column;gap:12px;padding:16px 12px;border-radius:20px;border:1px solid rgba(215,160,240,.45);backdrop-filter:blur(22px);left:24px;top:50%;right:auto;bottom:auto;transform:translateY(-50%);background:${{colors[dPhase]}}`; }}
+
+  // s2c 13 Real Oneko Cursor Cats + Live Calico Chase
+  const s2c = byId.s2c; showScene(s2c, t);
+  const cp = norm(t, s2c.s, s2c.e);
+  const runner = $('s2c-runner');
+  const rx = lerp(220, 1520, easeInOut(clamp(cp * 1.15, 0, 1)));
+  const ry = 690 + Math.sin(cp * Math.PI * 3) * 32;
+  const fIdx = Math.floor(t * 7) % 2;
+  runner.style.left = rx.toFixed(1) + 'px';
+  runner.style.top = ry.toFixed(1) + 'px';
+  runner.style.backgroundPosition = cp > 0.8 ? `${{-2 * 96}}px ${{-fIdx * 96}}px` : `${{-3 * 96}}px ${{-fIdx * 96}}px`;
+
   // s3 Rapid 6-Panel Montage -> Split Music & Widgets
   const s3 = byId.s3; showScene(s3, t);
   const s3Split = s3.s + s3.dur * 0.58;
@@ -661,12 +762,28 @@ window.__seek = function(t) {{
   $('s5-ask').style.transform = `translate(${{(36 * zm5).toFixed(1)}}px, ${{lerp(36, -34, p5).toFixed(1)}}px) rotateY(${{lerp(12, 2, p5).toFixed(2)}}deg) scale(${{(1 + 0.09 * zm5).toFixed(3)}})`;
   $('s5-ai').style.transform = `translateY(${{lerp(60, -34, p5).toFixed(1)}}px) rotateY(${{lerp(-18, -10, p5).toFixed(2)}}deg) scale(${{(0.92 - 0.06 * zm5).toFixed(3)}})`;
   $('s5-ai').style.filter = `blur(${{(1.5 + 3.5 * zm5).toFixed(1)}}px)`;
-  const cmd = 'timer 10 menit';
-  const type0 = s5.s + s5.dur * 0.25, type1 = type0 + 0.85;
+  const cmd = 'ringkas catatan rapat ini';
+  const type0 = s5.s + 0.55, type1 = type0 + 1.05;
+  const think0 = type1 + 0.35, think1 = think0 + 2.40;
   const typedLen = Math.floor(clamp((t - type0) / (type1 - type0), 0, 1) * cmd.length);
-  $('ask-typed').textContent = t < type1 + 0.25 ? (cmd.slice(0, typedLen) + (Math.floor(t*4)%2===0?'|':'')) : 'Tanya atau ketik perintah…';
-  $('u-msg').style.opacity = norm(t, type1 + 0.25, type1 + 0.5).toFixed(3);
-  $('a-msg').style.opacity = norm(t, type1 + 0.65, type1 + 0.95).toFixed(3);
+  $('ask-typed').textContent = t < type1 + 0.30 ? (cmd.slice(0, typedLen) + (Math.floor(t*4)%2===0?'|':'')) : 'Tanya atau ketik perintah…';
+  $('u-msg').style.opacity = norm(t, type1 + 0.25, type1 + 0.45).toFixed(3);
+  const isThinking = t >= think0 && t < think1;
+  $('t-msg').style.opacity = isThinking ? '1' : '0';
+  if (isThinking) {{
+    const sec = (t - think0).toFixed(1);
+    $('t-label').textContent = `Pip sedang berpikir… ${{sec}}s`;
+    const ph = Math.floor((t - think0) * 5) % 3;
+    [...$('t-dots').children].forEach((dot, i) => {{ dot.style.opacity = i === ph ? '1' : '0.35'; dot.style.transform = i === ph ? 'translateY(-3px)' : 'none'; }});
+    $('ask-btn').textContent = 'Stop';
+    $('ask-btn').style.background = 'rgba(255,122,122,.28)';
+    $('ask-btn').style.color = '#ff8a8a';
+  }} else {{
+    $('ask-btn').textContent = 'Send';
+    $('ask-btn').style.background = '#f5f7fa';
+    $('ask-btn').style.color = '#0d0f14';
+  }}
+  $('a-msg').style.opacity = norm(t, think1, think1 + 0.40).toFixed(3);
 
   // s6 Settings macro zoom on controls
   const s6 = byId.s6; showScene(s6, t);

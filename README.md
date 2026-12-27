@@ -17,7 +17,7 @@
 
 <img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.4.0 Launch Film — Glass White 3D preview">
 
-<sub>🎬 **[Play Full 56s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 14.44 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`, zero clipped words, 9 exact-synced scenes) · Also attached directly to **[Release v1.4.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.0)**</sub>
+<sub>🎬 **[Play Full 72s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 17.12 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 11 exact-synced scenes: **4-Edge Glass Dock**, **13 Real Oneko Cursor Cats**, **Ask FiNotch v1.7.0 (`Thinking` Pip + `Stop`/`Salin` + 6 chips)**, 3D perspective, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`)</sub>
 
 </div>
 
@@ -129,7 +129,7 @@
 | **Native Full-Size Settings (Glass White)**<br><img src="docs/pictures/preview-v3-settings.png" width="380" alt="FiNotch Glass White Settings"> | 1-click from the top-left notch gear — resizable Mica/Acrylic Settings for **Ask FiNotch**, **DPAPI API key**, **Transparent Glass theme**, **15 languages**, and **Local MCP Server**. |
 | **Real Footprint: 10× Lighter**<br><img src="docs/pictures/preview-v3-proof.png" width="380" alt="FiNotch vs Electron footprint"> | Pure Rust + Direct2D + Windows Composition (**`3.49 MB` binary · `~13.9–25.1 MB` Private RAM idle**) vs typical Electron utilities (`~320 MB RAM · 140+ MB`). |
 
-- **[Full 56s Launch Film — `finotch-showcase-v3.mp4` (`14.44 MB`, 1080p)](docs/pictures/finotch-showcase-v3.mp4)**
+- **[Full 72s Launch Film — `finotch-showcase-v3.mp4` (`17.12 MB`, 1080p)](docs/pictures/finotch-showcase-v3.mp4)**
 - **[Trailer v3 Source Script (`render_trailer_v3.py`)](scripts/render_trailer_v3.py)** · **[VO Generator (`gen_vo_v3.py`)](scripts/gen_vo_v3.py)**
 - **[Interactive Web Landing Page (`web/`)](https://itzluthfi.github.io/FiNotch/)** *(auto-deployed via GitHub Pages; also Vercel-ready)*
 

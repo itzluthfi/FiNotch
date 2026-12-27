@@ -109,6 +109,27 @@
             <button class="chip" data-dock-preset="notch" type="button">Notch</button>
             <button class="chip" data-dock-preset="windows" type="button">Windows</button>
           </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">Dock edge</span>
+            <button class="chip active" data-dock-edge="bottom" type="button">Bottom</button>
+            <button class="chip" data-dock-edge="top" type="button">Top</button>
+            <button class="chip" data-dock-edge="left" type="button">Left</button>
+            <button class="chip" data-dock-edge="right" type="button">Right</button>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">Dock bg</span>
+            <button class="bg-swatch active" data-dock-bg="island" title="Follow island" type="button"></button>
+            <button class="bg-swatch" data-dock-bg="clear" title="Clear glass" type="button"></button>
+            <button class="bg-swatch" data-dock-bg="dark" title="Dark glass" type="button"></button>
+            <button class="bg-swatch" data-dock-bg="light" title="Light glass" type="button"></button>
+            <button class="bg-swatch" data-dock-bg="oled" title="OLED black" type="button"></button>
+            <button class="bg-swatch" data-dock-bg="ocean" title="Ocean" type="button"></button>
+            <button class="bg-swatch" data-dock-bg="plum" title="Plum" type="button"></button>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">Cursor Cat</span>
+            <button class="chip active" id="catToggle" type="button">Oneko On</button>
+          </div>
         </div>
 
         <div class="desktop-stage" id="desktopStage">
@@ -205,16 +226,24 @@
               <div class="i-pane" data-pane="ai">
                 <div class="tools-grid">
                   <div class="w-card">
-                    <div class="w-head"><span>Instant Command</span><span class="mono accent">No API key</span></div>
+                    <div class="w-head"><span>Ask FiNotch v1.7</span><span class="mono accent">● Gemini + MCP</span></div>
+                    <div class="ai-quick-row">
+                      <button class="ai-chip" data-ai-chip="Ringkas" type="button">Ringkas</button>
+                      <button class="ai-chip" data-ai-chip="Perbaiki" type="button">Perbaiki</button>
+                      <button class="ai-chip" data-ai-chip="Translate EN" type="button">Translate EN</button>
+                      <button class="ai-chip local" data-ai-chip="Cek PC" type="button">Cek PC</button>
+                      <button class="ai-chip local" data-ai-chip="Sholat" type="button">Sholat</button>
+                      <button class="ai-chip local" data-ai-chip="Timer 25m" type="button">Timer 25m</button>
+                    </div>
                     <form id="cmdForm" class="cmd-form">
-                      <input id="cmdInput" type="text" placeholder="Try: timer 10 menit, volume 60, sholat" autocomplete="off" />
-                      <button class="mini-cta" type="submit">Run</button>
+                      <input id="cmdInput" type="text" placeholder="Try: cek pc, 15*4800, ringkas, tugas..." autocomplete="off" />
+                      <button class="mini-cta" id="cmdSubmit" type="submit">Send</button>
                     </form>
-                    <div class="tool-out" id="cmdOut">Local parser · Indonesian &amp; English</div>
+                    <div class="tool-out ai-status-box" id="cmdOut">Live Thinking Pip · Stop · Copy · Persistent To-Do &amp; Notes</div>
                   </div>
                   <div class="w-card">
                     <div class="w-head"><span>Local MCP Bridge</span><span class="mono accent">127.0.0.1</span></div>
-                    <div class="w-sub">8 tools: notify, progress, todo, note, clipboard, shelf, timer</div>
+                    <div class="w-sub">8 tools: notify, progress, todo (saved), note (saved), clipboard, shelf, timer</div>
                     <button class="mini-cta alt" id="simMcp" type="button">Simulate Agent Ping</button>
                   </div>
                 </div>
@@ -238,6 +267,9 @@
 
           <!-- Toast area inside stage -->
           <div class="stage-toast" id="stageToast" role="status" aria-live="polite"></div>
+
+          <!-- Live 8-direction Oneko Cursor Cat inside Desktop Stage -->
+          <div id="stageOneko" class="stage-oneko" title="Oneko Cursor Cat — move your mouse inside the stage!" aria-hidden="true"></div>
 
           <div class="stage-hint">
             <span data-i18n="sb_hint">Click the notch above to open it, switch tabs, test Pomodoro, Water, OCR, MCP &amp; Dock presets.</span>
@@ -272,7 +304,7 @@
               <i class="d-dot active"></i>
             </button>
             <span class="d-sep"></span>
-            <button class="d-item sm" title="FiNotch (3.50 MB)" type="button"><img src="assets/finotch-icon.png" alt="FiNotch" width="22" height="22" /></button>
+            <button class="d-item sm" title="FiNotch v1.7.0 (3.76 MB)" type="button"><img src="assets/finotch-icon.png" alt="FiNotch" width="22" height="22" /></button>
             <span class="d-tray-wrap">
               <span title="System tray">⌃</span>
               <span title="Wi-Fi">
@@ -282,6 +314,14 @@
               <span class="d-tray-clock" id="dockClock">14:26</span>
             </span>
           </div>
+        </div>
+
+        <!-- 13 Real Open-Source Oneko Cursor Cat Skin Picker -->
+        <div class="oneko-strip" id="onekoStrip" aria-label="13 Oneko Cursor Cat skins">
+          <div class="oneko-strip-head">
+            <span><strong>13 Real Oneko Cursor Cats</strong> <small>· Pure Rust, 174 KB total, 0 WebView2 · Click a skin to test live above</small></span>
+          </div>
+          <div class="oneko-grid" id="onekoGrid"></div>
         </div>
       </section>
     </section>
@@ -317,12 +357,14 @@
         <div class="eyebrow" style="margin:0"><span class="status-dot"></span><span>App Panels</span></div>
         <div class="carousel-controls">
           <button class="c-arrow" id="featPrev" type="button" aria-label="Previous panel">←</button>
-          <span class="c-count" id="featCount">01 / 18</span>
+          <span class="c-count" id="featCount">01 / 20</span>
           <button class="c-arrow" id="featNext" type="button" aria-label="Next panel">→</button>
         </div>
       </div>
 
       <div class="slider-track" id="featTrack" aria-label="FiNotch real panel gallery">
+        <article class="slide-card"><img src="assets/preview-v3-ask.png" alt="Ask FiNotch v1.7.0 Live Thinking Pip" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">v1.7.0 · Live Thinking</span><h3>Ask FiNotch + Thinking Pip</h3><p>Animated Thinking bubble with bouncing Pip, 3 pulsing dots, elapsed timer, Stop/Copy, 6 quick chips, clipboard AI &amp; persistent To-Do/Notes.</p></div></article>
+        <article class="slide-card"><img src="assets/dock.png" alt="4-Edge Glass Dock (Bottom, Top, Left, Right)" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">4 Edges · Independent BG</span><h3>Dock Anywhere on Screen</h3><p>Snap the frosted Glass Dock to <strong>Bottom, Top, Left, or Right</strong> with its own independent glass color (<code>Clear/Dark/Light/OLED/Ocean/Plum</code>).</p></div></article>
         <article class="slide-card"><img src="assets/preview-v3-settings.png" alt="Full 13-Tab Native Settings" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">13 Tabs · Glass White</span><h3>Full Native Settings</h3><p>Umum, Tampilan, Perilaku, Popup, Taskbar, Tab, AI, Kucing Kursor, Musik, Kalender, Papan klip, Notifikasi &amp; Data.</p></div></article>
         <article class="slide-card"><img src="assets/oneko-calico.png" alt="13 Real Oneko Cursor Pets" loading="lazy" decoding="async" style="image-rendering:pixelated;object-fit:contain;background:#11141a;padding:18px" /><div class="bento-meta"><span class="slide-tag">13 Real Pets · 0 WebView2</span><h3>Oneko Cursor Pet Pack</h3><p>Calico, Classic, Black, Tabby, Catppuccin, Gray, Silver, Sakura, Maia, Vaporwave, Fox, Bunny &amp; Dog — 8-dir chase &amp; sleep.</p></div></article>
         <article class="slide-card"><img src="assets/preview-v3-ask.png" alt="Ask FiNotch + Live Green AI & MCP Badges" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">● AI + MCP Live</span><h3>Green Active Badges &amp; 9Router</h3><p>Gemini, Ollama, OpenAI, OpenRouter, Groq &amp; self-hosted 9Router run alongside Local MCP (<code>:47321</code>) with latency test &amp; Copy MCP.</p></div></article>
