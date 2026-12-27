@@ -31,7 +31,7 @@ pub struct CityCoords {
     pub tz_hours: f64,
 }
 
-pub const CITIES_ID: [CityCoords; 38] = [
+pub const CITIES_ID: [CityCoords; 60] = [
     // Jawa & Bali
     CityCoords { name: "Jakarta", lat: -6.2088, lon: 106.8456, tz_hours: 7.0 },
     CityCoords { name: "Surabaya", lat: -7.2575, lon: 112.7521, tz_hours: 7.0 },
@@ -46,34 +46,57 @@ pub const CITIES_ID: [CityCoords; 38] = [
     CityCoords { name: "Malang", lat: -7.9666, lon: 112.6326, tz_hours: 7.0 },
     CityCoords { name: "Sidoarjo", lat: -7.4478, lon: 112.7183, tz_hours: 7.0 },
     CityCoords { name: "Gresik", lat: -7.1567, lon: 112.6555, tz_hours: 7.0 },
+    CityCoords { name: "Mojokerto", lat: -7.4664, lon: 112.4338, tz_hours: 7.0 },
     CityCoords { name: "Kediri", lat: -7.8480, lon: 112.0178, tz_hours: 7.0 },
+    CityCoords { name: "Madiun", lat: -7.6298, lon: 111.5239, tz_hours: 7.0 },
+    CityCoords { name: "Jember", lat: -8.1724, lon: 113.7007, tz_hours: 7.0 },
+    CityCoords { name: "Banyuwangi", lat: -8.2192, lon: 114.3691, tz_hours: 7.0 },
+    CityCoords { name: "Magelang", lat: -7.4797, lon: 110.2177, tz_hours: 7.0 },
+    CityCoords { name: "Tegal", lat: -6.8694, lon: 109.1402, tz_hours: 7.0 },
+    CityCoords { name: "Purwokerto", lat: -7.4244, lon: 109.2302, tz_hours: 7.0 },
     CityCoords { name: "Cirebon", lat: -6.7320, lon: 108.5523, tz_hours: 7.0 },
+    CityCoords { name: "Tasikmalaya", lat: -7.3274, lon: 108.2207, tz_hours: 7.0 },
+    CityCoords { name: "Sukabumi", lat: -6.9277, lon: 106.9300, tz_hours: 7.0 },
     CityCoords { name: "Serang", lat: -6.1104, lon: 106.1640, tz_hours: 7.0 },
     CityCoords { name: "Denpasar", lat: -8.6705, lon: 115.2126, tz_hours: 8.0 },
-    // Sumatra
+    // Sumatra (all 10 provinces)
     CityCoords { name: "Banda Aceh", lat: 5.5483, lon: 95.3238, tz_hours: 7.0 },
     CityCoords { name: "Medan", lat: 3.5952, lon: 98.6722, tz_hours: 7.0 },
     CityCoords { name: "Pekanbaru", lat: 0.5071, lon: 101.4478, tz_hours: 7.0 },
     CityCoords { name: "Padang", lat: -0.9471, lon: 100.4172, tz_hours: 7.0 },
+    CityCoords { name: "Tanjungpinang", lat: 0.9186, lon: 104.4665, tz_hours: 7.0 },
     CityCoords { name: "Batam", lat: 1.0456, lon: 104.0305, tz_hours: 7.0 },
     CityCoords { name: "Jambi", lat: -1.6101, lon: 103.6131, tz_hours: 7.0 },
     CityCoords { name: "Palembang", lat: -2.9761, lon: 104.7754, tz_hours: 7.0 },
+    CityCoords { name: "Pangkalpinang", lat: -2.1291, lon: 106.1169, tz_hours: 7.0 },
     CityCoords { name: "Bengkulu", lat: -3.8004, lon: 102.2655, tz_hours: 7.0 },
     CityCoords { name: "Bandar Lampung", lat: -5.3971, lon: 105.2668, tz_hours: 7.0 },
-    // Kalimantan
+    // Kalimantan (all 5 provinces)
     CityCoords { name: "Pontianak", lat: -0.0263, lon: 109.3425, tz_hours: 7.0 },
+    CityCoords { name: "Singkawang", lat: 0.9062, lon: 108.9857, tz_hours: 7.0 },
     CityCoords { name: "Palangkaraya", lat: -2.2161, lon: 113.9135, tz_hours: 7.0 },
     CityCoords { name: "Banjarmasin", lat: -3.3194, lon: 114.5908, tz_hours: 8.0 },
     CityCoords { name: "Balikpapan", lat: -1.2379, lon: 116.8529, tz_hours: 8.0 },
     CityCoords { name: "Samarinda", lat: -0.5022, lon: 117.1536, tz_hours: 8.0 },
-    // Sulawesi, Nusa Tenggara, Maluku, Papua
+    CityCoords { name: "Tanjung Selor", lat: 2.8424, lon: 117.3653, tz_hours: 8.0 },
+    // Nusa Tenggara & Sulawesi (all 6 provinces)
     CityCoords { name: "Mataram", lat: -8.5833, lon: 116.1167, tz_hours: 8.0 },
     CityCoords { name: "Kupang", lat: -10.1772, lon: 123.6070, tz_hours: 8.0 },
     CityCoords { name: "Makassar", lat: -5.1477, lon: 119.4327, tz_hours: 8.0 },
+    CityCoords { name: "Mamuju", lat: -2.6770, lon: 118.8866, tz_hours: 8.0 },
     CityCoords { name: "Palu", lat: -0.9003, lon: 119.8780, tz_hours: 8.0 },
+    CityCoords { name: "Kendari", lat: -3.9985, lon: 122.5129, tz_hours: 8.0 },
+    CityCoords { name: "Gorontalo", lat: 0.5435, lon: 123.0595, tz_hours: 8.0 },
     CityCoords { name: "Manado", lat: 1.4748, lon: 124.8421, tz_hours: 8.0 },
+    // Maluku & Papua (all 6 provinces)
+    CityCoords { name: "Sofifi", lat: 0.7393, lon: 127.5608, tz_hours: 9.0 },
     CityCoords { name: "Ambon", lat: -3.6954, lon: 128.1814, tz_hours: 9.0 },
+    CityCoords { name: "Manokwari", lat: -0.8615, lon: 134.0620, tz_hours: 9.0 },
+    CityCoords { name: "Sorong", lat: -0.8762, lon: 131.2558, tz_hours: 9.0 },
     CityCoords { name: "Jayapura", lat: -2.5916, lon: 140.6690, tz_hours: 9.0 },
+    CityCoords { name: "Nabire", lat: -3.3666, lon: 135.4960, tz_hours: 9.0 },
+    CityCoords { name: "Wamena", lat: -4.0981, lon: 138.9410, tz_hours: 9.0 },
+    CityCoords { name: "Merauke", lat: -8.4932, lon: 140.4018, tz_hours: 9.0 },
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

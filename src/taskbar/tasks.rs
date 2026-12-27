@@ -151,12 +151,21 @@ fn pwa_title_match(w: &TaskWindow, pin_aumid: &str, pin_name: &str) -> bool {
     }
     let clean = strip_unread_prefix(&w.title).to_ascii_lowercase();
     let target = pin_name.trim().to_ascii_lowercase();
+    let target_web = format!("{target} web");
+    let segs: Vec<&str> = clean
+        .split(" - ")
+        .flat_map(|s| s.split(" — "))
+        .flat_map(|s| s.split(" | "))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    if segs.iter().any(|s| matches!(*s, "docs" | "documentation" | "help" | "blog" | "support" | "status" | "download")) {
+        return false;
+    }
     clean == target
-        || clean
-            .split(" - ")
-            .flat_map(|s| s.split(" — "))
-            .flat_map(|s| s.split(" | "))
-            .any(|seg| seg.trim() == target)
+        || clean == target_web
+        || segs.first().is_some_and(|first| *first == target || *first == target_web)
+        || (segs.len() <= 3 && segs.iter().any(|s| *s == target || *s == target_web))
 }
 
 /// The pin a window goes under: a pinned PWA whose name matches a normal
@@ -930,7 +939,14 @@ mod tests {
             aumid: Some("MSEdge".into()),
             exe: r"C:\Edge\msedge.exe".into(),
         };
+        let docs_tab = TaskWindow {
+            hwnd: 102,
+            title: "WhatsApp - Docs - Microsoft Edge".into(),
+            aumid: Some("MSEdge".into()),
+            exe: r"C:\Edge\msedge.exe".into(),
+        };
         assert_eq!(pin_of(&wa_tab, &pins, &names), Some(1));
         assert_eq!(pin_of(&new_tab, &pins, &names), Some(0));
+        assert_eq!(pin_of(&docs_tab, &pins, &names), Some(0));
     }
 }

@@ -3,27 +3,35 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.51 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.52 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.2.1-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.2.1)
+[![Version](https://img.shields.io/badge/version-1.3.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.3.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.51%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C214%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.52%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C215%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.2.1**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.2.1) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.3.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.3.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
-<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.2.1 Launch Film — Glass White 3D preview">
+<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.3.0 Launch Film — Glass White 3D preview">
 
-<sub>🎬 **[Play Full 56s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 14.44 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`, zero clipped words, 9 exact-synced scenes) · Also attached directly to **[Release v1.2.1](https://github.com/itzluthfi/FiNotch/releases/tag/v1.2.1)**</sub>
+<sub>🎬 **[Play Full 56s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 14.44 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`, zero clipped words, 9 exact-synced scenes) · Also attached directly to **[Release v1.3.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.3.0)**</sub>
 
 </div>
 
 ---
 
-## What's New in v1.2.1
+## What's New in v1.3.0
+
+- **Quick Translate in `Ask FiNotch`** — type `tr:en selamat pagi`, `tr:id good morning`, or `tr:ja terima kasih` (supports `id`, `en`, `ja`, `ko`, `zh`, `ar`, `es`, `fr`, `de`) using your configured BYOK AI provider.
+- **One-Click AI `Test` Button** — verify `Ollama`, `Gemini`, `OpenRouter`, `Groq`, `OpenAI`, or `9Router` endpoints directly inside **Settings → AI → AI provider & key**.
+- **60 Offline Indonesian Prayer Cities (All 38 Provinces)** — expanded offline Kemenag RI database from 38 → 60 cities/regencies spanning `WIB / WITA / WIT` (Aceh to Merauke & Wamena).
+- **Hardened WhatsApp Web / PWA Tab Matching** — rejects unrelated `docs`/`blog`/`help`/`support`/`download` browser tabs while keeping `(171) WhatsApp - Personal - Microsoft Edge` and `WhatsApp Web` mapped accurately to the pinned WhatsApp button.
+- **Clean Internal Rebrand** — renamed `res/pixelperch.ico` → `res/finotch.ico` and updated `res/app.rc`.
+
+## Earlier Highlights (v1.2.1)
 
 - **Real Behind-Window Acrylic Blur for Glass Dock** — added Win10/Win11 `SetWindowCompositionAttribute` (`ACCENT_ENABLE_ACRYLICBLURBEHIND`) + rounded `CreateRoundRectRgn` clipping and tuned default frosted glass alpha (`0x57`), so live open windows (`Chrome`, `Edge`, `WhatsApp Web`) visibly blur cleanly through the Dock on **Windows 11 Build 26300 (26H2)**.
 - **WhatsApp Web (Edge/Chrome Tab) Active Dot Fix** — added browser PWA display-name title fallback (`"(171) WhatsApp - Personal - Microsoft Edge"` → lights up the pinned **WhatsApp** icon cleanly while keeping `"New Tab - Microsoft Edge"` on **Edge**).
@@ -72,11 +80,11 @@ Measured directly on **Windows 11 x64** (`finotch.exe` release build with LTO + 
 
 | Metric | Measured Value |
 |---|---|
-| **Release Binary (`finotch.exe`)** | **3.51 MB** *(includes embedded 15-language pack, 38 ID prayer cities, Pip v2, Acrylic Dock blur, C1 icon & QRIS)* |
-| **Working Set (idle after 15s trim)** | **21.1 MB** *(down from `84.3 MB` at launch via `SetProcessWorkingSetSize`; watchdog `14.0 MB`)* |
-| **Private Memory (idle)** | **24.8 MB** *(watchdog `2.1 MB`; returns Direct2D surfaces when closed)* |
+| **Release Binary (`finotch.exe`)** | **3.52 MB** *(includes embedded 15-language pack, 60 ID prayer cities across 38 provinces, Pip v2, Acrylic Dock blur, Quick Translate & QRIS)* |
+| **Working Set (idle after 15s trim)** | **~1–21 MB** *(drops sharply on `SetProcessWorkingSetSize`; watchdog `~12 MB`)* |
+| **Private Memory (idle)** | **24.8 – 25.8 MB** *(watchdog `2.2 MB`; returns Direct2D surfaces when closed)* |
 | **File Search (`SystemIndex` COM, warm)** | **164 ms for 40 files across all indexed drives** *(vs 450–995 ms recursive PowerShell scan on 2 folders; zero Bing/WebView2)* |
-| **Unit & Integration Tests** | **1,214 passed · 0 failed** *(including 14/14 localized language packs & Edge WhatsApp PWA tab matching)* |
+| **Unit & Integration Tests** | **1,215 passed · 0 failed** *(including 14/14 localized language packs, Quick Translate & hardened Edge WhatsApp PWA matching)* |
 | **Account / Telemetry / Ads** | **None (0 network calls unless you enable weather, lyrics, calendar, or BYOK AI)** |
 
 ---

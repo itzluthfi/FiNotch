@@ -488,7 +488,12 @@ impl AiPanel {
         let seq = self.seq;
         let endpoint = ctx.cfg.ai.chat.endpoint.clone();
         let model = ctx.cfg.ai.chat.model.clone();
-        let history = self.history.clone();
+        let mut history = self.history.clone();
+        if let Some(last) = history.last_mut()
+            && let Some((target_lang, body)) = chat::parse_translate(&last.content)
+        {
+            last.content = format!("Translate this concisely into {target_lang}. Reply with only the translation:\n{body}");
+        }
         let key = chat::load_key();
         let tx = ctx.tx.clone();
         self.busy = true;

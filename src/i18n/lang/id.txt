@@ -800,3 +800,6 @@ Pip companion	Karakter Pip
 Smart hides during music and focus	Mode pintar sembunyi saat musik & fokus
 Smart	Pintar
 In notch	Di notch
+Test	Uji
+Connection OK.	Koneksi OK.
+Connection failed.	Koneksi gagal.

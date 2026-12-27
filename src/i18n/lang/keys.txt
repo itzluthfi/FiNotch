@@ -113,6 +113,8 @@ Colours of the island
 Connect
 Connected
 Connected, secured
+Connection OK.
+Connection failed.
 Convert
 Convert files
 Converted
@@ -588,6 +590,7 @@ Taskbar
 Taskbar settings
 Tasks
 Temperature
+Test
 Text
 Text size
 That PDF can't be read

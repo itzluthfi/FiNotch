@@ -147,6 +147,37 @@ pub fn send(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[Chat
     extract_reply(&raw)
 }
 
+/// Pings the configured AI endpoint with a tiny prompt and returns round-trip latency (ms).
+pub fn test_connection(endpoint: &str, model: &str, api_key: Option<&str>) -> Result<u128, String> {
+    let start = std::time::Instant::now();
+    let _ = send(endpoint, model, api_key, &[ChatMessage::user("Reply with: ok")])?;
+    Ok(start.elapsed().as_millis())
+}
+
+/// Parses quick-translate prefixes like `tr:en selamat pagi` or `tr:id hello world`.
+pub fn parse_translate(input: &str) -> Option<(&'static str, &str)> {
+    let s = input.trim();
+    let rest = s.strip_prefix("tr:").or_else(|| s.strip_prefix("TR:"))?;
+    let (code, text) = rest.split_once(char::is_whitespace)?;
+    let text = text.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let lang = match code.to_ascii_lowercase().as_str() {
+        "id" | "ind" => "Indonesian",
+        "en" | "eng" => "English",
+        "ja" | "jp" => "Japanese",
+        "ko" | "kr" => "Korean",
+        "zh" | "cn" => "Chinese (Simplified)",
+        "ar" => "Arabic",
+        "es" => "Spanish",
+        "fr" => "French",
+        "de" => "German",
+        _ => return None,
+    };
+    Some((lang, text))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,5 +197,14 @@ mod tests {
         assert_eq!(extract_reply(ok).unwrap(), "Hello from FiNotch!");
         let err = r#"{"error":{"message":"Invalid API key"}}"#;
         assert_eq!(extract_reply(err).unwrap_err(), "Invalid API key");
+    }
+
+    #[test]
+    fn parses_quick_translate_commands() {
+        assert_eq!(parse_translate("tr:en selamat pagi"), Some(("English", "selamat pagi")));
+        assert_eq!(parse_translate("TR:id Good morning!"), Some(("Indonesian", "Good morning!")));
+        assert_eq!(parse_translate("tr:ja terima kasih"), Some(("Japanese", "terima kasih")));
+        assert_eq!(parse_translate("tr:xx hello"), None);
+        assert_eq!(parse_translate("tr:en   "), None);
     }
 }

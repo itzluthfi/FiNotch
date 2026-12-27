@@ -127,6 +127,7 @@ enum Hit {
     AiClearKey,
     AiPasteEndpoint,
     AiPasteModel,
+    AiTest,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -727,6 +728,15 @@ impl Win {
                     self.view.apps_said = None;
                 }
             }
+            Hit::AiTest => {
+                let ep = self.view.cfg.ai.chat.endpoint.clone();
+                let model = self.view.cfg.ai.chat.model.clone();
+                let key = crate::ai::chat::load_key();
+                self.view.apps_said = Some(match crate::ai::chat::test_connection(&ep, &model, key.as_deref()) {
+                    Ok(_) => k!("Connection OK."),
+                    Err(_) => k!("Connection failed."),
+                });
+            }
         }
         self.redraw();
     }
@@ -1115,6 +1125,7 @@ impl View {
                     (tr("Clear key"), Hit::AiClearKey),
                     (tr("Paste URL"), Hit::AiPasteEndpoint),
                     (tr("Paste model"), Hit::AiPasteModel),
+                    (tr("Test"), Hit::AiTest),
                 ] {
                     let bw = p.text_width(label, &btn_st).ceil() + 22.0;
                     let br = RectF { x: bx, y, w: bw, h: 28.0 };
