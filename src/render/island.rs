@@ -333,36 +333,36 @@ impl IslandVisual {
         Ok(())
     }
 
-    /// Applies real behind-window Acrylic blur (`SetWindowCompositionAttribute`)
-    /// for dock windows so live app windows behind the dock (e.g. Chrome/Edge)
-    /// blur cleanly even on Windows 11 26H2+ where `HostBackdropBrush` renders solid.
+    /// Uses pure `Windows.UI.Composition` translucent glass for dock windows so the
+    /// rounded body & shoulders clip, fade, and slide synchronously with zero ghost
+    /// black boxes and zero dropped-backdrop bugs on Windows 11 26H2+.
     pub fn set_dock_theme(&mut self, t: &Theme) -> Result<()> {
         let c = &self.dev_compositor;
+        self.dock_acrylic_tint = None;
+        super::apply_acrylic_blur(self.hwnd, None);
         match t.backdrop {
-            Backdrop::Glass if super::transparency_enabled() => {
-                self.dock_acrylic_tint = Some(t.tint);
-                // Keep the composition backdrop transparent so the OS Acrylic blur shows straight through.
-                // Actual OS Acrylic policy is toggled by `set_dock_acrylic` strictly while clipped to the dock body.
-                let sheen = Rgba(0xFF, 0xFF, 0xFF, 0x0A);
-                let sheen_brush: CompositionBrush = c.CreateColorBrushWithColor(color(sheen))?.cast()?;
+            Backdrop::Glass => {
+                // Keep a clean frosted translucent glass tint (68%–82% depending on theme)
+                // so icons remain readable over both bright white pages and dark wallpapers
+                // while letting underlying colors glow softly through.
+                let alpha = t.tint.3.clamp(0xAE, 0xD8);
+                let glass = Rgba(t.tint.0, t.tint.1, t.tint.2, alpha);
+                let brush: CompositionBrush = c.CreateColorBrushWithColor(color(glass))?.cast()?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
-                self.tint.SetBrush(&sheen_brush)?;
-                self.shoulders.set_brushes(&sheen_brush, None)?;
+                self.tint.SetBrush(&brush)?;
+                self.shoulders.set_brushes(&brush, None)?;
             }
-            _ => {
-                self.dock_acrylic_tint = None;
-                super::apply_acrylic_blur(self.hwnd, None);
+            Backdrop::Solid => {
                 self.set_theme(t)?;
             }
         }
         Ok(())
     }
 
-    /// Toggles the dock window's OS Acrylic blur policy. Must only be turned on
-    /// while the HWND is clipped tightly to the rounded dock body (`Place::Out`),
-    /// otherwise Windows paints an unclipped dark rectangle across the whole buffer.
-    pub fn set_dock_acrylic(&self, on: bool) {
-        super::apply_acrylic_blur(self.hwnd, if on { self.dock_acrylic_tint } else { None });
+    /// Dock backdrop now renders natively inside Composition (no flaky OS `WCA_ACCENT_POLICY`).
+    pub fn set_dock_acrylic(&self, _on: bool) {
+        // Intentionally kept off: toggling `SetWindowCompositionAttribute` on
+        // `WS_EX_NOREDIRECTIONBITMAP` causes invisible docks or lingering black boxes on Win11 26H2.
     }
 
     /// Shows or hides the whole island (fullscreen apps, tray "Pause").

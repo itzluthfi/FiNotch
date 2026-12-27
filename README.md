@@ -5,13 +5,13 @@
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
 *One tiny native Rust binary (`3.55 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.4.2-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.2)
+[![Version](https://img.shields.io/badge/version-1.4.3-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.3)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
 ![Size](https://img.shields.io/badge/binary-3.55%20MB-F5F7FA?style=flat-square&labelColor=14161B)
 ![Tests](https://img.shields.io/badge/tests-1%2C221%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.4.2**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.2) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.4.3**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.3) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,11 @@
 
 ---
 
-## What's New in v1.4.2
+## What's New in v1.4.3
+
+- **Rock-Solid Composition Glass Dock (Fixes Win11 26H2 Invisible Dock & Black Ghost Box)** — replaced flaky `SetWindowCompositionAttribute(ACCENT_ENABLE_ACRYLICBLURBEHIND)` toggling on `WS_EX_NOREDIRECTIONBITMAP` dock windows with native `Windows.UI.Composition` translucent frosted glass (`alpha 0xAE–0xD8`), so the rounded dock body and shoulders stay crisp over both bright white pages and dark wallpapers with zero black rectangles and zero dropped backdrops.
+
+## Earlier Highlights (v1.4.2)
 
 - **Living Glass-Cat `Pip` (Cat Ears, Whiskers, Gaze Tracking & Micro-Expressions)** — clarified `Pip` as FiNotch's sleek smoked-glass **cat** mascot (`inner-ear tint`, subtle whiskers on medium/large sizes, `w` cat smile). Now truly alive on the idle top notch with **real-time cursor gaze (`LookLeft` / `LookRight`)**, **Blink**, **Wink (`^ •`)**, **Happy (`^ ^`)**, **Thinking**, **Alert**, and **Sleepy (`- -`)**.
 - **Customizable Idle Bar Templates (`idle_template`)** — pick presets inside **Settings → Appearance → Idle bar format** (`Clock`, `Clock · CPU · RAM`, `CPU · RAM`, `Clock · Prayer`, `Clock · Battery`, `Time only`) **or** set any freeform string in `config.toml` (`[island] idle_template = "{time} · CPU {cpu} · RAM {ram_gb} · {bat}"`). Tokens: `{time}`, `{date}`, `{cpu}`, `{ram}`, `{ram_gb}`, `{bat}`, `{prayer}`, `{timer}`.
