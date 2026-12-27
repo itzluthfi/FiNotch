@@ -3,27 +3,35 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.49 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.50 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.1.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.1.0)
+[![Version](https://img.shields.io/badge/version-1.2.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.2.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.49%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.50%20MB-F5F7FA?style=flat-square&labelColor=14161B)
 ![Tests](https://img.shields.io/badge/tests-1%2C213%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.1.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.1.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.2.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.2.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
-<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.1.0 Launch Film — Glass White 3D preview">
+<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.2.0 Launch Film — Glass White 3D preview">
 
-<sub>🎬 **[Play Full 60s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 13.12 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; calm Indonesian female voiceover (`Sulafat`, `1.0x`, 9 exact-synced scenes) · Also attached directly to **[Release v1.1.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.1.0)**</sub>
+<sub>🎬 **[Play Full 56s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 14.44 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`, zero clipped words, 9 exact-synced scenes) · Also attached directly to **[Release v1.2.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.2.0)**</sub>
 
 </div>
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.2.0
+
+- **Living `FiNotch Pip` on Desktop Idle Notch** — when the notch is resting, our vector companion Pip gently blinks beside the clock (`4.2s` interval, `150ms` blink) with zero CPU overhead when expanded or hidden.
+- **Single Clear Settings Gear Icon** — eliminated the duplicate gear icon on the top notch bar: top-left gear (`\u{E713}`) opens full resizable `FiNotchSettings`, while the **Quick Controls** tab now uses a distinct sliders icon (`\u{E9E9}`).
+- **Idle Working Set RAM Trim (`-74%` Task Manager Footprint)** — calls `SetProcessWorkingSetSize` inside `TIMER_REST` (15s after resting & releasing Direct2D surfaces), dropping live idle **Working Set from `81.4 MB` → `20.2–21.1 MB`** while keeping wake-up instant and smooth.
+- **38 Offline Indonesian Prayer Cities (`WIB / WITA / WIT`)** — expanded offline Kemenag RI database from 8 to 38 major cities/regencies across Sumatra, Jawa, Bali, Nusa Tenggara, Kalimantan, Sulawesi, Maluku & Papua, with flexible substring lookup (e.g. `"Solo"` → `"Surakarta"`).
+- **Clean Unified Trailer v3 Audio** — rebuilt all 9 scenes on untouched `gemini-3.8-flash-tts` `Sulafat` recordings with generous trailing silence tails (zero clipped endings, zero voice shift).
+
+## Earlier Highlights (v1.1.0)
 
 - **Transparent Glass White Default Theme** — clean frosted monochrome glass (`rgba(22, 24, 28, 0.43)`) with crisp white accent (`#F5F7FA`) and 1 px frosted **Edge Highlight** *(classic `cyan` remains available in Settings → Appearance)*.
 - **Ask FiNotch (`[Apps | Ask]`)** — inline chat & zero-key local commands inside the AI tab (`timer 10 menit`, `pomodoro`, `volume 40%`, `tugas ...`, `catat ...`, `sholat`, `pengaturan`, `screenshot`, `buka ...`).
@@ -44,7 +52,7 @@
 | **Native Full-Size Settings (Glass White)**<br><img src="docs/pictures/preview-v3-settings.png" width="380" alt="FiNotch Glass White Settings"> | 1-click from the top-left notch gear — resizable Mica/Acrylic Settings for **Ask FiNotch**, **DPAPI API key**, **Transparent Glass theme**, **15 languages**, and **Local MCP Server**. |
 | **Real Footprint: 10× Lighter**<br><img src="docs/pictures/preview-v3-proof.png" width="380" alt="FiNotch vs Electron footprint"> | Pure Rust + Direct2D + Windows Composition (**`3.49 MB` binary · `~13.9–25.1 MB` Private RAM idle**) vs typical Electron utilities (`~320 MB RAM · 140+ MB`). |
 
-- **[Full 60s Launch Film — `finotch-showcase-v3.mp4` (`13.12 MB`, 1080p)](docs/pictures/finotch-showcase-v3.mp4)**
+- **[Full 56s Launch Film — `finotch-showcase-v3.mp4` (`14.44 MB`, 1080p)](docs/pictures/finotch-showcase-v3.mp4)**
 - **[Trailer v3 Source Script (`render_trailer_v3.py`)](scripts/render_trailer_v3.py)** · **[VO Generator (`gen_vo_v3.py`)](scripts/gen_vo_v3.py)**
 - **[Interactive Web Landing Page (`web/`)](https://itzluthfi.github.io/FiNotch/)** *(auto-deployed via GitHub Pages; also Vercel-ready)*
 
@@ -56,9 +64,9 @@ Measured directly on **Windows 11 x64** (`finotch.exe` release build with LTO + 
 
 | Metric | Measured Value |
 |---|---|
-| **Release Binary (`finotch.exe`)** | **3.49 MB** *(includes embedded 15-language pack, C1 icon, and QRIS support asset)* |
-| **Private Memory (idle at launch)** | **13.9 – 25.1 MB** *(returns Direct2D surfaces when closed)* |
-| **Working Set (right after launch)** | **49.5 – 80.5 MB** *(includes Windows DWM/Direct2D/Composition caches)* |
+| **Release Binary (`finotch.exe`)** | **3.50 MB** *(includes embedded 15-language pack, 38 ID prayer cities, C1 icon, and QRIS support asset)* |
+| **Working Set (idle after 15s trim)** | **20.2 – 21.1 MB** *(down from `81.4 MB` at launch via `SetProcessWorkingSetSize`; watchdog `11.7 MB`)* |
+| **Private Memory (idle)** | **25.6 – 25.8 MB** *(watchdog `2.2 MB`; returns Direct2D surfaces when closed)* |
 | **File Search (`SystemIndex` COM, warm)** | **164 ms for 40 files across all indexed drives** *(vs 450–995 ms recursive PowerShell scan on 2 folders; zero Bing/WebView2)* |
 | **Unit & Integration Tests** | **1,213 passed · 0 failed** *(including 14/14 localized language packs)* |
 | **Account / Telemetry / Ads** | **None (0 network calls unless you enable weather, lyrics, calendar, or BYOK AI)** |

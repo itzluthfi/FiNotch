@@ -245,6 +245,6 @@
   // MCP Live Toast
   document.getElementById("fnMcpBtn").addEventListener("click", () => {
     makeHappy(2000);
-    flashToast("MCP ✓ cargo build --release · 100% (3.49 MB)");
+    flashToast("MCP ✓ cargo build --release · 100% (3.50 MB)");
   });
 })();

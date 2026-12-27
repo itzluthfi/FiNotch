@@ -31,15 +31,49 @@ pub struct CityCoords {
     pub tz_hours: f64,
 }
 
-pub const CITIES_ID: [CityCoords; 8] = [
-    CityCoords { name: "Surabaya", lat: -7.2575, lon: 112.7521, tz_hours: 7.0 },
+pub const CITIES_ID: [CityCoords; 38] = [
+    // Jawa & Bali
     CityCoords { name: "Jakarta", lat: -6.2088, lon: 106.8456, tz_hours: 7.0 },
+    CityCoords { name: "Surabaya", lat: -7.2575, lon: 112.7521, tz_hours: 7.0 },
     CityCoords { name: "Bandung", lat: -6.9175, lon: 107.6191, tz_hours: 7.0 },
-    CityCoords { name: "Yogyakarta", lat: -7.7956, lon: 110.3695, tz_hours: 7.0 },
+    CityCoords { name: "Bekasi", lat: -6.2383, lon: 106.9756, tz_hours: 7.0 },
+    CityCoords { name: "Depok", lat: -6.4025, lon: 106.7942, tz_hours: 7.0 },
+    CityCoords { name: "Tangerang", lat: -6.1783, lon: 106.6319, tz_hours: 7.0 },
+    CityCoords { name: "Bogor", lat: -6.5971, lon: 106.8060, tz_hours: 7.0 },
     CityCoords { name: "Semarang", lat: -6.9667, lon: 110.4167, tz_hours: 7.0 },
-    CityCoords { name: "Medan", lat: 3.5952, lon: 98.6722, tz_hours: 7.0 },
-    CityCoords { name: "Makassar", lat: -5.1477, lon: 119.4327, tz_hours: 8.0 },
+    CityCoords { name: "Yogyakarta", lat: -7.7956, lon: 110.3695, tz_hours: 7.0 },
+    CityCoords { name: "Surakarta", lat: -7.5755, lon: 110.8243, tz_hours: 7.0 },
+    CityCoords { name: "Malang", lat: -7.9666, lon: 112.6326, tz_hours: 7.0 },
+    CityCoords { name: "Sidoarjo", lat: -7.4478, lon: 112.7183, tz_hours: 7.0 },
+    CityCoords { name: "Gresik", lat: -7.1567, lon: 112.6555, tz_hours: 7.0 },
+    CityCoords { name: "Kediri", lat: -7.8480, lon: 112.0178, tz_hours: 7.0 },
+    CityCoords { name: "Cirebon", lat: -6.7320, lon: 108.5523, tz_hours: 7.0 },
+    CityCoords { name: "Serang", lat: -6.1104, lon: 106.1640, tz_hours: 7.0 },
     CityCoords { name: "Denpasar", lat: -8.6705, lon: 115.2126, tz_hours: 8.0 },
+    // Sumatra
+    CityCoords { name: "Banda Aceh", lat: 5.5483, lon: 95.3238, tz_hours: 7.0 },
+    CityCoords { name: "Medan", lat: 3.5952, lon: 98.6722, tz_hours: 7.0 },
+    CityCoords { name: "Pekanbaru", lat: 0.5071, lon: 101.4478, tz_hours: 7.0 },
+    CityCoords { name: "Padang", lat: -0.9471, lon: 100.4172, tz_hours: 7.0 },
+    CityCoords { name: "Batam", lat: 1.0456, lon: 104.0305, tz_hours: 7.0 },
+    CityCoords { name: "Jambi", lat: -1.6101, lon: 103.6131, tz_hours: 7.0 },
+    CityCoords { name: "Palembang", lat: -2.9761, lon: 104.7754, tz_hours: 7.0 },
+    CityCoords { name: "Bengkulu", lat: -3.8004, lon: 102.2655, tz_hours: 7.0 },
+    CityCoords { name: "Bandar Lampung", lat: -5.3971, lon: 105.2668, tz_hours: 7.0 },
+    // Kalimantan
+    CityCoords { name: "Pontianak", lat: -0.0263, lon: 109.3425, tz_hours: 7.0 },
+    CityCoords { name: "Palangkaraya", lat: -2.2161, lon: 113.9135, tz_hours: 7.0 },
+    CityCoords { name: "Banjarmasin", lat: -3.3194, lon: 114.5908, tz_hours: 8.0 },
+    CityCoords { name: "Balikpapan", lat: -1.2379, lon: 116.8529, tz_hours: 8.0 },
+    CityCoords { name: "Samarinda", lat: -0.5022, lon: 117.1536, tz_hours: 8.0 },
+    // Sulawesi, Nusa Tenggara, Maluku, Papua
+    CityCoords { name: "Mataram", lat: -8.5833, lon: 116.1167, tz_hours: 8.0 },
+    CityCoords { name: "Kupang", lat: -10.1772, lon: 123.6070, tz_hours: 8.0 },
+    CityCoords { name: "Makassar", lat: -5.1477, lon: 119.4327, tz_hours: 8.0 },
+    CityCoords { name: "Palu", lat: -0.9003, lon: 119.8780, tz_hours: 8.0 },
+    CityCoords { name: "Manado", lat: 1.4748, lon: 124.8421, tz_hours: 8.0 },
+    CityCoords { name: "Ambon", lat: -3.6954, lon: 128.1814, tz_hours: 9.0 },
+    CityCoords { name: "Jayapura", lat: -2.5916, lon: 140.6690, tz_hours: 9.0 },
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,7 +118,15 @@ pub fn format_hhmm(minutes: u16) -> String {
 
 pub fn find_city(name: &str) -> Option<CityCoords> {
     let q = name.trim().to_ascii_lowercase();
-    CITIES_ID.into_iter().find(|c| c.name.to_ascii_lowercase() == q)
+    if q.is_empty() {
+        return None;
+    }
+    // Exact match first, then substring match (supports "Kota Surabaya", "Surabaya, ID", "Solo").
+    let q = if q == "solo" { "surakarta".to_string() } else { q };
+    CITIES_ID
+        .into_iter()
+        .find(|c| c.name.to_ascii_lowercase() == q)
+        .or_else(|| CITIES_ID.into_iter().find(|c| q.contains(&c.name.to_ascii_lowercase()) || c.name.to_ascii_lowercase().contains(&q)))
 }
 
 /// Calculates daily prayer times using standard solar declination and equation of time.

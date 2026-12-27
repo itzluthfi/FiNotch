@@ -98,6 +98,12 @@ const TIMER_GPU: usize = 17;
 const GPU_CHECK_MS: u32 = 2000;
 /// The island has been closed for a while: spare memory goes back.
 const TIMER_REST: usize = 16;
+/// Subtle living Pip eye blink inside the closed idle pill (zero CPU when open/hidden).
+const TIMER_PIP: usize = 17;
+const TIMER_PIP_OPEN: usize = 18;
+const PIP_INTERVAL_MS: u32 = 4200;
+const PIP_BLINK_MS: u32 = 150;
+static PIP_BLINK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// How long after it closes (and after the start).
 const REST_MS: u32 = 15_000;
 const ACCENT_WAIT_MS: u32 = 300;
@@ -376,7 +382,8 @@ fn draw_indicator(p: &mut Painter, ind: &crate::panels::StripIndicator, slot: Re
 /// left of a running timer), and a dot for unread notifications.
 fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: ClockDate, dot: Option<crate::panels::StripIndicator>, countdown: Option<String>, scale: f32) {
     let time = clock::clock_text().0;
-    let soft_color = if countdown.is_some() { theme.accent } else { theme.subtext };
+    let is_counting = countdown.is_some();
+    let soft_color = if is_counting { theme.accent } else { theme.subtext };
     let day = countdown.unwrap_or_else(|| clock::day_text(date));
     let base_text = IDLE_TEXT * scale;
     let base_gap = IDLE_GAP * scale;
@@ -391,10 +398,25 @@ fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, date: C
     let (tw, dw) = (width(p, &time, &bold), if day.is_empty() { 0.0 } else { width(p, &day, &soft) });
     // Longer words in some languages: smaller, then without the day (#47).
     let (k, show_day) = idle_fit_scaled(area.w, tw, dw, mark, base_gap, base_pad);
+    let show_pip = area.w >= 136.0 * scale && show_day && (tw + dw + mark + 18.0 * scale + base_gap * k * 2.0) <= (area.w - 2.0 * base_pad);
+    let pip_w = if show_pip { 15.0 * scale + 5.0 * scale } else { 0.0 };
     let (bold, soft) = (TextStyle { size: base_text * k, ..bold }, TextStyle { size: base_text * k, ..soft });
     let tw = width(p, &time, &bold);
     let (gap, dw) = if show_day { (base_gap * k, width(p, &day, &soft)) } else { (0.0, 0.0) };
-    let x = area.x + ((area.w - tw - gap - dw - mark) / 2.0).max(base_pad);
+    let total_w = pip_w + tw + gap + dw + mark;
+    let mut x = area.x + ((area.w - total_w) / 2.0).max(base_pad);
+    if show_pip {
+        let blink = PIP_BLINK.load(std::sync::atomic::Ordering::Relaxed);
+        let py = area.y + (area.h - 10.0 * scale) / 2.0;
+        let eye_h = if blink { 1.3 * scale } else { 5.2 * scale };
+        let eye_y = py + (6.0 * scale - eye_h) / 2.0;
+        let eye_w = 2.6 * scale;
+        p.round_rect(RectF { x: x + 2.0 * scale, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, theme.text);
+        p.round_rect(RectF { x: x + 7.6 * scale, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, theme.text);
+        let bar_c = if is_counting { theme.accent } else { crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x88) };
+        p.round_rect(RectF { x: x + 3.6 * scale, y: py + 7.6 * scale, w: 5.0 * scale, h: 1.3 * scale }, 0.65 * scale, bar_c);
+        x += pip_w;
+    }
     p.text(&time, RectF { x, y: area.y, w: tw, h: area.h }, &bold);
     if show_day {
         p.text(&day, RectF { x: x + tw + gap, y: area.y, w: dw, h: area.h }, &soft);
@@ -1375,8 +1397,12 @@ impl App {
             if self.shows_clock() {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
+                SetTimer(Some(self.hwnd()), TIMER_PIP, PIP_INTERVAL_MS, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
+                let _ = KillTimer(Some(self.hwnd()), TIMER_PIP);
+                let _ = KillTimer(Some(self.hwnd()), TIMER_PIP_OPEN);
+                PIP_BLINK.store(false, std::sync::atomic::Ordering::Relaxed);
             }
             let live = (self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden)
                 .then(|| self.panels.iter().find_map(|p| p.live()))
@@ -2493,6 +2519,33 @@ impl App {
                 }
                 if self.size != SizeClass::Expanded {
                     self.dev.rest();
+                    unsafe {
+                        let _ = windows::Win32::System::Threading::SetProcessWorkingSetSize(
+                            windows::Win32::System::Threading::GetCurrentProcess(),
+                            usize::MAX,
+                            usize::MAX,
+                        );
+                    }
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_PIP => {
+                if self.size == SizeClass::Idle && !self.paused && self.presence != Presence::Hidden {
+                    PIP_BLINK.store(true, std::sync::atomic::Ordering::Relaxed);
+                    self.redraw();
+                    unsafe {
+                        SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                    }
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_PIP_OPEN => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_PIP_OPEN);
+                }
+                PIP_BLINK.store(false, std::sync::atomic::Ordering::Relaxed);
+                if self.size == SizeClass::Idle && !self.paused && self.presence != Presence::Hidden {
+                    self.redraw();
                 }
                 Some(LRESULT(0))
             }
