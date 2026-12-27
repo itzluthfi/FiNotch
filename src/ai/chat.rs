@@ -33,7 +33,7 @@ pub const PRESETS: [ProviderPreset; 6] = [
         id: "gemini",
         name: "Gemini",
         endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        default_model: "gemini-2.5-flash",
+        default_model: "gemini-flash-latest",
         needs_key: true,
     },
     ProviderPreset {

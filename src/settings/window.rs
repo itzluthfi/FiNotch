@@ -123,6 +123,7 @@ enum Hit {
     Cal(CalHit),
     Apps(AppsHit),
     AiPreset(usize),
+    AiModelChip(&'static str),
     AiFocus(AiField),
     AiSaveUrlModel,
     AiPasteUrl,
@@ -822,6 +823,11 @@ impl Win {
                     );
                 }
             }
+            Hit::AiModelChip(m) => {
+                self.view.ai_model_buf = m.to_string();
+                self.view.ai_status = None;
+                self.write("ai.chat", "model", &toml_string(m));
+            }
             Hit::AiFocus(f) => {
                 self.view.ai_focus = Some(f);
             }
@@ -1411,7 +1417,28 @@ impl View {
                 p.round_rect(save_btn, 7.0, Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x2E));
                 p.text(tr("Save"), save_btn, &TextStyle { color: p.theme.accent, ..btn_st });
                 hits.push((save_btn, Hit::AiSaveUrlModel));
-                y += 36.0;
+                y += 32.0;
+
+                // Quick 1-click active Gemini model chips so users never hit deprecated model errors.
+                if self.cfg.ai.chat.preset == "gemini" {
+                    let mut mx = r.x + INSET;
+                    let mc_st = TextStyle { size: 10.5, weight: 600, align: Align::Center, ..TextStyle::default() };
+                    for m in ["gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash"] {
+                        let mw = p.text_width(m, &mc_st).ceil() + 18.0;
+                        if mx + mw > r.x + r.w - INSET {
+                            break;
+                        }
+                        let mr = RectF { x: mx, y, w: mw, h: 20.0 };
+                        let active_m = self.ai_model_buf.trim() == m;
+                        p.round_rect(mr, 10.0, if active_m { Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x2A) } else { faint(0x10) });
+                        p.text(m, mr, &TextStyle { color: if active_m { p.theme.accent } else { faint(0xB8) }, ..mc_st });
+                        hits.push((mr, Hit::AiModelChip(m)));
+                        mx += mw + 6.0;
+                    }
+                    y += 26.0;
+                } else {
+                    y += 4.0;
+                }
 
                 // 3) API Key Pool (Auto-Rotate on Quota / 429)
                 p.text("API Keys (DPAPI · Auto-rotate on quota/429)", RectF { x: r.x + INSET, y, w: full_w, h: 16.0 }, &field_label);
@@ -1509,8 +1536,18 @@ impl View {
                     px += pw + 8.0;
                 }
                 if let Some(msg) = self.ai_status.as_deref().or_else(|| self.apps_said.map(tr)) {
-                    let mc = if msg.starts_with('●') { green } else { p.theme.accent };
-                    p.text(msg, RectF { x: r.x + INSET, y: py + 25.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: mc, ellipsis: true, ..TextStyle::default() });
+                    let ok = msg.starts_with('●');
+                    let coral = Rgba(0xFF, 0x7A, 0x7A, 0xFF);
+                    let fg = if ok { green } else { coral };
+                    let wrapped = wrap_status_lines(msg, ((full_w - 20.0) / 6.2).max(36.0) as usize, 3);
+                    let bh = wrapped.len() as f32 * 16.0 + 14.0;
+                    let box_r = RectF { x: r.x + INSET, y: py + 28.0, w: full_w, h: bh };
+                    p.round_rect(box_r, 8.0, Rgba(fg.0, fg.1, fg.2, 0x1A));
+                    p.round_rect_stroke(box_r, 8.0, 1.0, Rgba(fg.0, fg.1, fg.2, 0x42));
+                    let st = TextStyle { size: 11.0, color: fg, ellipsis: true, ..TextStyle::default() };
+                    for (li, line) in wrapped.iter().enumerate() {
+                        p.text(line, RectF { x: box_r.x + 10.0, y: box_r.y + 7.0 + li as f32 * 16.0, w: box_r.w - 20.0, h: 16.0 }, &st);
+                    }
                 }
             }
         }
@@ -1729,6 +1766,36 @@ fn themes_in_row(w: f32) -> usize {
     ((w - 2.0 * INSET + SWATCH_GAP) / (SWATCH_W + SWATCH_GAP)).max(1.0) as usize
 }
 
+fn wrap_status_lines(text: &str, max_chars: usize, max_lines: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut words = text.split_whitespace().peekable();
+    while let Some(word) = words.next() {
+        if !cur.is_empty() && cur.chars().count() + 1 + word.chars().count() > max_chars {
+            out.push(std::mem::take(&mut cur));
+            if out.len() == max_lines {
+                if let Some(last) = out.last_mut() {
+                    if !last.ends_with('…') {
+                        last.push('…');
+                    }
+                }
+                return out;
+            }
+        }
+        if !cur.is_empty() {
+            cur.push(' ');
+        }
+        cur.push_str(word);
+        if words.peek().is_none() && out.len() < max_lines {
+            out.push(std::mem::take(&mut cur));
+        }
+    }
+    if out.is_empty() {
+        out.push(String::new());
+    }
+    out
+}
+
 fn choice_wraps(options: &[(&str, &str)], w: f32) -> bool {
     options.len() >= 5 || (options.len() >= 4 && w < 620.0)
 }
@@ -1761,7 +1828,8 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAdd => apps::add_height(cfg, w),
         Control::AiChat => {
             let key_rows = crate::ai::chat::load_keys().0.len();
-            336.0 + key_rows as f32 * 26.0
+            let chip_extra = if cfg.ai.chat.preset == "gemini" { 26.0 } else { 0.0 };
+            386.0 + chip_extra + key_rows as f32 * 26.0
         }
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
