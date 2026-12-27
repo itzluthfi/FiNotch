@@ -25,16 +25,17 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemInformation::GetTickCount64;
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    GetCursorPos, GetWindowRect, HWND_TOPMOST, IDC_HAND, KillTimer, LoadCursorW, MF_SEPARATOR,
-    MF_STRING, PostMessageW, RegisterClassExW, SPI_GETWORKAREA, SW_SHOWNOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetTimer, SetWindowPos, ShowWindow,
-    SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, ULW_ALPHA,
-    UpdateLayeredWindow, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP,
+    GetCursorPos, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, IDC_HAND, KillTimer,
+    LoadCursorW, MF_SEPARATOR, MF_STRING, PostMessageW, RegisterClassExW, SPI_GETWORKAREA,
+    SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetTimer,
+    SetWindowPos, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+    TrackPopupMenu, ULW_ALPHA, UpdateLayeredWindow, WM_DISPLAYCHANGE, WM_DPICHANGED,
+    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WM_TIMER,
+    WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{PCWSTR, w};
 
@@ -42,7 +43,40 @@ use crate::config::{Rgba, data_dir};
 use crate::events::WM_APP_SHOW;
 
 pub const CLASS: PCWSTR = w!("FiNotchPet");
-const PET_DISPLAY_PX: i32 = 96; // Crisp 3× nearest-neighbor scale of 32×32 classic frame
+const PET_BASE_DIP: i32 = 64; // 64 px @100%, 80 px @125%, 96 px @150%, 112 px @175%, 128 px @200%
+
+/// Computes a DPI-scaled pixel size clamped cleanly to `64..=128` for crisp mixed-monitor display.
+pub fn pet_px_for_dpi(dpi: u32) -> i32 {
+    let px = (PET_BASE_DIP as f32 * (dpi.max(72) as f32 / 96.0)).round() as i32;
+    px.clamp(64, 128)
+}
+
+/// Returns true when the foreground non-desktop app covers the entire monitor (games / F11 video).
+fn foreground_is_fullscreen(pet_hwnd: HWND) -> bool {
+    unsafe {
+        let fg = GetForegroundWindow();
+        if fg.0.is_null() || fg == pet_hwnd {
+            return false;
+        }
+        let mut class_buf = [0u16; 64];
+        let len = windows::Win32::UI::WindowsAndMessaging::GetClassNameW(fg, &mut class_buf);
+        let cls = String::from_utf16_lossy(&class_buf[..len as usize]);
+        if matches!(cls.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") {
+            return false;
+        }
+        let mut wr = RECT::default();
+        if GetWindowRect(fg, &mut wr).is_err() {
+            return false;
+        }
+        let hm = MonitorFromPoint(POINT { x: (wr.left + wr.right) / 2, y: (wr.top + wr.bottom) / 2 }, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(hm, &mut mi).as_bool() {
+            return false;
+        }
+        let m = mi.rcMonitor;
+        wr.left <= m.left && wr.top <= m.top && wr.right >= m.right && wr.bottom >= m.bottom
+    }
+}
 const TIMER_FRAME: usize = 1;
 const FRAME_MS: u32 = 16; // Silky 60 FPS movement & hop physics (sprite frames still step calmly @ ~120ms)
 const ANIM_DIV: u32 = 7; // 7 × 16ms ≈ 112ms authentic Oneko paw cadence
@@ -239,6 +273,8 @@ struct PetRuntime {
     roam_dir: f32,
     pos_x: f32,
     pos_y: f32,
+    size_px: i32,
+    hidden_fs: bool,
     idle_ticks: u32,
     happy_until: u64,
     tick: u32,
@@ -317,19 +353,20 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
     }
     register_class();
     let wa = work_area();
-    let x = wa.right - PET_DISPLAY_PX - 36;
-    let y = wa.bottom - PET_DISPLAY_PX - 12;
+    let init_px = 96;
+    let x = wa.right - init_px - 36;
+    let y = wa.bottom - init_px - 12;
     let inst = unsafe { GetModuleHandleW(None).unwrap_or_default() };
     let Ok(hwnd) = (unsafe {
         CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             CLASS,
-            w!("FiNotch Cat"),
+            w!("FiNotch Pet"),
             WS_POPUP,
             x,
             y,
-            PET_DISPLAY_PX,
-            PET_DISPLAY_PX,
+            init_px,
+            init_px,
             None,
             None,
             Some(inst.into()),
@@ -338,6 +375,8 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
     }) else {
         return;
     };
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    let size_px = pet_px_for_dpi(if dpi == 0 { 96 } else { dpi });
     PET_HWND.store(hwnd.0 as isize, Ordering::Relaxed);
     let rt = PetRuntime {
         hwnd,
@@ -347,8 +386,10 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
         behavior: PetBehavior::Follow,
         skin_id: "calico".into(),
         roam_dir: 1.0,
-        pos_x: x as f32,
-        pos_y: y as f32,
+        pos_x: (wa.right - size_px - 36) as f32,
+        pos_y: (wa.bottom - size_px - 12) as f32,
+        size_px,
+        hidden_fs: false,
         idle_ticks: 0,
         happy_until: 0,
         tick: 0,
@@ -361,7 +402,7 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
         hop_vel: 0.0,
         last_draw: (i32::MIN, i32::MIN, 255, usize::MAX),
         atlas: SpriteAtlas::load_for("calico"),
-        buf: vec![0u8; (PET_DISPLAY_PX * PET_DISPLAY_PX * 4) as usize],
+        buf: vec![0u8; (size_px * size_px * 4) as usize],
     };
     PET.with(|slot| *slot.borrow_mut() = Some(rt));
     render_now();
@@ -460,20 +501,28 @@ fn render_now() {
     PET.with(|slot| {
         let mut guard = slot.borrow_mut();
         let Some(rt) = guard.as_mut() else { return };
+        if rt.hidden_fs {
+            return;
+        }
+        let side = rt.size_px;
         let px = rt.pos_x.round() as i32;
         let py = (rt.pos_y + rt.hop_y).round() as i32;
-        let sig = (px, py, rt.pose as u8, rt.frame);
+        let sig = (px, py, rt.pose as u8, rt.frame ^ ((side as usize) << 16));
         if sig == rt.last_draw {
             return;
         }
         rt.last_draw = sig;
+        let need_len = (side * side * 4) as usize;
+        if rt.buf.len() != need_len {
+            rt.buf.resize(need_len, 0);
+        }
         if let Some(atlas) = &rt.atlas {
             let (col, row) = if atlas.is_oneko {
                 oneko_cell(rt.pose, rt.frame)
             } else {
                 (rt.frame % rt.state.frame_count(), rt.state.row())
             };
-            atlas.blit_cell(&mut rt.buf, PET_DISPLAY_PX as usize, PET_DISPLAY_PX as usize, col, row);
+            atlas.blit_cell(&mut rt.buf, side as usize, side as usize, col, row);
         } else {
             rt.buf.fill(0);
         }
@@ -482,8 +531,8 @@ fn render_now() {
             let bmi = BITMAPINFO {
                 bmiHeader: BITMAPINFOHEADER {
                     biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                    biWidth: PET_DISPLAY_PX,
-                    biHeight: -PET_DISPLAY_PX,
+                    biWidth: side,
+                    biHeight: -side,
                     biPlanes: 1,
                     biBitCount: 32,
                     biCompression: BI_RGB.0,
@@ -502,7 +551,7 @@ fn render_now() {
             let old = SelectObject(mem_dc, bmp.into());
             let dst = POINT { x: px, y: py };
             let src = POINT { x: 0, y: 0 };
-            let sz = SIZE { cx: PET_DISPLAY_PX, cy: PET_DISPLAY_PX };
+            let sz = SIZE { cx: side, cy: side };
             let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
             let _ = UpdateLayeredWindow(rt.hwnd, None, Some(&dst), Some(&sz), Some(mem_dc), Some(&src), COLORREF(0), Some(&blend), ULW_ALPHA);
             SelectObject(mem_dc, old);
@@ -605,6 +654,20 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 let mut guard = slot.borrow_mut();
                 let rt = guard.as_mut()?;
                 rt.tick = rt.tick.wrapping_add(1);
+                // Check fullscreen games/videos calmly (~every 400ms): hide & pause polling completely.
+                if rt.tick % 25 == 0 {
+                    let fs = foreground_is_fullscreen(rt.hwnd);
+                    if fs != rt.hidden_fs {
+                        rt.hidden_fs = fs;
+                        unsafe { let _ = ShowWindow(rt.hwnd, if fs { SW_HIDE } else { SW_SHOWNOACTIVATE }); }
+                        if !fs {
+                            rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
+                        }
+                    }
+                }
+                if rt.hidden_fs {
+                    return None;
+                }
                 let step_anim = rt.tick % ANIM_DIV == 0;
                 if step_anim {
                     rt.frame = rt.frame.wrapping_add(1);
@@ -662,11 +725,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 }
                 rt.prev_lbtn = lbtn;
 
+                let side = rt.size_px;
                 match rt.behavior {
                     PetBehavior::Follow => {
                         let wa = work_area_at(pt);
-                        let max_x = (wa.right - PET_DISPLAY_PX) as f32;
-                        let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
+                        let max_x = (wa.right - side) as f32;
+                        let max_y = (wa.bottom - side) as f32;
                         let tx = (pt.x as f32 + 18.0).clamp(wa.left as f32, max_x);
                         let ty = (pt.y as f32 + 18.0).clamp(wa.top as f32, max_y);
                         let dx = tx - rt.pos_x;
@@ -701,8 +765,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     }
                     PetBehavior::Roam => {
                         let wa = work_area();
-                        let max_x = (wa.right - PET_DISPLAY_PX) as f32;
-                        let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
+                        let max_x = (wa.right - side) as f32;
+                        let max_y = (wa.bottom - side) as f32;
                         let nx = rt.pos_x + rt.roam_dir * 1.4;
                         if nx <= wa.left as f32 {
                             rt.roam_dir = 1.0;
@@ -756,6 +820,20 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             render_now();
             LRESULT(0)
         }
+        WM_DISPLAYCHANGE | WM_DPICHANGED => {
+            PET.with(|slot| {
+                if let Some(rt) = slot.borrow_mut().as_mut() {
+                    let dpi = unsafe { GetDpiForWindow(rt.hwnd) };
+                    rt.size_px = pet_px_for_dpi(if dpi == 0 { 96 } else { dpi });
+                    let wa = work_area_at(POINT { x: rt.pos_x.round() as i32, y: rt.pos_y.round() as i32 });
+                    rt.pos_x = rt.pos_x.clamp(wa.left as f32, (wa.right - rt.size_px) as f32);
+                    rt.pos_y = rt.pos_y.clamp(wa.top as f32, (wa.bottom - rt.size_px) as f32);
+                    rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
+                }
+            });
+            render_now();
+            LRESULT(0)
+        }
         WM_MOUSEMOVE => {
             let pos = PET.with(|slot| {
                 let guard = slot.borrow();
@@ -765,9 +843,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 }
                 let mut pt = POINT::default();
                 unsafe { let _ = GetCursorPos(&mut pt); }
-                let wa = work_area();
-                let nx = (pt.x - rt.drag_off.0).clamp(wa.left, wa.right - PET_DISPLAY_PX);
-                let ny = (pt.y - rt.drag_off.1).clamp(wa.top, wa.bottom - PET_DISPLAY_PX);
+                let wa = work_area_at(pt);
+                let nx = (pt.x - rt.drag_off.0).clamp(wa.left, wa.right - rt.size_px);
+                let ny = (pt.y - rt.drag_off.1).clamp(wa.top, wa.bottom - rt.size_px);
                 Some((nx, ny))
             });
             if let Some((nx, ny)) = pos {
@@ -831,5 +909,14 @@ mod tests {
         assert_eq!(dir_pose(50.0, -50.0), OnekoPose::NE);
         assert_eq!(dir_pose(50.0, 0.0), OnekoPose::E);
         assert_eq!(dir_pose(-50.0, 50.0), OnekoPose::SW);
+    }
+
+    #[test]
+    fn pet_scales_cleanly_across_dpis() {
+        assert_eq!(pet_px_for_dpi(96), 64);
+        assert_eq!(pet_px_for_dpi(120), 80);
+        assert_eq!(pet_px_for_dpi(144), 96);
+        assert_eq!(pet_px_for_dpi(192), 128);
+        assert_eq!(pet_px_for_dpi(288), 128);
     }
 }

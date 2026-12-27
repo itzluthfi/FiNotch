@@ -816,7 +816,7 @@ Solid black	Hitam pekat
 Plum	Plum
 Cursor Pet	Kursor Peliharaan
 Floating glass cat pet, behavior, coats & custom skins	Kucing kaca melayang, mode gerak, warna bulu & skin kustom
-In notch, Floating Pet on desktop, or Off	Di notch, Peliharaan melayang di desktop, atau Mati
+In notch, Floating Pet on desktop, or Off	Di notch, melayang di desktop, atau mati
 Floating pet mode	Mode peliharaan melayang
 Follow cursor, roam the edge, stay put, or sleep	Ikuti kursor, jalan-jalan, diam, atau tidur
 Follow cursor	Ikuti kursor

@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.78 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.79 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.9.1-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.1)
+[![Version](https://img.shields.io/badge/version-1.9.2-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.2)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.78%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C233%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.79%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C234%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.9.1**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.1) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.9.2**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.2) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v1.9.1
+## What's New in v1.9.2
+
+- **Fullscreen Auto-Hide + Mixed-DPI Scaling for `Cursor Pet` (`+3 KB`)** — automatically hides the floating pet and pauses mouse polling during borderless fullscreen games/videos, scales sprite size cleanly per monitor DPI (`64..=128 px`), and clamps instantly inside `work_area_at` on `WM_DISPLAYCHANGE | WM_DPICHANGED`.
+- **Non-Blocking Lazy Warm-Up for `{bat_health}`** — added `health::ensure_warm_async()` so putting `{bat_health}` in `idle_template` populates automatically in the background without freezing the UI thread.
+- **Unclipped Indonesian Subtitle Polish** — tightened `Kursor Peliharaan` subtitle so nothing truncates with `...`.
+
+## Earlier Highlights (v1.9.1)
 
 - **Renamed `Cursor Cat` → `Cursor Pet` (`Kursor Peliharaan`)** across Settings and all `15` locales (since the bundled pack includes **Fox**, **Bunny**, and **Dog** alongside the 10 cats).
 

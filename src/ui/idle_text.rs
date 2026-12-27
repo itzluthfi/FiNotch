@@ -72,6 +72,7 @@ pub fn format_custom(template: &str, date_fmt: ClockDate, countdown: Option<&str
     let ram_gb = format!("{ram_used:.1}/{ram_total:.0}G");
     let bat = battery_percent().map(|p| format!("{p}%")).unwrap_or_else(|| "AC".into());
     let bat_health = if template.contains("{bat_health}") {
+        crate::controls::health::ensure_warm_async();
         crate::controls::health::cached_battery_pct().map(|p| format!("{p}%")).unwrap_or_else(|| "--".into())
     } else {
         String::new()

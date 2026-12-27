@@ -10,6 +10,7 @@
 
 use std::os::windows::process::CommandExt;
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -54,9 +55,31 @@ pub struct SystemHealth {
 }
 
 static CACHE: OnceLock<Mutex<Option<(Instant, SystemHealth)>>> = OnceLock::new();
+static WARMING: AtomicBool = AtomicBool::new(false);
 
 fn cache_cell() -> &'static Mutex<Option<(Instant, SystemHealth)>> {
     CACHE.get_or_init(|| Mutex::new(None))
+}
+
+/// Triggers a single non-blocking background health read if the cache is empty or stale.
+pub fn ensure_warm_async() {
+    let fresh = cache_cell()
+        .lock()
+        .ok()
+        .is_some_and(|g| g.as_ref().is_some_and(|(at, _)| at.elapsed() < CACHE_TTL));
+    if fresh || WARMING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    std::thread::Builder::new()
+        .name("finotch-health-warm".into())
+        .spawn(|| {
+            let snap = read_fresh();
+            if let Ok(mut g) = cache_cell().lock() {
+                *g = Some((Instant::now(), snap));
+            }
+            WARMING.store(false, Ordering::Release);
+        })
+        .ok();
 }
 
 /// Returns the cached battery health percentage immediately without blocking (`None` if not yet read).
