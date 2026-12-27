@@ -757,11 +757,16 @@ impl Win {
                 let ep = self.view.cfg.ai.chat.endpoint.clone();
                 let model = self.view.cfg.ai.chat.model.clone();
                 let key = crate::ai::chat::load_key();
+                let need_key = crate::ai::chat::PRESETS.iter().find(|p| p.id == self.view.cfg.ai.chat.preset).is_none_or(|p| p.needs_key);
                 self.view.apps_said = None;
-                self.view.ai_status = Some(match crate::ai::chat::test_connection(&ep, &model, key.as_deref()) {
-                    Ok(ms) => format!("{} ({ms} ms)", tr("Connection OK.")),
-                    Err(e) => format!("{}: {}", tr("Connection failed."), e),
-                });
+                if need_key && key.is_none() {
+                    self.view.ai_status = Some(format!("{}: {}", tr("Connection failed.").trim_end_matches('.'), tr("No API key")));
+                } else {
+                    self.view.ai_status = Some(match crate::ai::chat::test_connection(&ep, &model, key.as_deref()) {
+                        Ok(ms) => format!("● {} ({ms} ms)", tr("Connection OK.")),
+                        Err(e) => format!("{}: {}", tr("Connection failed.").trim_end_matches('.'), e),
+                    });
+                }
             }
             Hit::McpCopy => {
                 let port = self.view.cfg.mcp.port;
@@ -1172,18 +1177,42 @@ impl View {
                     hits.push((br, hit));
                     bx += bw + 8.0;
                 }
-                let mcp_line = format!(
-                    "MCP: http://127.0.0.1:{}/mcp  ·  {}",
+                // Two independent live status pills (green dot when active; BOTH can be active at once!).
+                let green = Rgba(0x22, 0xC5, 0x5E, 0xFF);
+                let amber = Rgba(0xF5, 0x9E, 0x0B, 0xFF);
+                let muted = Rgba(0x6B, 0x72, 0x80, 0xFF);
+                let active_preset = crate::ai::chat::PRESETS.iter().find(|pr| pr.id == self.cfg.ai.chat.preset);
+                let preset_name = active_preset.map_or("Custom", |pr| pr.name);
+                let needs_key = active_preset.is_none_or(|pr| pr.needs_key);
+                let ai_ready = !needs_key || key_ok;
+                let ai_pill = if ai_ready {
+                    format!("AI: {preset_name} · {}", tr("On"))
+                } else {
+                    format!("AI: {preset_name} · {}", tr("No API key"))
+                };
+                let mcp_pill = format!(
+                    "MCP: :{} · {}",
                     self.cfg.mcp.port,
                     if self.cfg.mcp.enabled { tr("On") } else { tr("Off") }
                 );
-                p.text(
-                    &mcp_line,
-                    RectF { x: r.x + INSET, y: y + 34.0, w: r.w - 2.0 * INSET, h: 16.0 },
-                    &TextStyle { size: 10.5, color: faint(0x98), ellipsis: true, ..TextStyle::default() },
-                );
+                let mut px = r.x + INSET;
+                let py = y + 34.0;
+                let pill_st = TextStyle { size: 10.5, weight: 600, ..TextStyle::default() };
+                for (text, dot_c) in [
+                    (ai_pill, if ai_ready { green } else { amber }),
+                    (mcp_pill, if self.cfg.mcp.enabled { green } else { muted }),
+                ] {
+                    let pw = p.text_width(&text, &pill_st).ceil() + 26.0;
+                    let pr = RectF { x: px, y: py, w: pw, h: 20.0 };
+                    p.round_rect(pr, 10.0, Rgba(dot_c.0, dot_c.1, dot_c.2, 0x20));
+                    p.round_rect_stroke(pr, 10.0, 1.0, Rgba(dot_c.0, dot_c.1, dot_c.2, 0x45));
+                    p.circle(pr.x + 9.0, pr.y + 10.0, 3.2, dot_c);
+                    p.text(&text, RectF { x: pr.x + 17.0, y: pr.y, w: pr.w - 22.0, h: pr.h }, &TextStyle { color: ink, ..pill_st });
+                    px += pw + 8.0;
+                }
                 if let Some(msg) = self.ai_status.as_deref().or_else(|| self.apps_said.map(tr)) {
-                    p.text(msg, RectF { x: r.x + INSET, y: y + 52.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: p.theme.accent, ellipsis: true, ..TextStyle::default() });
+                    let mc = if msg.starts_with('●') { green } else { p.theme.accent };
+                    p.text(msg, RectF { x: r.x + INSET, y: py + 25.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: mc, ellipsis: true, ..TextStyle::default() });
                 }
             }
         }

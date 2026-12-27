@@ -5,13 +5,13 @@
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
 *One tiny native Rust binary (`3.56 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.4.4-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.4)
+[![Version](https://img.shields.io/badge/version-1.4.5-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.5)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
 ![Size](https://img.shields.io/badge/binary-3.56%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C221%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C222%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.4.4**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.4) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.4.5**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.5) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v1.4.4
+## What's New in v1.4.5
+
+- **Live Green Active Connection Badges (AI + MCP Simultaneously)** — **Settings → AI** and the **`Tanya FiNotch`** header now show clear color-coded pills (`●` green = active, amber = key missing, gray = off). Both your **LLM provider** (e.g. `Gemini`, `9Router`, `Ollama`) and **Local MCP Server (`:47321`)** run independently and can both show active green together.
+- **Gemini Array Error Parsing & Cleaner Diagnostics** — `extract_reply()` now parses Google Gemini's `[{"error":{"message":"..."}}]` array responses cleanly instead of saying `Empty reply`, and `Test connection` checks for missing keys upfront without double punctuation.
+- **Web Night → Dawn Pip Story Bridge** — replaced the abrupt `"↻ Scroll to restart"` banner with a quiet sleeping-to-awake glass-cat bridge & exact `0.0 px` pixel-aligned hero wraparound on [FiNotch Web](https://itzluthfi.github.io/FiNotch/).
+
+## Earlier Highlights (v1.4.4)
 
 - **Independent Taskbar Background (`[taskbar] bg`)** — give the bottom dock its own colour/transparency inside **Settings → Taskbar → Background** (`Same as island`, `Clear glass`, `Dark glass`, `Light glass`, `Solid black`, `Ocean`, `Plum`, or any `#RRGGBB[AA]` hex in `config.toml`) without changing the top island.
 - **Dedicated `Cursor Cat` Settings Tab** — manage **Cat companion** (`Smart` / `In notch` / `Floating Cat` / `Off`), **Floating cat mode** (`Follow cursor` / `Roam` / `Stay` / `Sleep`), and **5 built-in coats** (`Glass` / `Black` / `White` / `Orange` / `Tuxedo`) from one sidebar page, all persisted in `config.toml`.

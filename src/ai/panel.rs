@@ -403,25 +403,29 @@ impl AiPanel {
             hits.push(HitRegion { rect: r, action: Action::AiTab(is_chat), drag: false });
         }
 
-        // Right-aligned quick AI / MCP setup button (opens Settings → AI directly).
+        // Right-aligned live connection status pill with green/amber dot (opens Settings → AI directly).
         let mut rx = top.x + top.w;
         let missing_key = self.needs_key && !self.has_key;
-        let setup_label = if missing_key {
-            format!("{} · {}", self.provider_label, tr("Set key"))
-        } else if self.mcp_on {
-            format!("{} · MCP", self.provider_label)
-        } else {
-            self.provider_label.clone()
+        let green = Rgba(0x22, 0xC5, 0x5E, 0xFF);
+        let amber = Rgba(0xF5, 0x9E, 0x0B, 0xFF);
+        let ai_ready = !missing_key;
+        let dot_c = if ai_ready || self.mcp_on { green } else { amber };
+        let setup_label = match (ai_ready, self.mcp_on) {
+            (true, true) => format!("{} + MCP", self.provider_label),
+            (true, false) => self.provider_label.clone(),
+            (false, true) => format!("MCP · {}", tr("Set key")),
+            (false, false) => format!("{} · {}", self.provider_label, tr("Set key")),
         };
-        let setup_st = TextStyle { size: 10.5, weight: 600, color: if missing_key { theme.accent } else { theme.subtext }, ..TextStyle::default() };
+        let setup_st = TextStyle { size: 10.5, weight: 600, color: if ai_ready || self.mcp_on { theme.text } else { theme.accent }, ..TextStyle::default() };
         let setup_w = (p.text_width(&setup_label, &setup_st).ceil() + 30.0).min(176.0);
         rx -= setup_w;
         let setup_r = RectF { x: rx, y: top.y, w: setup_w, h: HEADER_H };
-        p.round_rect(setup_r, 8.0, if missing_key { faint(theme.accent, 0x22) } else { faint(theme.text, 0x10) });
-        p.icon('\u{E713}', RectF { x: setup_r.x + 6.0, y: setup_r.y, w: 14.0, h: setup_r.h }, 11.0, if missing_key { theme.accent } else { theme.subtext });
+        p.round_rect(setup_r, 8.0, Rgba(dot_c.0, dot_c.1, dot_c.2, 0x1E));
+        p.round_rect_stroke(setup_r, 8.0, 1.0, Rgba(dot_c.0, dot_c.1, dot_c.2, 0x42));
+        p.circle(setup_r.x + 11.0, setup_r.y + setup_r.h / 2.0, 3.2, dot_c);
         p.text(
             &setup_label,
-            RectF { x: setup_r.x + 22.0, y: setup_r.y, w: setup_r.w - 28.0, h: setup_r.h },
+            RectF { x: setup_r.x + 20.0, y: setup_r.y, w: setup_r.w - 26.0, h: setup_r.h },
             &TextStyle { ellipsis: true, ..setup_st },
         );
         hits.push(HitRegion { rect: setup_r, action: Action::AiSetup, drag: false });

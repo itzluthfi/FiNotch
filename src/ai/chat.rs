@@ -127,11 +127,15 @@ pub fn extract_reply(raw: &str) -> Result<String, String> {
     if let Some(err) = v.pointer("/error/message").and_then(Value::as_str) {
         return Err(err.to_string());
     }
+    // Google Gemini OpenAI-compat endpoint returns `[{"error":{"message":"..."}}]` when key is missing/invalid.
+    if let Some(err) = v.pointer("/0/error/message").and_then(Value::as_str) {
+        return Err(err.to_string());
+    }
     v.pointer("/choices/0/message/content")
         .and_then(Value::as_str)
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| "Empty reply from AI provider".to_string())
+        .ok_or_else(|| "Empty reply from AI provider (check API key & model)".to_string())
 }
 
 /// Accepts full chat-completions URLs or OpenAI-compatible base URLs (e.g. self-hosted 9Router).
@@ -216,6 +220,8 @@ mod tests {
         assert_eq!(extract_reply(ok).unwrap(), "Hello from FiNotch!");
         let err = r#"{"error":{"message":"Invalid API key"}}"#;
         assert_eq!(extract_reply(err).unwrap_err(), "Invalid API key");
+        let arr_err = r#"[{"error":{"message":"API key missing"}}]"#;
+        assert_eq!(extract_reply(arr_err).unwrap_err(), "API key missing");
     }
 
     #[test]
