@@ -232,7 +232,7 @@ pomoStart.addEventListener("click", () => {
 // Tools OCR / HEX simulation
 const toolOut = document.getElementById("toolOut");
 document.getElementById("simOcr").addEventListener("click", () => {
-  toolOut.textContent = 'Copied: "FiNotch — 3.50 MB native Rust"';
+  toolOut.textContent = 'Copied: "FiNotch — 3.79 MB native Rust"';
   showToast("OCR text copied to clipboard");
 });
 document.getElementById("simHex").addEventListener("click", () => {
@@ -301,7 +301,7 @@ document.querySelectorAll("[data-ai-chip]").forEach((chip) => {
 });
 
 document.getElementById("simMcp").addEventListener("click", () => {
-  showToast("MCP notch_notify: Build finished (3.76 MB) ✓");
+  showToast("MCP notch_notify: Build finished (3.79 MB) ✓");
 });
 
 // Controls tiles
@@ -344,7 +344,7 @@ const I18N = {
     nav_support: "Dukung",
     nav_download: "Unduh",
     hero_title: "Tepi atas layarmu, akhirnya berguna.",
-    hero_lead: "Notch Dynamic Island, glass dock 4 sisi, 13 kucing Oneko, dan Ask FiNotch v1.7 dalam satu file Rust 3,76 MB.",
+    hero_lead: "Notch Dynamic Island, glass dock 4 sisi, 13 hewan Oneko 60 FPS, dan Ask FiNotch v1.9 dalam satu file Rust 3,79 MB.",
     cta_download: "Unduh finotch.exe",
     cta_github: "Lihat di GitHub",
     m_size: "Satu binary",
