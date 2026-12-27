@@ -14,7 +14,7 @@
   <header class="nav" role="banner">
     <a class="nav-brand" href="#top" aria-label="FiNotch home">
       <img src="assets/finotch-icon.png" alt="FiNotch icon" width="28" height="28" />
-      <span class="wordmark"><span class="fi">Fi</span><span class="notch">Notch</span><span class="dot"></span></span>
+      <span class="wordmark"><span class="fi">Fi</span><span class="notch">Notch</span></span>
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#sandbox" data-i18n="nav_try">Try it</a>
@@ -40,8 +40,8 @@
         </div>
         <h1 data-i18n="hero_title">Your top edge, finally useful.</h1>
         <p class="lead" data-i18n="hero_lead">
-          A native Rust Dynamic Island notch and glass dock in one tiny 3.79 MB file.
-          13 real open-source Oneko cursor pets, living glass-cat Pip with 3-bar pulse, custom CPU/RAM/Battery/Prayer idle bar, independent taskbar colors, 13-tab native Settings, Ask FiNotch + 9Router/Gemini, and live green AI + MCP badges.
+          A Dynamic Island notch, four-edge glass dock, and 13 desktop pets for Windows 10 &amp; 11.
+          Built in Rust with no WebView.
         </p>
         <div class="hero-cta">
           <a class="btn-main" href="https://github.com/itzluthfi/FiNotch/releases/latest" target="_blank" rel="noopener">
@@ -54,7 +54,7 @@
         </div>
         <div class="metrics-row" aria-label="Measured performance">
           <div class="metric"><strong>3.79 MB</strong><span data-i18n="m_size">Single binary</span></div>
-          <div class="metric"><strong>~14–28 MB</strong><span data-i18n="m_ram">Idle WS RAM*</span></div>
+          <div class="metric"><strong>~14–28 MB</strong><span data-i18n="m_ram">Idle RAM*</span></div>
           <div class="metric"><strong>0</strong><span data-i18n="m_webview">WebView / Electron</span></div>
           <div class="metric"><strong>1,234</strong><span data-i18n="m_tests">Passing tests</span></div>
         </div>
@@ -68,9 +68,9 @@
               <img src="assets/brands/rust.svg" alt="Rust logo" class="rust-logo" width="60" height="60" decoding="async">
             </div>
             <div>
-              <span class="rust-badge">Pure Rust · Direct2D · Windows.UI.Composition</span>
-              <h2>Native Rust. ~14–28 MB WS RAM.</h2>
-              <p>No Chromium. No WebView2. Measured on Windows 11 x64.</p>
+              <span class="rust-badge">Rust · Direct2D</span>
+              <h2>Built in Rust, not Electron.</h2>
+              <p>Runs natively on Windows 11 without Chromium or WebView2.</p>
             </div>
           </div>
           <div class="perf-stat-big">
@@ -80,7 +80,7 @@
         </div>
         <div class="perf-bars">
           <div class="pbar-row">
-            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">~14–28 MB WS · 3.79 MB EXE</span></div>
+            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">~14–28 MB RAM · 3.79 MB EXE</span></div>
             <div class="pbar-track"><div class="pbar-fill finotch" style="width: 7%;"></div></div>
           </div>
           <div class="pbar-row">
@@ -447,7 +447,7 @@
           </div>
           <div class="cmp-price">Free<small>forever · no ads · open-source</small></div>
           <ul class="cmp-list">
-            <li><span class="ok">✓</span><span>3.79 MB EXE · ~14–28 MB idle WS (trimmed)</span></li>
+            <li><span class="ok">✓</span><span>3.79 MB EXE · ~14–28 MB idle RAM*</span></li>
             <li><span class="ok">✓</span><span>Glass Dock + WM_SETICON &amp; PWA fixes (Free)</span></li>
             <li><span class="ok">✓</span><span>Ask FiNotch + 6 BYOK providers / 9Router (DPAPI)</span></li>
             <li><span class="ok">✓</span><span>Local HTTP MCP Server (8 tools, 127.0.0.1)</span></li>
@@ -540,7 +540,7 @@
           <tbody>
             <tr><td>Open-Source (MIT)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
             <tr><td>Binary / Package</td><td class="hl">3.79 MB EXE</td><td>~3.1 MB</td><td>~9 MB ZIP</td><td>—</td><td>~8 MB</td></tr>
-            <tr><td>Idle RAM (Working Set)</td><td class="hl">~14–28 MB*</td><td>~25–60 MB</td><td>2.8 MB claimed*</td><td>—</td><td>—</td></tr>
+            <tr><td>Idle RAM</td><td class="hl">~14–28 MB*</td><td>~25–60 MB</td><td>2.8 MB claimed*</td><td>—</td><td>—</td></tr>
             <tr><td>Living Character in Idle Notch</td><td class="hl">✓ Pip</td><td>—</td><td>✓ Eyes</td><td>—</td><td>—</td></tr>
             <tr><td>Glass Dock (Taskbar Replacement)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td><td>✓ Free</td></tr>
             <tr><td>Ask AI + BYOK (9Router / DPAPI)</td><td class="hl">✓ Free</td><td>—</td><td>Pro</td><td>Pro</td><td>—</td></tr>

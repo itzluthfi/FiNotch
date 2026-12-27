@@ -64,17 +64,18 @@ code, pre, .mono { font-family: var(--mono); }
 /* Header */
 .nav {
   position: sticky;
-  top: 0;
+  top: 46px;
   z-index: 50;
+  width: calc(100% - 28px);
   max-width: 1180px;
-  margin: 14px auto 0;
-  padding: 10px 14px;
+  margin: 54px auto 0;
+  padding: 10px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   border-radius: 999px;
-  background: rgba(16, 18, 23, 0.74);
+  background: rgba(16, 18, 23, 0.78);
   border: 1px solid var(--border);
   backdrop-filter: blur(18px);
 }
@@ -661,16 +662,14 @@ code, pre, .mono { font-family: var(--mono); }
 }
 .d-tray-clock { font-weight: 600; }
 
-/* Tasteful silver-white kinetic sheen idle on hero headline (no rainbow!) */
+/* Clean solid crisp white headline words (no dimmed shimmer spots) */
 .kword {
   display: inline-block;
-  will-change: transform, opacity, filter;
-  background: linear-gradient(110deg, #dfe4ec 18%, #ffffff 48%, #c6cdd9 62%, #f5f7fa 85%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: heroGlassSheen 8s ease-in-out infinite;
+  will-change: transform, opacity;
+  color: #f5f7fa;
+  background: none;
+  -webkit-text-fill-color: #f5f7fa;
+  animation: none;
 }
 @keyframes heroGlassSheen {
   0%, 100% { background-position: 0% 50%; }
