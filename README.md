@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.56 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.73 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.4.5-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.5)
+[![Version](https://img.shields.io/badge/version-1.5.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.5.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.56%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C222%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.73%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C223%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.4.5**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.5) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.5.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.5.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v1.4.5
+## What's New in v1.5.0
+
+- **13 Real Open-Source `Oneko` Cursor Pets (`~174 KB` total, 0 WebView2!)** — replaced the procedural SDF cat with **13 crisp, classic `256×128` (`8×4`) animated sprite sheets** (`calico`, `oneko`, `black`, `tora`, `catppuccin`, `gray`, `silver`, `sakura`, `maia`, `vaporwave`, `fox`, `bunny`, `dog`) with **true 8-direction cursor chase (`N/NE/E/SE/S/SW/W/NW`)**, alert, scratch, tired, and sleeping `Zzz` animations using nearest-neighbor scaling. Only the 1 active pet is decoded into memory. *(Artist credits: Masayuki Koba / [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js), [`oneko-swift`](https://github.com/oneko-swift/oneko-swift), [`k01e-01/catppuccineko`](https://github.com/k01e-01/catppuccineko), [`kyrie25/spicetify-oneko`](https://github.com/kyrie25/spicetify-oneko), and `tallypaws/oneko_db`; see [`res/pets/LICENSE-oneko-swift.txt`](res/pets/LICENSE-oneko-swift.txt)).*
+- **Idle Notch 3-Bar Living Pulse + Ultra-Low RAM (`8.4 MB` Working Set!)** — matched the desktop idle notch to our web hero with a subtle 3-bar living pulse beside `Pip` (accent glow on MCP/timer activity), periodic `45s` `TIMER_REST` working-set trimming, `1400ms` calm `PIP_INTERVAL_MS`, and zero-heap stack polygon arrays in `draw_pip()`. Live measured idle Working Set dropped from **`37.33 MB` → `8.4 MB` (`-77.5%`)**!
+- **Complete 18-Card Web Showcase** — expanded [FiNotch Web](https://itzluthfi.github.io/FiNotch/) `#features` gallery with **Full 13-Tab Settings**, **Oneko Pet Pack**, **Green AI + MCP Badges**, **Independent Taskbar Colors**, and **60-city Kemenag RI prayer times**.
+
+## Earlier Highlights (v1.4.5)
 
 - **Live Green Active Connection Badges (AI + MCP Simultaneously)** — **Settings → AI** and the **`Tanya FiNotch`** header now show clear color-coded pills (`●` green = active, amber = key missing, gray = off). Both your **LLM provider** (e.g. `Gemini`, `9Router`, `Ollama`) and **Local MCP Server (`:47321`)** run independently and can both show active green together.
 - **Gemini Array Error Parsing & Cleaner Diagnostics** — `extract_reply()` now parses Google Gemini's `[{"error":{"message":"..."}}]` array responses cleanly instead of saying `Empty reply`, and `Test connection` checks for missing keys upfront without double punctuation.

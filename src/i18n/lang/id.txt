@@ -194,7 +194,6 @@ Get LibreOffice	Unduh LibreOffice
 Getting today's pictures…	Mengambil gambar hari ini…
 Ghibli	Ghibli
 GitHub couldn't be asked	Tidak bisa menghubungi GitHub
-Glass	Kaca
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook, atau Todoist melalui tautan rahasia
 Graphite	Grafit
 Group Policy	Group Policy
@@ -830,9 +829,6 @@ Follow cursor	Ikuti kursor
 Roam	Jalan-jalan
 Stay	Diam
 Sleep	Tidur
-Cat coat	Warna bulu kucing
-Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png	Skin bawaan 0 KB, atau taruh PNG 8×9 di data\pets\active.png
-White	Putih
-Orange	Oren
-Tuxedo	Tuxedo
 Test connection	Tes koneksi
+Pet skin	Skin hewan peliharaan
+13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 skin oneko asli open-source (klik kanan pet untuk semua 13 + active.png)

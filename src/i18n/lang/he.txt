@@ -194,7 +194,6 @@ Get LibreOffice	הורד את LibreOffice
 Getting today's pictures…	מוריד את התמונות של היום…
 Ghibli	ג'יבלי
 GitHub couldn't be asked	לא ניתן היה לפנות ל-GitHub
-Glass	זכוכית
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, ‏Outlook או Todoist, לפי הקישור הסודי שלהם
 Graphite	גרפיט
 Group Policy	מדיניות קבוצתית
@@ -838,9 +837,6 @@ Follow cursor	Follow cursor
 Roam	Roam
 Stay	Stay
 Sleep	Sleep
-Cat coat	Cat coat
-Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png	Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png
-White	White
-Orange	Orange
-Tuxedo	Tuxedo
 Test connection	Test connection
+Pet skin	Pet skin
+13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)

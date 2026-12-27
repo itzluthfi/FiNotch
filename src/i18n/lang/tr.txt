@@ -191,7 +191,6 @@ Get LibreOffice	LibreOffice'i edinin
 Getting today's pictures…	Bugünün resimleri alınıyor…
 Ghibli	Ghibli
 GitHub couldn't be asked	GitHub'a ulaşılamadı
-Glass	Cam
 Google Calendar, Outlook or Todoist, by their secret link	Gizli bağlantılarıyla Google Takvim, Outlook veya Todoist
 Graphite	Grafit
 Hang from the edge like the notch, or float above it	Çentik gibi kenardan sarkar ya da kenarın üstünde yüzer
@@ -837,9 +836,6 @@ Follow cursor	Follow cursor
 Roam	Roam
 Stay	Stay
 Sleep	Sleep
-Cat coat	Cat coat
-Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png	Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png
-White	White
-Orange	Orange
-Tuxedo	Tuxedo
 Test connection	Test connection
+Pet skin	Pet skin
+13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)

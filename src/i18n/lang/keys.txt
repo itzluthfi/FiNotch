@@ -3,6 +3,7 @@
 0 min
 1 event
 127.0.0.1 JSON-RPC bridge for AI agents
+13 real open-source oneko skins (right-click pet for all 13 + custom active.png)
 7 days
 A note before events
 A thin strip at the end of the dock
@@ -60,7 +61,6 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
-Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png
 Built-in screen
 Busy
 CPU
@@ -72,7 +72,6 @@ Can't be read
 Cancel
 Caps Lock
 Cast
-Cat coat
 Cat companion
 Centred
 Change
@@ -470,7 +469,6 @@ Opens Windows' search
 Opens or closes the island from any app
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
-Orange
 Other screen
 Over maximised windows
 PC screen only
@@ -484,6 +482,7 @@ Paste on click
 Pause notch
 Paused
 Permission wasn't given
+Pet skin
 Photos
 Pick an area or a window, from any app
 Pin to taskbar
@@ -702,7 +701,6 @@ Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
-Tuxedo
 Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
@@ -750,7 +748,6 @@ Which monitor shows the island
 Which one?
 Which tabs the open island has, and their keys
 While something plays
-White
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is

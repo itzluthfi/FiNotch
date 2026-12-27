@@ -65,8 +65,9 @@ pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &
     p.fill_polygon(&left_ear, inner_c);
     p.fill_polygon(&right_ear, inner_c);
 
-    let mut loop_pts = pts.to_vec();
-    loop_pts.push(pts[0]);
+    let loop_pts = [
+        pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[6], pts[7], pts[8], pts[9], pts[10], pts[0],
+    ];
     p.stroke(&loop_pts, 0.95 * s, rim);
 
     // Delicate cat whiskers when rendered medium/large (Settings badge, Tanya AI).

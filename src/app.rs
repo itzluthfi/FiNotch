@@ -101,9 +101,10 @@ const TIMER_REST: usize = 16;
 /// Subtle living Pip eye blink inside the closed idle pill (zero CPU when open/hidden).
 const TIMER_PIP: usize = 20;
 const TIMER_PIP_OPEN: usize = 21;
-const PIP_INTERVAL_MS: u32 = 420;
+const PIP_INTERVAL_MS: u32 = 1400;
 const PIP_BLINK_MS: u32 = 160;
 const PIP_THINK_MS: u32 = 240;
+const REST_PERIODIC_MS: u32 = 45_000;
 const PIP_SLEEP_AFTER_MS: u64 = 5 * 60 * 1000;
 static PIP_BLINK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static PIP_HAPPY_UNTIL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -526,6 +527,28 @@ fn draw_idle(
     }
     if let Some(d) = dot {
         draw_indicator(p, &d, RectF { x: x + tw + gap + dw + 2.0, y: area.y, w: mark - 2.0, h: area.h }, 9.0 * scale, theme.accent);
+    } else if show_pip && !in_music && area.w >= 146.0 * scale {
+        // Subtle 3-bar living pulse on the right edge matching the web hero notch.
+        let beat = PIP_BEAT.load(std::sync::atomic::Ordering::Relaxed);
+        let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
+        let bx = area.x + area.w - 19.0 * scale;
+        let cy = area.y + area.h / 2.0;
+        let bar_c = if working || is_counting {
+            theme.accent
+        } else {
+            crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x8A)
+        };
+        let heights: [f32; 3] = match beat % 4 {
+            0 => [4.5, 9.5, 6.0],
+            1 => [7.5, 5.5, 9.0],
+            2 => [5.0, 10.5, 4.5],
+            _ => [8.5, 7.0, 6.5],
+        };
+        for (i, bh) in heights.into_iter().enumerate() {
+            let h = bh * scale;
+            let w = 2.0 * scale;
+            p.round_rect(RectF { x: bx + i as f32 * 3.8 * scale, y: cy - h / 2.0, w, h }, w / 2.0, bar_c);
+        }
     }
 }
 
@@ -2662,10 +2685,6 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_REST => {
-                // Open again: it rests once it is closed.
-                unsafe {
-                    let _ = KillTimer(Some(self.hwnd()), TIMER_REST);
-                }
                 if self.size != SizeClass::Expanded {
                     self.dev.rest();
                     unsafe {
@@ -2674,6 +2693,13 @@ impl App {
                             usize::MAX,
                             usize::MAX,
                         );
+                        // Keep trimming periodically while resting so Task Manager Working Set
+                        // stays lean even after hover/blink/MCP spikes.
+                        SetTimer(Some(self.hwnd()), TIMER_REST, REST_PERIODIC_MS, None);
+                    }
+                } else {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd()), TIMER_REST);
                     }
                 }
                 Some(LRESULT(0))
@@ -2695,11 +2721,14 @@ impl App {
                                 touch_pip_active();
                             }
                         }
-                        let beat = PIP_BEAT.fetch_add(1, Relaxed).wrapping_add(1);
-                        if beat % 10 == 0 {
-                            PIP_BLINK.store(true, Relaxed);
-                            unsafe {
-                                SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                        let mood_now = current_pip_mood();
+                        if mood_now != crate::ui::pip::PipMood::Sleepy {
+                            let beat = PIP_BEAT.fetch_add(1, Relaxed).wrapping_add(1);
+                            if beat % 4 == 0 {
+                                PIP_BLINK.store(true, Relaxed);
+                                unsafe {
+                                    SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                                }
                             }
                         }
                         let code = mood_code(current_pip_mood());

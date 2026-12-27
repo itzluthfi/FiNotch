@@ -35,12 +35,12 @@
       <div class="hero-copy">
         <div class="eyebrow">
           <span class="status-dot"></span>
-          <span>v1.4.4 · Windows 10 &amp; 11 · MIT Open-Source</span>
+          <span>v1.5.0 · Windows 10 &amp; 11 · MIT Open-Source</span>
         </div>
         <h1 data-i18n="hero_title">Your top edge, finally useful.</h1>
         <p class="lead" data-i18n="hero_lead">
-          A native Rust Dynamic Island notch and glass dock in one tiny ~3.5 MB file.
-          Living glass-cat Pip (with dedicated Cursor Cat tab: Follow/Roam/Stay/Sleep &amp; 5 coats), custom CPU/RAM/Battery/Prayer idle bar, independent taskbar colors, Ask FiNotch + 9Router/Gemini, offline OCR, and a local MCP bridge.
+          A native Rust Dynamic Island notch and glass dock in one tiny ~3.7 MB file.
+          13 real open-source Oneko cursor pets, living glass-cat Pip with 3-bar pulse, custom CPU/RAM/Battery/Prayer idle bar, independent taskbar colors, 13-tab native Settings, Ask FiNotch + 9Router/Gemini, and live green AI + MCP badges.
         </p>
         <div class="hero-cta">
           <a class="btn-main" href="https://github.com/itzluthfi/FiNotch/releases/latest" target="_blank" rel="noopener">
@@ -52,10 +52,10 @@
           </a>
         </div>
         <div class="metrics-row" aria-label="Measured performance">
-          <div class="metric"><strong>3.56 MB</strong><span data-i18n="m_size">Single binary</span></div>
-          <div class="metric"><strong>~18–25 MB</strong><span data-i18n="m_ram">Idle RAM (trimmed)</span></div>
+          <div class="metric"><strong>3.73 MB</strong><span data-i18n="m_size">Single binary</span></div>
+          <div class="metric"><strong>8.4 MB</strong><span data-i18n="m_ram">Idle RAM (trimmed)</span></div>
           <div class="metric"><strong>0</strong><span data-i18n="m_webview">WebView / Electron</span></div>
-          <div class="metric"><strong>1,221</strong><span data-i18n="m_tests">Passing tests</span></div>
+          <div class="metric"><strong>1,223</strong><span data-i18n="m_tests">Passing tests</span></div>
         </div>
       </div>
 
@@ -79,7 +79,7 @@
         </div>
         <div class="perf-bars">
           <div class="pbar-row">
-            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">~23 MB Private · 3.56 MB EXE</span></div>
+            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">8.4 MB WS · 3.73 MB EXE</span></div>
             <div class="pbar-track"><div class="pbar-fill finotch" style="width: 7%;"></div></div>
           </div>
           <div class="pbar-row">
@@ -317,16 +317,20 @@
         <div class="eyebrow" style="margin:0"><span class="status-dot"></span><span>App Panels</span></div>
         <div class="carousel-controls">
           <button class="c-arrow" id="featPrev" type="button" aria-label="Previous panel">←</button>
-          <span class="c-count" id="featCount">01 / 14</span>
+          <span class="c-count" id="featCount">01 / 18</span>
           <button class="c-arrow" id="featNext" type="button" aria-label="Next panel">→</button>
         </div>
       </div>
 
       <div class="slider-track" id="featTrack" aria-label="FiNotch real panel gallery">
+        <article class="slide-card"><img src="assets/preview-v3-settings.png" alt="Full 13-Tab Native Settings" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">13 Tabs · Glass White</span><h3>Full Native Settings</h3><p>Umum, Tampilan, Perilaku, Popup, Taskbar, Tab, AI, Kucing Kursor, Musik, Kalender, Papan klip, Notifikasi &amp; Data.</p></div></article>
+        <article class="slide-card"><img src="assets/oneko-calico.png" alt="13 Real Oneko Cursor Pets" loading="lazy" decoding="async" style="image-rendering:pixelated;object-fit:contain;background:#11141a;padding:18px" /><div class="bento-meta"><span class="slide-tag">13 Real Pets · 0 WebView2</span><h3>Oneko Cursor Pet Pack</h3><p>Calico, Classic, Black, Tabby, Catppuccin, Gray, Silver, Sakura, Maia, Vaporwave, Fox, Bunny &amp; Dog — 8-dir chase &amp; sleep.</p></div></article>
+        <article class="slide-card"><img src="assets/preview-v3-ask.png" alt="Ask FiNotch + Live Green AI & MCP Badges" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">● AI + MCP Live</span><h3>Green Active Badges &amp; 9Router</h3><p>Gemini, Ollama, OpenAI, OpenRouter, Groq &amp; self-hosted 9Router run alongside Local MCP (<code>:47321</code>) with latency test &amp; Copy MCP.</p></div></article>
+        <article class="slide-card"><img src="assets/dock.png" alt="Independent Taskbar Background & Custom Idle Bar" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Custom Bar &amp; Dock</span><h3>Taskbar Colors + Idle Templates</h3><p>Separate taskbar colors (<code>Clear/Dark/Light/OLED/Ocean/Plum/#HEX</code>) plus custom top bar tokens (<code>CPU/RAM/Battery/Prayer</code>).</p></div></article>
         <article class="slide-card"><img src="assets/music.png" alt="Music & Synced Lyrics" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Media</span><h3>Music &amp; Synced Lyrics</h3><p>Wavy squiggle seek bar, per-player switcher, and LRCLIB synced lyrics right on the closed pill.</p></div></article>
         <article class="slide-card"><img src="assets/search.png" alt="Instant Search with Drive Filter" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Speed · 164 ms</span><h3>Search + Drive Filter</h3><p>SystemIndex COM file search with <code>[All | C: | D: | E:]</code> chips, Indonesian keywords, and quick calc.</p></div></article>
         <article class="slide-card"><img src="assets/ai.png" alt="AI Hub & Ask FiNotch" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">BYOK + DPAPI</span><h3>AI Hub &amp; Ask FiNotch</h3><p>14 AI apps + inline <code>[Apps | Ask]</code> chat with Ollama, Gemini, OpenRouter, Groq, OpenAI, and 9Router.</p></div></article>
-        <article class="slide-card"><img src="assets/widgets.png" alt="Widgets, Prayer & Focus" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Daily</span><h3>Focus, Prayer &amp; Water</h3><p>Weather, drives, Pomodoro 25/5/15, Stopwatch, 38-city Kemenag RI prayer times, and water tracker.</p></div></article>
+        <article class="slide-card"><img src="assets/widgets.png" alt="Widgets, Prayer & Focus" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Daily</span><h3>Focus, Prayer &amp; Water</h3><p>Weather, drives, Pomodoro 25/5/15, Stopwatch, 60-city Kemenag RI prayer times, and water tracker.</p></div></article>
         <article class="slide-card"><img src="assets/tools.png" alt="Tools, Offline OCR & Converter" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Local</span><h3>Screenshot, OCR &amp; Converter</h3><p>Offline <code>Windows.Media.Ocr</code>, HEX/RGB/HSL eyedropper, and local PDF/Media/Office converter.</p></div></article>
         <article class="slide-card"><img src="assets/taskmgr.png" alt="Task Manager with NPU" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">System</span><h3>Task Manager (+ NPU)</h3><p>Live CPU, RAM, GPU, Disk, Network &amp; NPU charts with one-click End Task.</p></div></article>
         <article class="slide-card"><img src="assets/controls.png" alt="Quick Controls & Mixer" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">Sliders Tab</span><h3>Quick Controls &amp; Mixer</h3><p>Wi-Fi, Bluetooth, Night Light, display projection, brightness, and per-app audio mixer.</p></div></article>
@@ -492,7 +496,7 @@
           </thead>
           <tbody>
             <tr><td>Open-Source (MIT)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
-            <tr><td>Binary / Package</td><td class="hl">3.56 MB EXE</td><td>~3.1 MB</td><td>~9 MB ZIP</td><td>—</td><td>~8 MB</td></tr>
+            <tr><td>Binary / Package</td><td class="hl">3.73 MB EXE</td><td>~3.1 MB</td><td>~9 MB ZIP</td><td>—</td><td>~8 MB</td></tr>
             <tr><td>Idle RAM (Working Set)</td><td class="hl">20.2–27.7 MB</td><td>~25–60 MB</td><td>2.8 MB claimed*</td><td>—</td><td>—</td></tr>
             <tr><td>Living Character in Idle Notch</td><td class="hl">✓ Pip</td><td>—</td><td>✓ Eyes</td><td>—</td><td>—</td></tr>
             <tr><td>Glass Dock (Taskbar Replacement)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td><td>✓ Free</td></tr>

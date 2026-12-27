@@ -183,7 +183,6 @@ Get LibreOffice	LibreOffice を入手
 Getting today's pictures…	今日の画像を取得中…
 Ghibli	ジブリ
 GitHub couldn't be asked	GitHub に問い合わせできませんでした
-Glass	ガラス
 Google Calendar, Outlook or Todoist, by their secret link	Google カレンダー、Outlook、Todoist を非公開リンクで追加
 Graphite	グラファイト
 Hang from the edge like the notch, or float above it	ノッチのように端に付けるか、端から浮かせるか
@@ -837,9 +836,6 @@ Follow cursor	Follow cursor
 Roam	Roam
 Stay	Stay
 Sleep	Sleep
-Cat coat	Cat coat
-Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png	Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png
-White	White
-Orange	Orange
-Tuxedo	Tuxedo
 Test connection	Test connection
+Pet skin	Pet skin
+13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)
