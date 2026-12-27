@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.75 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.76 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.6.1-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.6.1)
+[![Version](https://img.shields.io/badge/version-1.7.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.7.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.75%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C225%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.76%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C227%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.6.1**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.6.1) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.7.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.7.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v1.6.1
+## What's New in v1.7.0
+
+- **Live Animated `Thinking` Bubble + `Stop` & `Salin` Buttons** — fixed `update_tick()` never waking `TIMER_TICK` after pressing **Enter** or **Send**; added an animated Thinking bubble with mini bouncing `Pip`, 3-dot wave, live elapsed timer (`Gemini sedang berpikir… 2.4s`), pulsing accent rim, real clickable **`Stop`** cancel button, `Salin`/`✓` copy pill on the latest reply, newline-preserving bubble wrapping, and synced `PIP_AI_THINKING` animation to the closed top notch.
+- **6 Quick-Action Chips (`Ask FiNotch`)** — one-click **`Ringkas`**, **`Perbaiki`**, **`Translate EN`**, **`Cek PC`**, **`Sholat`**, and **`Timer 25m`** pills inside the empty chat view.
+- **Expanded Persistent Local & Clipboard AI Commands (`+15 KB`!)** — `tugas`/`todo_add`, `catat`/`note_append`, and MCP `shelf_add` now **actually persist** into `data\todos.json`, `data\notes.json`, and `data\shelf.json` (auto-reloaded when opening Todo/Notes tabs). Added `list tugas`, `list catatan`, `cek pc` (live CPU/RAM/battery), instant calculator (`15*4800`, `hitung ...`), `mute`/`unmute`, `mute mic`/`unmute mic`, `kunci pc`, `bantuan`, and clipboard-aware **`ringkas`**, **`perbaiki`**, **`jelaskan`**, and **`tr:<code>`** (auto-reads clipboard if no trailing text is typed).
+
+## Earlier Highlights (v1.6.1)
 
 - **Active Gemini Model Default (`gemini-flash-latest`)** — updated the built-in Gemini preset away from deprecated `gemini-2.5-flash` (which Google blocks for new API keys) to **`gemini-flash-latest`**.
 - **1-Click Gemini Model Chips** — added quick selectable pills right under **Model** inside **Settings → AI** (`gemini-flash-latest`, `gemini-3.5-flash-lite`, `gemini-3.8-flash`).

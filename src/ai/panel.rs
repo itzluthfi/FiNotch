@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use super::chat::{self, ChatMessage};
-use super::commands::{self, LocalCommand};
+use super::commands::{self, AiTaskKind, LocalCommand};
 use super::{Face, Tile, reordered, tiles};
 use crate::config::{Rgba, Theme};
 use crate::controls::system;
@@ -125,6 +125,8 @@ pub struct AiPanel {
     field: Field,
     history: Vec<ChatMessage>,
     busy: bool,
+    busy_since: Option<Instant>,
+    copied_until: Option<Instant>,
     seq: u64,
     pip_mood: PipMood,
     pip_mood_until: Option<Instant>,
@@ -151,6 +153,8 @@ impl Default for AiPanel {
             field: Field::with_room(MAX_PROMPT),
             history: Vec::new(),
             busy: false,
+            busy_since: None,
+            copied_until: None,
             seq: 0,
             pip_mood: PipMood::Idle,
             pip_mood_until: None,
@@ -353,11 +357,8 @@ impl AiPanel {
 
     fn current_mood(&mut self) -> PipMood {
         if self.busy {
-            let now = Instant::now();
-            if now.duration_since(self.pip_phase_at).as_millis() >= 260 {
-                self.pip_phase = self.pip_phase.wrapping_add(1) % 4;
-                self.pip_phase_at = now;
-            }
+            let ms = self.busy_since.map_or(0, |t| t.elapsed().as_millis());
+            self.pip_phase = ((ms / 220) % 4) as u8;
             return PipMood::Thinking(self.pip_phase);
         }
         if let Some(until) = self.pip_mood_until {
@@ -448,33 +449,58 @@ impl AiPanel {
         let feed_h = (area.h - INPUT_H - 8.0).max(0.0);
         let feed = RectF { x: area.x, y: area.y, w: area.w, h: feed_h };
 
-        if self.history.is_empty() {
-            let st = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
+        if self.history.is_empty() && !self.busy {
+            let st = TextStyle { size: 11.5, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
             let missing_key = self.needs_key && !self.has_key;
-            let pip_s = 2.05;
+            let pip_s = 1.85;
             let bob = match mood {
                 PipMood::Happy => -2.5,
                 PipMood::Listening => -1.0,
                 _ => 0.0,
             };
-            let block_h = 31.0 + 38.0 + if missing_key { 28.0 } else { 0.0 };
-            let top_y = feed.y + ((feed.h - block_h) / 2.0).max(2.0);
+            let block_h = 30.0 + 18.0 + 26.0 + if missing_key { 24.0 } else { 0.0 };
+            let top_y = feed.y + ((feed.h - block_h) / 2.0).max(0.0);
             let px = feed.x + (feed.w - 18.0 * pip_s) / 2.0;
-            draw_pip(p, px, top_y + bob, pip_s, mood, &theme, self.busy || matches!(mood, PipMood::Happy | PipMood::Listening));
-            let text_y = top_y + 36.0;
-            p.text(tr("Ask FiNotch anything, or run a quick command"), RectF { y: text_y, h: 18.0, ..feed }, &st);
-            p.text(
-                "timer 10m · volume 40% · tugas ... · catat ... · tr:en ... · sholat",
-                RectF { y: text_y + 19.0, h: 16.0, ..feed },
-                &TextStyle { size: 10.5, ..st },
-            );
+            draw_pip(p, px, top_y + bob, pip_s, mood, &theme, matches!(mood, PipMood::Happy | PipMood::Listening));
+            let text_y = top_y + 32.0;
+            p.text(tr("Ask FiNotch anything, or run a quick command"), RectF { y: text_y, h: 17.0, ..feed }, &st);
+
+            // Clickable Quick-Action AI & Local chips.
+            let chips: [(u8, &str); 6] = [
+                (0, "Ringkas"),
+                (1, "Perbaiki"),
+                (2, "Translate EN"),
+                (3, "Cek PC"),
+                (4, "Sholat"),
+                (5, "Timer 25m"),
+            ];
+            let chip_st = TextStyle { size: 10.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
+            let chip_gap = 6.0;
+            let total_w: f32 = chips.iter().map(|(_, lbl)| p.text_width(lbl, &chip_st).ceil() + 18.0).sum::<f32>()
+                + chip_gap * (chips.len() as f32 - 1.0);
+            let mut cx = feed.x + ((feed.w - total_w) / 2.0).max(0.0);
+            let cy = text_y + 22.0;
+            for (id, lbl) in chips {
+                let cw = p.text_width(lbl, &chip_st).ceil() + 18.0;
+                if cx + cw > feed.x + feed.w {
+                    break;
+                }
+                let cr = RectF { x: cx, y: cy, w: cw, h: 22.0 };
+                let is_local = id >= 3;
+                p.round_rect(cr, 11.0, if is_local { faint(theme.text, 0x12) } else { faint(theme.accent, 0x1E) });
+                p.round_rect_stroke(cr, 11.0, 1.0, if is_local { faint(theme.text, 0x20) } else { faint(theme.accent, 0x3A) });
+                p.text(lbl, cr, &TextStyle { color: if is_local { theme.text } else { theme.accent }, ..chip_st });
+                hits.push(HitRegion { rect: cr, action: Action::AiQuick(id), drag: false });
+                cx += cw + chip_gap;
+            }
+
             if missing_key {
                 let cta = tr("Setup Gemini / 9Router / API key");
-                let cta_st = TextStyle { size: 10.5, weight: 600, color: theme.accent, align: Align::Center, ..TextStyle::default() };
-                let cw = (p.text_width(cta, &cta_st).ceil() + 26.0).min(feed.w - 20.0);
-                let cr = RectF { x: feed.x + (feed.w - cw) / 2.0, y: text_y + 40.0, w: cw, h: 22.0 };
-                p.round_rect(cr, 11.0, faint(theme.accent, 0x20));
-                p.round_rect_stroke(cr, 11.0, 1.0, faint(theme.accent, 0x45));
+                let cta_st = TextStyle { size: 10.0, weight: 600, color: theme.accent, align: Align::Center, ..TextStyle::default() };
+                let cw = (p.text_width(cta, &cta_st).ceil() + 24.0).min(feed.w - 20.0);
+                let cr = RectF { x: feed.x + (feed.w - cw) / 2.0, y: cy + 28.0, w: cw, h: 20.0 };
+                p.round_rect(cr, 10.0, faint(theme.accent, 0x20));
+                p.round_rect_stroke(cr, 10.0, 1.0, faint(theme.accent, 0x45));
                 p.text(cta, cr, &cta_st);
                 hits.push(HitRegion { rect: cr, action: Action::AiSetup, drag: false });
             }
@@ -482,16 +508,61 @@ impl AiPanel {
             p.push_clip(feed);
             let mut y = feed.y + feed.h;
             let max_w = feed.w - 28.0;
-            let line_st = TextStyle { size: 12.0, color: theme.text, ellipsis: true, ..TextStyle::default() };
+
+            // Live animated Thinking bubble pinned right at the bottom of the feed.
+            if self.busy {
+                let elapsed_ms = self.busy_since.map_or(0, |t| t.elapsed().as_millis());
+                let secs = elapsed_ms as f32 / 1000.0;
+                let phase = ((elapsed_ms / 220) % 4) as usize;
+                let status = if secs >= 6.0 {
+                    format!("{} sedang berpikir… {secs:.1}s (coba rotasi / tunggu)", self.provider_label)
+                } else {
+                    format!("{} sedang berpikir… {secs:.1}s", self.provider_label)
+                };
+                let st = TextStyle { size: 11.5, weight: 600, color: theme.accent, ellipsis: true, ..TextStyle::default() };
+                let bw = (p.text_width(&status, &st).ceil() + 74.0).clamp(160.0, max_w);
+                let bh = 30.0;
+                y -= bh;
+                let bubble = RectF { x: feed.x, y, w: bw, h: bh };
+                let pulse_a = 0x2A + ((phase % 2) as u8 * 0x22);
+                p.round_rect(bubble, 11.0, faint(theme.accent, 0x16));
+                p.round_rect_stroke(bubble, 11.0, 1.0, faint(theme.accent, pulse_a));
+                let pip_bob = if phase % 2 == 0 { -1.2 } else { 0.8 };
+                draw_pip(p, bubble.x + 8.0, bubble.y + 7.5 + pip_bob, 0.98, PipMood::Thinking(phase as u8), &theme, true);
+                // 3 pulsing dots wave.
+                let dots_x = bubble.x + 31.0;
+                for di in 0..3 {
+                    let active = phase % 3 == di;
+                    let dy = if active { -2.2 } else { 0.0 };
+                    let r = if active { 2.5 } else { 1.9 };
+                    let da = if active { 0xFF } else { 0x62 };
+                    p.circle(dots_x + di as f32 * 8.5, bubble.y + bh / 2.0 + dy, r, faint(theme.accent, da));
+                }
+                p.text(
+                    &status,
+                    RectF { x: dots_x + 28.0, y: bubble.y, w: bw - (dots_x - bubble.x) - 36.0, h: bh },
+                    &st,
+                );
+                y -= 6.0;
+            }
+
+            let line_st = TextStyle { size: 11.5, color: theme.text, ellipsis: true, ..TextStyle::default() };
+            let copied_active = self.copied_until.is_some_and(|u| Instant::now() < u);
+            let mut showed_copy = false;
             for msg in self.history.iter().rev().take(6) {
                 let is_user = msg.role == "user";
-                let wrapped = wrap_lines(&msg.content, 64, 4);
+                let show_copy = !is_user && !showed_copy;
+                if show_copy {
+                    showed_copy = true;
+                }
+                let wrapped = wrap_lines(&msg.content, 66, 6);
+                let copy_pad = if show_copy { 48.0 } else { 0.0 };
                 let widest = wrapped
                     .iter()
                     .map(|l| p.text_width(l, &line_st))
                     .fold(44.0_f32, f32::max);
-                let bw = (widest + 22.0).clamp(68.0, max_w);
-                let h = wrapped.len() as f32 * 16.0 + 12.0;
+                let bw = (widest + 22.0 + copy_pad).clamp(72.0, max_w);
+                let h = wrapped.len() as f32 * 15.5 + 12.0;
                 y -= h;
                 if y + h < feed.y {
                     break;
@@ -500,66 +571,116 @@ impl AiPanel {
                 let bubble = RectF { x: bx, y, w: bw, h };
                 let bg = if is_user { faint(theme.accent, 0x2E) } else { faint(theme.text, 0x14) };
                 p.round_rect(bubble, 10.0, bg);
+                let text_w = bubble.w - 20.0 - copy_pad;
                 for (li, line) in wrapped.iter().enumerate() {
-                    let lr = RectF { x: bubble.x + 10.0, y: bubble.y + 6.0 + li as f32 * 16.0, w: bubble.w - 20.0, h: 16.0 };
+                    let lr = RectF { x: bubble.x + 10.0, y: bubble.y + 6.0 + li as f32 * 15.5, w: text_w.max(20.0), h: 15.5 };
                     p.text(line, lr, &line_st);
+                }
+                if show_copy {
+                    let lbl = if copied_active { "✓" } else { "Salin" };
+                    let cw = 40.0;
+                    let cr = RectF { x: bubble.x + bubble.w - cw - 6.0, y: bubble.y + 5.0, w: cw, h: 18.0 };
+                    let green = Rgba(0x22, 0xC5, 0x5E, 0xFF);
+                    p.round_rect(cr, 7.0, if copied_active { Rgba(green.0, green.1, green.2, 0x2E) } else { faint(theme.text, 0x16) });
+                    p.text(
+                        lbl,
+                        cr,
+                        &TextStyle {
+                            size: 9.8,
+                            weight: 600,
+                            color: if copied_active { green } else { theme.subtext },
+                            align: Align::Center,
+                            ..TextStyle::default()
+                        },
+                    );
+                    hits.push(HitRegion { rect: cr, action: Action::AiCopy, drag: false });
                 }
                 y -= 6.0;
             }
             p.pop_clip();
         }
 
-        // Compact live horned Pip beside the input box when chatting.
-        let send_w = 54.0;
-        let left_pip = if self.history.is_empty() { 0.0 } else { 26.0 };
-        if left_pip > 0.0 {
-            draw_pip(p, input_r.x + 2.0, input_r.y + (input_r.h - 15.0 * 1.1) / 2.0, 1.1, mood, &theme, self.busy || matches!(mood, PipMood::Happy | PipMood::Listening));
-        }
+        // Always-live glass-cat Pip beside the input box in chat mode (reacts when typing / thinking / done).
+        let send_w = 56.0;
+        let left_pip = 26.0;
+        let bob = if self.busy && self.pip_phase % 2 == 0 { -1.2 } else { 0.0 };
+        draw_pip(
+            p,
+            input_r.x + 2.0,
+            input_r.y + (input_r.h - 15.0 * 1.1) / 2.0 + bob,
+            1.1,
+            mood,
+            &theme,
+            self.busy || matches!(mood, PipMood::Happy | PipMood::Listening),
+        );
         let field_r = RectF { x: input_r.x + left_pip, w: input_r.w - send_w - 6.0 - left_pip, ..input_r };
         p.round_rect(field_r, INPUT_H / 2.0, faint(theme.text, if self.field.active() { 0x20 } else { 0x14 }));
         self.field.draw(
             p,
             RectF { x: field_r.x + 14.0, w: field_r.w - 26.0, ..field_r },
             if self.busy { tr("Thinking…") } else { tr("Ask or type a command…") },
-            12.5,
+            12.0,
         );
         hits.push(HitRegion { rect: field_r, action: Action::AiFocus, drag: false });
 
         let send_r = RectF { x: field_r.x + field_r.w + 6.0, y: input_r.y, w: send_w, h: INPUT_H };
-        p.round_rect(send_r, INPUT_H / 2.0, faint(theme.accent, if self.busy { 0x1C } else { 0x3C }));
-        p.text(
-            if self.busy { "…" } else { tr("Send") },
-            send_r,
-            &TextStyle { size: 11.5, weight: 700, color: theme.accent, align: Align::Center, ..TextStyle::default() },
-        );
-        hits.push(HitRegion { rect: send_r, action: Action::AiSend, drag: false });
+        if self.busy {
+            let coral = Rgba(0xFF, 0x7A, 0x7A, 0xFF);
+            p.round_rect(send_r, INPUT_H / 2.0, Rgba(coral.0, coral.1, coral.2, 0x28));
+            p.round_rect_stroke(send_r, INPUT_H / 2.0, 1.0, Rgba(coral.0, coral.1, coral.2, 0x62));
+            p.text("Stop", send_r, &TextStyle { size: 11.5, weight: 700, color: coral, align: Align::Center, ..TextStyle::default() });
+            hits.push(HitRegion { rect: send_r, action: Action::AiStop, drag: false });
+        } else {
+            p.round_rect(send_r, INPUT_H / 2.0, faint(theme.accent, 0x3C));
+            p.text(tr("Send"), send_r, &TextStyle { size: 11.5, weight: 700, color: theme.accent, align: Align::Center, ..TextStyle::default() });
+            hits.push(HitRegion { rect: send_r, action: Action::AiSend, drag: false });
+        }
     }
 
-    fn run_local_command(&mut self, cmd: LocalCommand, ctx: &mut Ctx) -> String {
-        match cmd {
+    fn run_local_command(&mut self, cmd: LocalCommand, ctx: &mut Ctx) -> Option<String> {
+        Some(match cmd {
             LocalCommand::StartTimer { minutes } => {
                 ctx.tx.send(AppEvent::Mcp(McpCommand::TimerStart { minutes }));
-                format!("Timer started for {minutes} min.")
+                format!("Timer dimulai {minutes} menit.")
             }
             LocalCommand::SetVolume { percent } => {
                 let level = (percent as f32 / 100.0).clamp(0.0, 1.0);
                 match crate::controls::audio::Audio::new().and_then(|a| a.set_volume(level)) {
-                    Ok(()) => format!("Volume set to {percent}%."),
-                    Err(e) => format!("Volume failed: {e}"),
+                    Ok(()) => format!("Volume diatur ke {percent}%."),
+                    Err(e) => format!("Gagal atur volume: {e}"),
                 }
             }
+            LocalCommand::SetMute { mute } => match crate::controls::audio::Audio::new().and_then(|a| a.set_speaker_mute(mute)) {
+                Ok(()) => if mute { "Speaker dibisukan.".into() } else { "Suara speaker dinyalakan.".into() },
+                Err(e) => format!("Gagal atur mute: {e}"),
+            },
+            LocalCommand::SetMicMute { mute } => match crate::controls::audio::Audio::new().and_then(|a| a.set_mic_mute(mute)) {
+                Ok(()) => if mute { "Mikrofon dibisukan.".into() } else { "Mikrofon dinyalakan.".into() },
+                Err(e) => format!("Gagal atur mic: {e}"),
+            },
             LocalCommand::OpenApp { query } => {
-                crate::controls::system::open(&query);
-                format!("Opening {query}…")
+                system::open(&query);
+                format!("Membuka {query}…")
             }
             LocalCommand::AddTodo { text } => {
-                ctx.tx.send(AppEvent::Mcp(McpCommand::TodoAdd { text: text.clone() }));
-                format!("Added to To-Do: {text}")
+                let saved = persist_todo(&text);
+                ctx.tx.send(AppEvent::Mcp(McpCommand::Notify { title: tr("Todo").into(), body: saved.clone() }));
+                format!("Tersimpan ke To-Do: {saved}")
             }
+            LocalCommand::ListTodos => list_todos_text(),
             LocalCommand::AppendNote { text } => {
-                ctx.tx.send(AppEvent::Mcp(McpCommand::NoteAppend { text: text.clone() }));
-                format!("Saved to Notes: {text}")
+                persist_note(&text);
+                ctx.tx.send(AppEvent::Mcp(McpCommand::Notify { title: tr("Notes").into(), body: text.clone() }));
+                format!("Tersimpan ke Catatan: {text}")
             }
+            LocalCommand::ListNotes => list_notes_text(),
+            LocalCommand::SystemStatus => {
+                let cpu = crate::ui::idle_text::cpu_percent();
+                let (ram_pct, ram_used, ram_total) = crate::ui::idle_text::ram_stats();
+                let bat = crate::ui::idle_text::battery_percent().map(|p| format!("{p}%")).unwrap_or_else(|| "AC".into());
+                format!("CPU {cpu}% · RAM {ram_used:.1}/{ram_total:.0} GB ({ram_pct}%) · Baterai {bat}")
+            }
+            LocalCommand::Calc { answer } => answer,
             LocalCommand::NextPrayer => {
                 use chrono::Timelike;
                 let now = chrono::Local::now();
@@ -567,57 +688,67 @@ impl AiPanel {
                 let city = crate::prayer::find_city(&ctx.cfg.widgets.place).unwrap_or(crate::prayer::CITIES_ID[0]);
                 let pt = crate::prayer::calculate(now.date_naive(), city.lat, city.lon, city.tz_hours, crate::prayer::Method::KemenagRi);
                 let (p_name, p_at, _) = pt.next_after(mins);
-                format!("{p_name} at {} ({})", crate::prayer::format_hhmm(p_at), city.name)
+                format!("{p_name} pukul {} ({})", crate::prayer::format_hhmm(p_at), city.name)
             }
             LocalCommand::OpenSettings => {
                 ctx.tx.send(AppEvent::Run(TrayCommand::OpenSettings));
-                "Opening FiNotch Settings…".into()
+                "Membuka Pengaturan FiNotch…".into()
             }
             LocalCommand::Screenshot => {
                 ctx.tx.send(AppEvent::Screenshot { whole: false });
-                "Launching screenshot picker…".into()
+                "Membuka pemilih screenshot…".into()
             }
-        }
+            LocalCommand::LockPc => {
+                let _ = std::process::Command::new("rundll32.exe").arg("user32.dll,LockWorkStation").spawn();
+                "Mengunci layar PC…".into()
+            }
+            LocalCommand::Help => {
+                "Lokal: timer 10m · pomodoro · vol 40 · mute · cek pc · 15*4800 · tugas ... · list tugas · catat ... · list catatan · sholat · ss · kunci\nAI (otomatis baca clipboard jika kosong): ringkas · perbaiki · jelaskan · tr:en / tr:id / tr:ja".into()
+            }
+            LocalCommand::AiTask { .. } => return None,
+        })
     }
 
-    fn submit(&mut self, ctx: &mut Ctx) {
-        let prompt = self.field.text.trim().to_string();
-        if prompt.is_empty() || self.busy {
-            return;
-        }
-        self.field.text.clear();
-        self.history.push(ChatMessage::user(prompt.clone()));
-        if self.history.len() > 24 {
-            let drop_n = self.history.len() - 24;
-            self.history.drain(0..drop_n);
-        }
+    fn run_ai_task(&mut self, kind: AiTaskKind, text: Option<String>, ctx: &mut Ctx) {
+        let content = match text {
+            Some(t) => t,
+            None => match crate::clipboard::watch::read_text(ctx.hwnd).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+                Some(clip) => clip,
+                None => {
+                    self.history.push(ChatMessage::assistant("Clipboard kosong — salin teks dulu atau ketik setelah perintah."));
+                    self.set_mood(PipMood::Alert, 2200);
+                    return;
+                }
+            },
+        };
+        let snippet: String = content.chars().take(1200).collect();
+        let prompt_for_llm = match kind {
+            AiTaskKind::Summarize => format!("Ringkas teks berikut dalam maksimal 3 poin singkat:\n{snippet}"),
+            AiTaskKind::Fix => format!("Perbaiki ejaan dan tata bahasa teks berikut agar rapi dan natural. Balas hanya teks hasil perbaikan:\n{snippet}"),
+            AiTaskKind::Explain => format!("Jelaskan secara singkat dan mudah dipahami:\n{snippet}"),
+            AiTaskKind::Translate(lang) => format!("Translate this concisely into {lang}. Reply with only the translation:\n{snippet}"),
+        };
+        self.dispatch_llm(prompt_for_llm, ctx);
+    }
 
-        if let Some(cmd) = commands::parse(&prompt) {
-            let reply = self.run_local_command(cmd, ctx);
-            self.history.push(ChatMessage::assistant(reply));
-            self.set_mood(PipMood::Happy, 2400);
-            crate::app::trigger_pip_happy(2400);
-            return;
-        }
-
+    fn dispatch_llm(&mut self, final_user_msg: String, ctx: &mut Ctx) {
         if !ctx.cfg.ai.chat.enabled {
-            self.history.push(ChatMessage::assistant("Inline AI chat is turned off in Settings."));
+            self.history.push(ChatMessage::assistant("Chat AI sedang dimatikan di Pengaturan → AI."));
             self.set_mood(PipMood::Alert, 2400);
             return;
         }
-
         self.seq += 1;
         let seq = self.seq;
         let endpoint = ctx.cfg.ai.chat.endpoint.clone();
         let model = ctx.cfg.ai.chat.model.clone();
         let mut history = self.history.clone();
-        if let Some(last) = history.last_mut()
-            && let Some((target_lang, body)) = chat::parse_translate(&last.content)
-        {
-            last.content = format!("Translate this concisely into {target_lang}. Reply with only the translation:\n{body}");
+        if let Some(last) = history.last_mut() {
+            last.content = final_user_msg;
         }
         let tx = ctx.tx.clone();
         self.busy = true;
+        self.busy_since = Some(Instant::now());
+        crate::app::set_pip_thinking(true);
         std::thread::Builder::new()
             .name("finotch-ai".into())
             .spawn(move || {
@@ -626,25 +757,164 @@ impl AiPanel {
             })
             .ok();
     }
+
+    fn cancel_busy(&mut self) {
+        if self.busy {
+            self.seq = self.seq.wrapping_add(1);
+            self.busy = false;
+            self.busy_since = None;
+            crate::app::set_pip_thinking(false);
+            self.set_mood(PipMood::Idle, 400);
+            self.history.push(ChatMessage::assistant("Dibatalkan."));
+        }
+    }
+
+    fn push_user(&mut self, prompt: String) {
+        self.history.push(ChatMessage::user(prompt));
+        if self.history.len() > 24 {
+            let drop_n = self.history.len() - 24;
+            self.history.drain(0..drop_n);
+        }
+    }
+
+    fn submit_raw(&mut self, prompt: String, ctx: &mut Ctx) {
+        let prompt = prompt.trim().to_string();
+        if prompt.is_empty() || self.busy {
+            return;
+        }
+        self.push_user(prompt.clone());
+
+        if let Some(cmd) = commands::parse(&prompt) {
+            if let LocalCommand::AiTask { kind, text } = cmd {
+                self.run_ai_task(kind, text, ctx);
+                return;
+            }
+            if let Some(reply) = self.run_local_command(cmd, ctx) {
+                self.history.push(ChatMessage::assistant(reply));
+                self.set_mood(PipMood::Happy, 2400);
+                crate::app::trigger_pip_happy(2400);
+                return;
+            }
+        }
+
+        let llm_prompt = if let Some((target_lang, body)) = chat::parse_translate(&prompt) {
+            format!("Translate this concisely into {target_lang}. Reply with only the translation:\n{body}")
+        } else {
+            prompt
+        };
+        self.dispatch_llm(llm_prompt, ctx);
+    }
+
+    fn submit(&mut self, ctx: &mut Ctx) {
+        let prompt = self.field.text.trim().to_string();
+        if prompt.is_empty() || self.busy {
+            return;
+        }
+        self.field.text.clear();
+        self.submit_raw(prompt, ctx);
+    }
+}
+
+/// Appends a task directly into `data\todos.json` (used by both Ask FiNotch and MCP `todo_add`).
+pub(crate) fn persist_todo(text: &str) -> String {
+    let path = crate::config::data_dir().join("todos.json");
+    let mut items: Vec<crate::todo::Todo> = crate::kept::load(&path);
+    let now = crate::calendar::remind::now();
+    let (label, due) = crate::todo::parse(text, now).unwrap_or_else(|| (text.trim().to_string(), None));
+    if items.len() < crate::todo::MOST && !label.is_empty() {
+        let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        items.push(crate::todo::Todo { text: label.clone(), due, done: false, added_ms: ms });
+        items = crate::todo::ordered(&items);
+        let _ = crate::kept::save(&path, &items);
+    }
+    label
+}
+
+/// Appends a note directly into `data\notes.json` (used by both Ask FiNotch and MCP `note_append`).
+pub(crate) fn persist_note(text: &str) {
+    let path = crate::config::data_dir().join("notes.json");
+    let mut notes: Vec<crate::notes::Note> = crate::kept::load(&path);
+    let clean = text.trim();
+    if !clean.is_empty() && notes.len() < crate::notes::MOST {
+        let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        notes.push(crate::notes::Note { text: clean.to_string(), at_ms: ms });
+        notes = crate::notes::tidied(&notes);
+        let _ = crate::kept::save(&path, &notes);
+    }
+}
+
+/// Appends a file path directly into `data\shelf.json` (used by MCP `shelf_add`).
+pub(crate) fn persist_shelf(raw_path: &str) {
+    let clean = raw_path.trim();
+    if clean.is_empty() {
+        return;
+    }
+    let path = crate::config::data_dir().join("shelf.json");
+    let items: Vec<crate::shelf::Item> = crate::kept::load(&path);
+    let (next, changed) = crate::shelf::with(&items, &[clean.to_string()]);
+    if changed {
+        let _ = crate::kept::save(&path, &next);
+    }
+}
+
+fn list_todos_text() -> String {
+    let path = crate::config::data_dir().join("todos.json");
+    let items: Vec<crate::todo::Todo> = crate::todo::ordered(&crate::kept::load::<Vec<crate::todo::Todo>>(&path));
+    let open: Vec<&crate::todo::Todo> = items.iter().filter(|t| !t.done).take(5).collect();
+    if open.is_empty() {
+        return "Belum ada tugas aktif.".into();
+    }
+    let mut lines = vec![format!("Tugas aktif ({}):", open.len())];
+    for t in open {
+        lines.push(format!("• {}", t.text));
+    }
+    lines.join("\n")
+}
+
+fn list_notes_text() -> String {
+    let path = crate::config::data_dir().join("notes.json");
+    let notes: Vec<crate::notes::Note> = crate::notes::tidied(&crate::kept::load::<Vec<crate::notes::Note>>(&path));
+    if notes.is_empty() {
+        return "Belum ada catatan tersimpan.".into();
+    }
+    let mut lines = vec![format!("Catatan terbaru ({}):", notes.len().min(4))];
+    for n in notes.iter().take(4) {
+        lines.push(format!("• {}", n.title()));
+    }
+    lines.join("\n")
 }
 
 fn wrap_lines(text: &str, max_chars: usize, max_lines: usize) -> Vec<String> {
     let mut out = Vec::new();
-    let mut cur = String::new();
-    for word in text.split_whitespace() {
-        if !cur.is_empty() && cur.chars().count() + 1 + word.chars().count() > max_chars {
-            out.push(std::mem::take(&mut cur));
+    for para in text.lines() {
+        let mut cur = String::new();
+        let mut words = para.split_whitespace().peekable();
+        if words.peek().is_none() {
+            continue;
+        }
+        while let Some(word) = words.next() {
+            if !cur.is_empty() && cur.chars().count() + 1 + word.chars().count() > max_chars {
+                out.push(std::mem::take(&mut cur));
+                if out.len() == max_lines {
+                    if let Some(last) = out.last_mut()
+                        && !last.ends_with('…')
+                    {
+                        last.push('…');
+                    }
+                    return out;
+                }
+            }
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(word);
+        }
+        if !cur.is_empty() {
+            out.push(cur);
             if out.len() == max_lines {
                 return out;
             }
         }
-        if !cur.is_empty() {
-            cur.push(' ');
-        }
-        cur.push_str(word);
-    }
-    if !cur.is_empty() && out.len() < max_lines {
-        out.push(cur);
     }
     if out.is_empty() {
         out.push(String::new());
@@ -676,7 +946,9 @@ impl Panel for AiPanel {
     fn tick_ms(&self) -> Option<u32> {
         if self.animating {
             Some(FRAME_MS)
-        } else if self.chat_mode && (self.busy || self.pip_mood_until.is_some()) {
+        } else if self.chat_mode && self.busy {
+            Some(160)
+        } else if self.chat_mode && (self.pip_mood_until.is_some() || self.copied_until.is_some_and(|u| Instant::now() < u)) {
             Some(220)
         } else {
             None
@@ -850,9 +1122,36 @@ impl Panel for AiPanel {
                 self.submit(ctx);
                 true
             }
+            Action::AiStop => {
+                self.cancel_busy();
+                true
+            }
+            Action::AiCopy => {
+                if let Some(last) = self.history.iter().rev().find(|m| m.role == "assistant") {
+                    crate::tools::ocr::copy_to_clipboard(&last.content);
+                    self.copied_until = Some(Instant::now() + std::time::Duration::from_millis(1600));
+                }
+                true
+            }
+            Action::AiQuick(id) => {
+                let cmd = match id {
+                    0 => "ringkas",
+                    1 => "perbaiki",
+                    2 => "tr:en",
+                    3 => "cek pc",
+                    4 => "sholat",
+                    5 => "pomodoro",
+                    _ => return false,
+                };
+                self.submit_raw(cmd.into(), ctx);
+                true
+            }
             Action::AiClear => {
                 self.history.clear();
                 self.busy = false;
+                self.busy_since = None;
+                self.copied_until = None;
+                crate::app::set_pip_thinking(false);
                 true
             }
             _ => false,
@@ -885,6 +1184,8 @@ impl Panel for AiPanel {
             return false;
         }
         self.busy = false;
+        self.busy_since = None;
+        crate::app::set_pip_thinking(false);
         let text = match answer {
             Ok(reply) => {
                 self.set_mood(PipMood::Happy, 3200);
@@ -1012,6 +1313,35 @@ mod tests {
         assert_eq!(panel.tiles[1].key, before[0]);
         panel.cancel_drag();
         assert_eq!(panel.tiles.iter().map(|item| item.key.clone()).collect::<Vec<_>>(), before);
+    }
+
+    #[test]
+    fn thinking_bubble_renders_and_stop_cancels_cleanly() {
+        let mut panel = AiPanel::default();
+        panel.chat_mode = true;
+        panel.history.push(ChatMessage::user("hai"));
+        panel.busy = true;
+        panel.busy_since = Some(Instant::now());
+        panel.provider_label = "Gemini".into();
+        assert_eq!(panel.tick_ms(), Some(160));
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("ai-thinking", 528, 202, |p| {
+            panel.draw(p, AREA, &mut hits);
+        });
+        assert!(hits.iter().any(|h| matches!(h.action, Action::AiStop)));
+        panel.cancel_busy();
+        assert!(!panel.busy);
+        assert_eq!(panel.history.last().unwrap().content, "Dibatalkan.");
+    }
+
+    #[test]
+    fn wrap_lines_preserves_newlines_and_adds_ellipsis() {
+        let lines = wrap_lines("Tugas aktif:\n• Bayar kos\n• Rapat DSI", 40, 5);
+        assert_eq!(lines, vec!["Tugas aktif:", "• Bayar kos", "• Rapat DSI"]);
+        let long = "kata ".repeat(30);
+        let cut = wrap_lines(&long, 18, 2);
+        assert_eq!(cut.len(), 2);
+        assert!(cut[1].ends_with('…'));
     }
 
     #[test]

@@ -119,12 +119,17 @@ static PIP_GAZE_Y: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::ne
 static PIP_BEAT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static PIP_LAST_DRAWN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(255);
 static PIP_WORKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static PIP_AI_THINKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn pip_now_ms() -> u64 {
     unsafe { windows::Win32::System::SystemInformation::GetTickCount64() }
 }
 fn touch_pip_active() {
     PIP_LAST_ACTIVE_MS.store(pip_now_ms(), std::sync::atomic::Ordering::Relaxed);
+}
+pub(crate) fn set_pip_thinking(on: bool) {
+    PIP_AI_THINKING.store(on, std::sync::atomic::Ordering::Relaxed);
+    touch_pip_active();
 }
 pub(crate) fn trigger_pip_happy(duration_ms: u64) {
     let now = pip_now_ms();
@@ -140,7 +145,7 @@ fn current_pip_mood() -> crate::ui::pip::PipMood {
     use crate::ui::pip::PipMood;
     use std::sync::atomic::Ordering::Relaxed;
     let now = pip_now_ms();
-    if PIP_WORKING.load(Relaxed) {
+    if PIP_WORKING.load(Relaxed) || PIP_AI_THINKING.load(Relaxed) {
         PipMood::Thinking(PIP_THINK_PHASE.load(Relaxed))
     } else if now < PIP_ALERT_UNTIL_MS.load(Relaxed) {
         PipMood::Alert
@@ -1533,7 +1538,8 @@ impl App {
                 let fast_idle = crate::ui::idle_text::needs_fast_tick(&self.cfg.current.island.idle_template);
                 let idle_ms = if counting { COUNTDOWN_MS } else if fast_idle { 1500 } else { clock::delay_now() };
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, idle_ms, None);
-                let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
+                let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed)
+                    || PIP_AI_THINKING.load(std::sync::atomic::Ordering::Relaxed);
                 SetTimer(Some(self.hwnd()), TIMER_PIP, if working { PIP_THINK_MS } else { PIP_INTERVAL_MS }, None);
                 if matches!(self.cfg.current.island.pip_mode, crate::config::PipMode::Smart | crate::config::PipMode::InNotch) {
                     SetTimer(Some(self.hwnd()), TIMER_GAZE, PIP_GAZE_MS, None);
@@ -1592,6 +1598,9 @@ impl App {
         if !self.rest_changed() {
             if needs_redraw(self.size, changed, before, after) {
                 self.redraw();
+            }
+            if changed {
+                self.update_tick();
             }
             self.update_bars();
         }
@@ -1866,6 +1875,7 @@ impl App {
         };
         if redraw {
             self.redraw();
+            self.update_tick();
         }
         self.glide_request();
     }
@@ -2019,10 +2029,12 @@ impl App {
                 crate::pet::set_state(crate::pet::PetState::Idle, 0);
             }
             McpCommand::TodoAdd { text } => {
+                crate::ai::panel::persist_todo(&text);
                 trigger_pip_happy(1800);
                 self.push_popup(PopupKind::Note { glyph: '\u{E73A}', title: tr("Todo").into(), detail: text });
             }
             McpCommand::NoteAppend { text } => {
+                crate::ai::panel::persist_note(&text);
                 self.push_popup(PopupKind::Note { glyph: '\u{E70B}', title: tr("Notes").into(), detail: text });
             }
             McpCommand::ClipboardSet { text } => {
@@ -2030,6 +2042,7 @@ impl App {
                 self.push_popup(PopupKind::Note { glyph: '\u{E77F}', title: tr("Clipboard").into(), detail: text });
             }
             McpCommand::ShelfAdd { path } => {
+                crate::ai::panel::persist_shelf(&path);
                 self.push_popup(PopupKind::Note { glyph: '\u{E7B8}', title: tr("File shelf").into(), detail: path });
             }
             McpCommand::TimerStart { minutes } => {
@@ -2716,7 +2729,7 @@ impl App {
             WM_TIMER if wparam.0 == TIMER_PIP => {
                 if self.size == SizeClass::Idle && !self.paused && self.presence != Presence::Hidden {
                     use std::sync::atomic::Ordering::Relaxed;
-                    if PIP_WORKING.load(Relaxed) {
+                    if PIP_WORKING.load(Relaxed) || PIP_AI_THINKING.load(Relaxed) {
                         let next = PIP_THINK_PHASE.load(Relaxed).wrapping_add(1) % 4;
                         PIP_THINK_PHASE.store(next, Relaxed);
                         self.redraw();
@@ -2833,6 +2846,7 @@ impl App {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
                     self.redraw();
+                    self.update_tick();
                 }
                 Some(LRESULT(0))
             }

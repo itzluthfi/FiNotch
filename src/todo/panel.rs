@@ -208,9 +208,7 @@ impl Panel for TodoPanel {
     }
 
     fn on_open(&mut self, _ctx: &mut Ctx) {
-        if self.file.is_none() {
-            self.load(data_dir().join("todos.json"));
-        }
+        self.load(data_dir().join("todos.json"));
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {

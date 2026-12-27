@@ -189,9 +189,7 @@ impl Panel for NotesPanel {
     }
 
     fn on_open(&mut self, _ctx: &mut Ctx) {
-        if self.file.is_none() {
-            self.load(data_dir().join("notes.json"));
-        }
+        self.load(data_dir().join("notes.json"));
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {

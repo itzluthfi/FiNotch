@@ -33,6 +33,9 @@ pub enum Action {
     AiTab(bool),
     AiFocus,
     AiSend,
+    AiStop,
+    AiCopy,
+    AiQuick(u8),
     AiClear,
     /// Jump straight to Settings → AI (Gemini / 9Router / OpenAI-compatible / MCP).
     AiSetup,
