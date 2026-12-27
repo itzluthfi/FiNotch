@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	Спросите FiNotch или в�
 Ask or type a command…	Спросите или введите команду…
 Send	Отправить
 Thinking…	Думаю…
+AI provider & key	Провайдер и ключ ИИ
+API key cleared.	API-ключ удалён.
+API key saved (DPAPI).	API-ключ сохранён (DPAPI).
+Ask FiNotch	Спросить FiNotch
+Clear key	Очистить ключ
+Clipboard has no http(s) URL.	В буфере нет URL http(s).
+Clipboard is empty.	Буфер обмена пуст.
+Couldn't save API key.	Не удалось сохранить API-ключ.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama или 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	Чат и быстрые команды во вкладке ИИ
+Key saved (DPAPI)	Ключ сохранён (DPAPI)
+No API key	Нет API-ключа
+Paste URL	Вставить URL
+Paste key	Вставить ключ
+Paste model	Вставить модель

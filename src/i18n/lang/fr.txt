@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	Posez une question à FiNotch ou la
 Ask or type a command…	Demandez ou tapez une commande…
 Send	Envoyer
 Thinking…	Réflexion…
+AI provider & key	Fournisseur et clé IA
+API key cleared.	Clé API supprimée.
+API key saved (DPAPI).	Clé API enregistrée (DPAPI).
+Ask FiNotch	Demander à FiNotch
+Clear key	Effacer la clé
+Clipboard has no http(s) URL.	Le presse-papiers ne contient pas d’URL http(s).
+Clipboard is empty.	Le presse-papiers est vide.
+Couldn't save API key.	Impossible d’enregistrer la clé API.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama ou 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	Chat et commandes rapides dans l’onglet IA
+Key saved (DPAPI)	Clé enregistrée (DPAPI)
+No API key	Aucune clé API
+Paste URL	Coller URL
+Paste key	Coller clé
+Paste model	Coller modèle

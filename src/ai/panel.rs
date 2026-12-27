@@ -541,6 +541,7 @@ impl Panel for AiPanel {
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
+        self.field.release();
         self.cancel_drag();
         self.reset_motion();
     }
@@ -554,7 +555,7 @@ impl Panel for AiPanel {
     }
 
     fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
-        if self.tiles.len() <= 1 || crate::ui::touch::from_finger() {
+        if self.chat_mode || self.tiles.len() <= 1 || crate::ui::touch::from_finger() {
             return false;
         }
         let Some(area) = self.area else { return false };
@@ -569,6 +570,9 @@ impl Panel for AiPanel {
     }
 
     fn on_press_move(&mut self, x: f32, y: f32) {
+        if self.chat_mode {
+            return;
+        }
         let Some(area) = self.area else { return };
         let Some(drag) = self.drag.as_mut() else { return };
         drag.pointer = (x, y);
@@ -588,6 +592,10 @@ impl Panel for AiPanel {
     }
 
     fn on_press_end(&mut self, let_go: bool, ctx: &mut Ctx) -> bool {
+        if self.chat_mode {
+            self.drag = None;
+            return false;
+        }
         let Some(drag) = self.drag.take() else { return false };
         if !drag.active {
             if let_go
@@ -691,6 +699,8 @@ impl Panel for AiPanel {
             }
             Action::AiTab(chat) => {
                 self.chat_mode = *chat;
+                self.drag = None;
+                self.floating = None;
                 if *chat {
                     self.field.focus(ctx.hwnd);
                 } else {

@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	Frag FiNotch etwas oder führe eine
 Ask or type a command…	Frage oder Befehl eingeben…
 Send	Senden
 Thinking…	Denkt nach…
+AI provider & key	KI-Anbieter & Schlüssel
+API key cleared.	API-Schlüssel gelöscht.
+API key saved (DPAPI).	API-Schlüssel gespeichert (DPAPI).
+Ask FiNotch	FiNotch fragen
+Clear key	Schlüssel löschen
+Clipboard has no http(s) URL.	Zwischenablage enthält keine http(s)-URL.
+Clipboard is empty.	Zwischenablage ist leer.
+Couldn't save API key.	API-Schlüssel konnte nicht gespeichert werden.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama oder 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	Inline-Chat & Schnellbefehle im KI-Tab
+Key saved (DPAPI)	Schlüssel gespeichert (DPAPI)
+No API key	Kein API-Schlüssel
+Paste URL	URL einfügen
+Paste key	Schlüssel einfügen
+Paste model	Modell einfügen

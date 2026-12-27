@@ -781,3 +781,18 @@ Ask FiNotch anything, or run a quick command	Tanya FiNotch apa saja, atau jalank
 Ask or type a command…	Tanya atau ketik perintah…
 Send	Kirim
 Thinking…	Berpikir…
+AI provider & key	Provider & kunci AI
+API key cleared.	Kunci API dihapus.
+API key saved (DPAPI).	Kunci API disimpan (DPAPI).
+Ask FiNotch	Tanya FiNotch
+Clear key	Hapus kunci
+Clipboard has no http(s) URL.	Clipboard tidak berisi URL http(s).
+Clipboard is empty.	Clipboard kosong.
+Couldn't save API key.	Gagal menyimpan kunci API.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama atau 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	Chat inline & perintah cepat di tab AI
+Key saved (DPAPI)	Kunci tersimpan (DPAPI)
+No API key	Belum ada kunci API
+Paste URL	Tempel URL
+Paste key	Tempel kunci
+Paste model	Tempel model

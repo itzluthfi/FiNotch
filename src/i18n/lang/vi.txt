@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	Hỏi FiNotch bất cứ điều g�
 Ask or type a command…	Hỏi hoặc nhập lệnh…
 Send	Gửi
 Thinking…	Đang nghĩ…
+AI provider & key	Nhà cung cấp & khóa AI
+API key cleared.	Đã xóa khóa API.
+API key saved (DPAPI).	Đã lưu khóa API (DPAPI).
+Ask FiNotch	Hỏi FiNotch
+Clear key	Xóa khóa
+Clipboard has no http(s) URL.	Bộ nhớ tạm không có URL http(s).
+Clipboard is empty.	Bộ nhớ tạm trống.
+Couldn't save API key.	Không thể lưu khóa API.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama hoặc 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	Trò chuyện & lệnh nhanh trong tab AI
+Key saved (DPAPI)	Đã lưu khóa (DPAPI)
+No API key	Chưa có khóa API
+Paste URL	Dán URL
+Paste key	Dán khóa
+Paste model	Dán mô hình

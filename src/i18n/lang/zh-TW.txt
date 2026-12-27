@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	向 FiNotch 提問或執行快速�
 Ask or type a command…	提問或輸入指令…
 Send	傳送
 Thinking…	思考中…
+AI provider & key	AI 服務商與金鑰
+API key cleared.	已清除 API 金鑰。
+API key saved (DPAPI).	API 金鑰已儲存 (DPAPI)。
+Ask FiNotch	詢問 FiNotch
+Clear key	清除金鑰
+Clipboard has no http(s) URL.	剪貼簿不含 http(s) URL。
+Clipboard is empty.	剪貼簿為空。
+Couldn't save API key.	無法儲存 API 金鑰。
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini、OpenAI、OpenRouter、Ollama 或 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	AI 分頁內的聊天與快速指令
+Key saved (DPAPI)	金鑰已儲存 (DPAPI)
+No API key	無 API 金鑰
+Paste URL	貼上 URL
+Paste key	貼上金鑰
+Paste model	貼上模型

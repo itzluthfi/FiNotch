@@ -789,3 +789,18 @@ Ask FiNotch anything, or run a quick command	שאל את FiNotch כל דבר א�
 Ask or type a command…	שאל או הקלד פקודה…
 Send	שלח
 Thinking…	חושב…
+AI provider & key	ספק ומפתח AI
+API key cleared.	מפתח ה-API נמחק.
+API key saved (DPAPI).	מפתח ה-API נשמר (DPAPI).
+Ask FiNotch	שאל את FiNotch
+Clear key	נקה מפתח
+Clipboard has no http(s) URL.	אין כתובת http(s) בלוח.
+Clipboard is empty.	הלוח ריק.
+Couldn't save API key.	לא ניתן לשמור את מפתח ה-API.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama או 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	צ׳אט ופקודות מהירות בלשונית AI
+Key saved (DPAPI)	המפתח נשמר (DPAPI)
+No API key	אין מפתח API
+Paste URL	הדבק URL
+Paste key	הדבק מפתח
+Paste model	הדבק מודל

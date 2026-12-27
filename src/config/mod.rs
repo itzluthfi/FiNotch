@@ -265,18 +265,19 @@ pub struct Theme {
     pub chosen: bool,
 }
 
-const ACCENT: Rgba = Rgba(0x2B, 0xE4, 0xEA, 0xFF);
+const ACCENT: Rgba = Rgba(0xF5, 0xF7, 0xFA, 0xFF);
+const CYAN: Rgba = Rgba(0x2B, 0xE4, 0xEA, 0xFF);
 const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
 const WHITE_DIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x99);
 const INK: Rgba = Rgba(0x1C, 0x1C, 0x1E, 0xFF);
 const INK_DIM: Rgba = Rgba(0x1C, 0x1C, 0x1E, 0x99);
 
 impl Default for Theme {
-    /// A dark glass theme; user themes fill missing fields from this.
+    /// A transparent frosted dark glass theme with crisp white accent.
     fn default() -> Self {
         Self {
             backdrop: Backdrop::Glass,
-            tint: Rgba(0x1C, 0x1C, 0x1E, 0x80),
+            tint: Rgba(0x16, 0x18, 0x1C, 0x6E),
             text: WHITE,
             subtext: WHITE_DIM,
             accent: ACCENT,
@@ -343,12 +344,13 @@ fn wallpaper_theme() -> Theme {
 }
 
 /// In the order Settings shows them.
-fn builtin_themes() -> [(&'static str, Theme); 11] {
+fn builtin_themes() -> [(&'static str, Theme); 12] {
     let solid = |tint| Theme { backdrop: Backdrop::Solid, tint, ..Theme::default() };
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
     [
         (WALLPAPER_THEME, wallpaper_theme()),
         ("glass", Theme::default()),
+        ("cyan", Theme { accent: CYAN, ..Theme::default() }),
         // Glass in greys only: no colour at all.
         ("mono", Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: Rgba(0xE5, 0xE5, 0xEA, 0xFF), ..Theme::default() }),
         ("black", solid(Rgba(0x00, 0x00, 0x00, 0xFF))),

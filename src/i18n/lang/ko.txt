@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	FiNotch에 질문하거나 빠른 �
 Ask or type a command…	질문 또는 명령 입력…
 Send	보내기
 Thinking…	생각 중…
+AI provider & key	AI 제공자 및 키
+API key cleared.	API 키가 삭제되었습니다.
+API key saved (DPAPI).	API 키가 저장되었습니다 (DPAPI).
+Ask FiNotch	FiNotch에 질문
+Clear key	키 지우기
+Clipboard has no http(s) URL.	클립보드에 http(s) URL이 없습니다.
+Clipboard is empty.	클립보드가 비어 있습니다.
+Couldn't save API key.	API 키를 저장할 수 없습니다.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama 또는 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	AI 탭 내 채팅 및 빠른 명령
+Key saved (DPAPI)	키 저장됨 (DPAPI)
+No API key	API 키 없음
+Paste URL	URL 붙여넣기
+Paste key	키 붙여넣기
+Paste model	모델 붙여넣기

@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	Pergunte qualquer coisa ao FiNotch 
 Ask or type a command…	Pergunte ou digite um comando…
 Send	Enviar
 Thinking…	Pensando…
+AI provider & key	Provedor e chave de IA
+API key cleared.	Chave de API removida.
+API key saved (DPAPI).	Chave de API salva (DPAPI).
+Ask FiNotch	Perguntar ao FiNotch
+Clear key	Limpar chave
+Clipboard has no http(s) URL.	A área de transferência não tem URL http(s).
+Clipboard is empty.	A área de transferência está vazia.
+Couldn't save API key.	Não foi possível salvar a chave.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama ou 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	Chat e comandos rápidos na aba IA
+Key saved (DPAPI)	Chave salva (DPAPI)
+No API key	Sem chave de API
+Paste URL	Colar URL
+Paste key	Colar chave
+Paste model	Colar modelo

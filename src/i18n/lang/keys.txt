@@ -8,6 +8,9 @@ A note before events
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
+AI provider & key
+API key cleared.
+API key saved (DPAPI).
 About this PC
 Accent colour
 Accessibility
@@ -37,6 +40,7 @@ Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
 Ask
+Ask FiNotch
 Ask FiNotch anything, or run a quick command
 Ask or type a command…
 Assistants
@@ -76,6 +80,7 @@ City
 Clear
 Clear all
 Clear all?
+Clear key
 Clear sky
 Clear unpinned?
 Clear?
@@ -84,8 +89,10 @@ Click one to show or hide it in the AI tab
 Click to add
 Clicking an item also pastes it where you were typing
 Clipboard
+Clipboard has no http(s) URL.
 Clipboard history
 Clipboard history, screenshots and wallpapers
+Clipboard is empty.
 Clipboard settings
 Clock
 Clock on the dock
@@ -118,6 +125,7 @@ Copy the link, then press Paste link.
 Copy “Secret address in iCal format”, then press Paste link.
 Couldn't be opened
 Couldn't keep a copy of your own wallpaper, so nothing was changed
+Couldn't save API key.
 Couldn't save the picture
 Couldn't save the picture: {}
 Counts an app's new notifications on its icon
@@ -206,6 +214,7 @@ Game Mode
 Games and videos get the whole screen
 Gap from edge
 Gap from top
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)
 General
 Get LibreOffice
 Getting today's pictures…
@@ -242,6 +251,7 @@ Icons on a side dock
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
+Inline chat & quick commands inside the AI tab
 Install
 Install and restart
 Install update
@@ -270,6 +280,7 @@ Keep room for the island
 Keep what you copy
 Keeps the clock pill visible even when a fullscreen app is open
 Kept in the Tools tab
+Key saved (DPAPI)
 Keyboard language
 Language
 Language and region
@@ -350,6 +361,7 @@ Next: {}
 Night light
 Night light can't be changed on this Windows build
 No AI apps found on this PC.
+No API key
 No Wi-Fi adapter
 No app is playing sound
 No app matches
@@ -438,7 +450,10 @@ Over maximised windows
 PC screen only
 Paired
 Partly cloudy
+Paste URL
+Paste key
 Paste link
+Paste model
 Paste on click
 Pause notch
 Paused

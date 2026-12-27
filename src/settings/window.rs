@@ -122,6 +122,11 @@ enum Hit {
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
+    AiPreset(usize),
+    AiPasteKey,
+    AiClearKey,
+    AiPasteEndpoint,
+    AiPasteModel,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -676,6 +681,52 @@ impl Win {
             }
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
+            Hit::AiPreset(i) => {
+                if let Some(pr) = crate::ai::chat::PRESETS.get(i) {
+                    self.write_all(
+                        "ai.chat",
+                        &[
+                            ("preset", &toml_string(pr.id)),
+                            ("endpoint", &toml_string(pr.endpoint)),
+                            ("model", &toml_string(pr.default_model)),
+                        ],
+                    );
+                }
+            }
+            Hit::AiPasteKey => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let trimmed = text.trim();
+                if trimmed.is_empty() {
+                    self.view.apps_said = Some(k!("Clipboard is empty."));
+                } else {
+                    match crate::ai::chat::save_key(trimmed) {
+                        Ok(()) => self.view.apps_said = Some(k!("API key saved (DPAPI).")),
+                        Err(_) => self.view.apps_said = Some(k!("Couldn't save API key.")),
+                    }
+                }
+            }
+            Hit::AiClearKey => {
+                let _ = crate::ai::chat::save_key("");
+                self.view.apps_said = Some(k!("API key cleared."));
+            }
+            Hit::AiPasteEndpoint => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let url = text.trim();
+                if url.starts_with("http://") || url.starts_with("https://") {
+                    self.write("ai.chat", "endpoint", &toml_string(url));
+                    self.view.apps_said = None;
+                } else {
+                    self.view.apps_said = Some(k!("Clipboard has no http(s) URL."));
+                }
+            }
+            Hit::AiPasteModel => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let model = text.trim();
+                if !model.is_empty() {
+                    self.write("ai.chat", "model", &toml_string(model));
+                    self.view.apps_said = None;
+                }
+            }
         }
         self.redraw();
     }
@@ -1026,6 +1077,56 @@ impl View {
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
             }
+            Control::AiChat => {
+                let ink = ink();
+                let faint = |a: u8| Rgba(ink.0, ink.1, ink.2, a);
+                let mut x = r.x + INSET;
+                let mut y = r.y + 58.0;
+                let chip_h = 26.0;
+                let gap = 6.0;
+                let chip_st = TextStyle { size: 11.5, weight: 600, align: Align::Center, ..TextStyle::default() };
+                for (i, pr) in crate::ai::chat::PRESETS.iter().enumerate() {
+                    let cw = p.text_width(pr.name, &chip_st).ceil() + 20.0;
+                    if x + cw > r.x + r.w - INSET {
+                        x = r.x + INSET;
+                        y += chip_h + gap;
+                    }
+                    let cr = RectF { x, y, w: cw, h: chip_h };
+                    let active = self.cfg.ai.chat.preset == pr.id;
+                    p.round_rect(cr, 8.0, if active { Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x30) } else { faint(0x12) });
+                    p.text(pr.name, cr, &TextStyle { color: if active { p.theme.accent } else { ink }, ..chip_st });
+                    hits.push((cr, Hit::AiPreset(i)));
+                    x += cw + gap;
+                }
+                y += chip_h + 12.0;
+                let key_ok = crate::ai::chat::load_key().is_some();
+                let status = format!(
+                    "{}  ·  {}  ·  {}",
+                    self.cfg.ai.chat.model,
+                    self.cfg.ai.chat.endpoint,
+                    if key_ok { tr("Key saved (DPAPI)") } else { tr("No API key") }
+                );
+                p.text(&status, RectF { x: r.x + INSET, y, w: r.w - 2.0 * INSET, h: 18.0 }, &TextStyle { size: 11.0, color: faint(0xB8), ellipsis: true, ..TextStyle::default() });
+                y += 24.0;
+                let mut bx = r.x + INSET;
+                let btn_st = TextStyle { size: 11.5, weight: 600, color: ink, align: Align::Center, ..TextStyle::default() };
+                for (label, hit) in [
+                    (tr("Paste key"), Hit::AiPasteKey),
+                    (tr("Clear key"), Hit::AiClearKey),
+                    (tr("Paste URL"), Hit::AiPasteEndpoint),
+                    (tr("Paste model"), Hit::AiPasteModel),
+                ] {
+                    let bw = p.text_width(label, &btn_st).ceil() + 22.0;
+                    let br = RectF { x: bx, y, w: bw, h: 28.0 };
+                    p.round_rect(br, 8.0, faint(0x16));
+                    p.text(label, br, &btn_st);
+                    hits.push((br, hit));
+                    bx += bw + 8.0;
+                }
+                if let Some(msg) = self.apps_said {
+                    p.text(tr(msg), RectF { x: r.x + INSET, y: y + 32.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: p.theme.accent, ..TextStyle::default() });
+                }
+            }
         }
     }
 
@@ -1251,6 +1352,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
+        Control::AiChat => 206.0,
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,

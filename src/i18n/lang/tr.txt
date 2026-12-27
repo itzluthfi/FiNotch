@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	FiNotch'a bir şey sor veya hızlı
 Ask or type a command…	Sor veya komut yaz…
 Send	Gönder
 Thinking…	Düşünüyor…
+AI provider & key	YZ sağlayıcısı ve anahtar
+API key cleared.	API anahtarı silindi.
+API key saved (DPAPI).	API anahtarı kaydedildi (DPAPI).
+Ask FiNotch	FiNotch'a Sor
+Clear key	Anahtarı temizle
+Clipboard has no http(s) URL.	Panoda http(s) URL yok.
+Clipboard is empty.	Pano boş.
+Couldn't save API key.	API anahtarı kaydedilemedi.
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama veya 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	YZ sekmesinde sohbet ve hızlı komutlar
+Key saved (DPAPI)	Anahtar kayıtlı (DPAPI)
+No API key	API anahtarı yok
+Paste URL	URL yapıştır
+Paste key	Anahtar yapıştır
+Paste model	Model yapıştır

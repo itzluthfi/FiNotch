@@ -21,26 +21,26 @@ pub struct ProviderPreset {
     pub needs_key: bool,
 }
 
-pub const PRESETS: [ProviderPreset; 5] = [
+pub const PRESETS: [ProviderPreset; 6] = [
     ProviderPreset {
         id: "ollama",
-        name: "Ollama (Local)",
+        name: "Ollama",
         endpoint: "http://127.0.0.1:11434/v1/chat/completions",
         default_model: "llama3.2",
         needs_key: false,
-    },
-    ProviderPreset {
-        id: "openrouter",
-        name: "OpenRouter",
-        endpoint: "https://openrouter.ai/api/v1/chat/completions",
-        default_model: "google/gemini-2.5-flash",
-        needs_key: true,
     },
     ProviderPreset {
         id: "gemini",
         name: "Gemini",
         endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         default_model: "gemini-2.5-flash",
+        needs_key: true,
+    },
+    ProviderPreset {
+        id: "openrouter",
+        name: "OpenRouter",
+        endpoint: "https://openrouter.ai/api/v1/chat/completions",
+        default_model: "google/gemini-2.5-flash",
         needs_key: true,
     },
     ProviderPreset {
@@ -55,6 +55,13 @@ pub const PRESETS: [ProviderPreset; 5] = [
         name: "OpenAI",
         endpoint: "https://api.openai.com/v1/chat/completions",
         default_model: "gpt-4o-mini",
+        needs_key: true,
+    },
+    ProviderPreset {
+        id: "custom",
+        name: "9Router / Custom",
+        endpoint: "http://127.0.0.1:20128/v1/chat/completions",
+        default_model: "kr/claude-sonnet-4",
         needs_key: true,
     },
 ];

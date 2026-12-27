@@ -50,6 +50,8 @@ pub enum Control {
     AiAssistants,
     /// Assistants found on this PC, and Paste link.
     AiAdd,
+    /// BYOK / OpenAI-compatible AI chat provider, endpoint, model & DPAPI key.
+    AiChat,
     /// The music player the island follows.
     Player,
     /// The languages as chips (`general.language`).
@@ -91,6 +93,7 @@ impl Control {
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
+                | Control::AiChat
                 | Control::Player
         )
     }
@@ -600,6 +603,8 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Assistants"), k!("Click one to show or hide it in the AI tab"), Control::AiAssistants),
                 row(k!("Add your own"), k!("AI apps on this PC, a website, or any program"), Control::AiAdd),
+                row(k!("Ask FiNotch"), k!("Inline chat & quick commands inside the AI tab"), toggle("ai.chat", "enabled", |c| c.ai.chat.enabled)).apart(),
+                row(k!("AI provider & key"), k!("Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)"), Control::AiChat),
                 row(k!("Local MCP server"), k!("127.0.0.1 JSON-RPC bridge for AI agents"), toggle("mcp", "enabled", |c| c.mcp.enabled)).apart(),
             ],
         },

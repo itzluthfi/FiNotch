@@ -788,3 +788,18 @@ Ask FiNotch anything, or run a quick command	FiNotch से कुछ भी प
 Ask or type a command…	पूछें या कमांड लिखें…
 Send	भेजें
 Thinking…	सोच रहा है…
+AI provider & key	AI प्रदाता और कुंजी
+API key cleared.	API कुंजी हटाई गई।
+API key saved (DPAPI).	API कुंजी सहेजी गई (DPAPI)।
+Ask FiNotch	FiNotch से पूछें
+Clear key	कुंजी हटाएँ
+Clipboard has no http(s) URL.	क्लिपबोर्ड में http(s) URL नहीं है।
+Clipboard is empty.	क्लिपबोर्ड खाली है।
+Couldn't save API key.	API कुंजी सहेजी नहीं जा सकी।
+Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama या 9Router (DPAPI)
+Inline chat & quick commands inside the AI tab	AI टैब में चैट और त्वरित कमांड
+Key saved (DPAPI)	कुंजी सहेजी गई (DPAPI)
+No API key	कोई API कुंजी नहीं
+Paste URL	URL पेस्ट करें
+Paste key	कुंजी पेस्ट करें
+Paste model	मॉडल पेस्ट करें
