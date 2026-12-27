@@ -161,7 +161,7 @@ def synthesize_audio(out_wav: Path) -> None:
     pad(41.8, TOTAL_DUR - 41.8, [48, 55, 60, 64, 71], amp=0.05)
 
     # Scene transition whooshes & deep tactile lock-in thuds
-    for tc in [1.75, 5.2, 10.6, 16.0, 22.0, 29.0, 35.0, 41.1]:
+    for tc in [5.2, 10.6, 16.0, 22.0, 29.0, 35.0, 41.1]:
         whoosh(tc, 0.72, 0.12)
         sub_thud(tc + 0.18, 0.12)
 
@@ -328,14 +328,9 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
   <div class="badge-tr"><i></i>FiNotch v1.0.0 · @itzluthfi</div>
   <div class="sub-pill" id="sub"></div>
 
-  <!-- Scene 0: Problem -> Hero Reveal -->
+  <!-- Scene 0: Clean Hero Reveal from frame 1 -->
   <div class="scene" id="s0">
-    <div id="s0-chaos" class="chaos-card" style="position:absolute">
-      <div class="chaos-tag">Legacy Desktop Apps</div>
-      <div class="chaos-num">~320 MB</div>
-      <div class="chaos-sub">Electron · WebView2 · Iklan Pencarian · Start Menu Lambat</div>
-    </div>
-    <div id="s0-hero" style="text-align:center;position:absolute;opacity:0">
+    <div id="s0-hero" style="text-align:center;position:absolute">
       <img id="icon0" style="width:136px;height:136px;border-radius:32px;margin-bottom:26px;
         box-shadow:0 28px 80px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.22)">
       <div style="font-size:112px;font-weight:800;letter-spacing:-4px;line-height:1">
@@ -536,7 +531,7 @@ window.__seek = function(t) {{
 
   // Diagonal white glass-sheen beam across scene transitions
   let bOp = 0, bX = -500;
-  for (const tc of [1.75, 5.2, 10.6, 16.0, 22.0, 29.0, 35.0, 41.1]) {{
+  for (const tc of [5.2, 10.6, 16.0, 22.0, 29.0, 35.0, 41.1]) {{
     if (Math.abs(t - tc) < 0.42) {{
       const p = norm(t, tc-0.42, tc+0.42);
       bX = lerp(-460, 2060, easeInOut(p));
@@ -546,15 +541,11 @@ window.__seek = function(t) {{
   $('beam').style.left = bX + 'px';
   $('beam').style.opacity = bOp.toFixed(3);
 
-  // Scene 0: Problem -> Hero Reveal
-  showScene('s0', t, 0, 5.45);
-  const c0 = norm(t, 0, 0.35), c0out = norm(t, 1.45, 2.0);
-  $('s0-chaos').style.opacity = (Math.min(c0, 1-c0out)).toFixed(3);
-  $('s0-chaos').style.transform = `scale(${{lerp(1.06, 0.92, c0out).toFixed(3)}})`;
-  $('s0-chaos').style.filter = `blur(${{(c0out*16).toFixed(1)}}px)`;
-  const h0 = spring(norm(t, 1.78, 2.95));
-  $('s0-hero').style.opacity = norm(t, 1.75, 2.25).toFixed(3);
-  $('s0-hero').style.transform = `translateY(${{lerp(36, 0, h0).toFixed(1)}}px) scale(${{lerp(0.92, 1.0, h0).toFixed(3)}})`;
+  // Scene 0: Clean Hero Reveal straight from 0.0s (ideal thumbnail & hook)
+  showScene('s0', t, -0.5, 5.45);
+  const h0 = spring(norm(t, 0.0, 1.15));
+  $('s0-hero').style.opacity = lerp(0.85, 1.0, norm(t, 0.0, 0.45)).toFixed(3);
+  $('s0-hero').style.transform = `translateY(${{lerp(18, 0, h0).toFixed(1)}}px) scale(${{lerp(0.95, 1.0, h0).toFixed(3)}})`;
 
   // Scene 1: 3D Tilt-to-Flat Desktop Reveal
   showScene('s1', t, 5.05, 10.85);
