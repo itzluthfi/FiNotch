@@ -493,7 +493,42 @@ code, pre, .mono { font-family: var(--mono); }
   cursor: pointer;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s;
 }
-.d-item:hover { transform: translateY(-5px) scale(1.16); background: rgba(255, 255, 255, 0.08); }
+.d-item:hover { transform: translateY(-6px) scale(1.22); background: rgba(255, 255, 255, 0.12); }
+.d-tray-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  margin-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11.5px;
+  color: rgba(245, 247, 250, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+.d-tray-clock { font-weight: 600; }
+
+/* Tasteful silver-white kinetic sheen idle on hero headline (no rainbow!) */
+.kword {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+  background: linear-gradient(110deg, #dfe4ec 18%, #ffffff 48%, #c6cdd9 62%, #f5f7fa 85%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: heroGlassSheen 8s ease-in-out infinite;
+}
+@keyframes heroGlassSheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.eyebrow .status-dot {
+  animation: dotBreathe 2.6s ease-in-out infinite;
+}
+@keyframes dotBreathe {
+  0%, 100% { opacity: 0.65; transform: scale(0.92); box-shadow: 0 0 0 0 rgba(245, 247, 250, 0.45); }
+  50% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 10px 2px rgba(245, 247, 250, 0.35); }
+}
 .d-item.active { background: rgba(255, 255, 255, 0.1); }
 .d-dot {
   position: absolute; bottom: 2px; width: 6px; height: 3px; border-radius: 99px;
@@ -785,9 +820,96 @@ kbd {
   gap: 20px;
 }
 .footer-left p { margin: 8px 0 0; font-size: 13px; color: var(--sub); }
-.footer-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13.5px; color: var(--sub); }
-.footer-links a:hover, .link-btn:hover { color: var(--text); }
-.link-btn { background: none; border: 0; color: var(--sub); font: inherit; cursor: pointer; padding: 0; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(242, 244, 248, 0.86);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.social-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.social-pill.ig:hover { border-color: rgba(232, 121, 169, 0.55); }
+.social-pill.tt:hover { border-color: rgba(245, 247, 250, 0.55); }
+.social-pill.gh:hover { border-color: rgba(245, 247, 250, 0.55); }
+.social-pill.qr:hover { border-color: rgba(245, 247, 250, 0.55); }
+
+/* Top scroll progress hairline + seamless loop transition veil */
+#scrollProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  z-index: 9998;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(245, 247, 250, 0.35), #ffffff);
+  pointer-events: none;
+}
+#loopVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 9997;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 18, 24, 0.88), rgba(8, 9, 13, 0.96));
+  backdrop-filter: blur(10px);
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#loopVeil.active { opacity: 1; }
+
+/* Seamless Loop Portal */
+.loop-portal {
+  max-width: 1120px;
+  margin: 0 auto 48px;
+  padding: 0 20px;
+}
+.loop-card {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(16px);
+  padding: 16px 20px;
+}
+.loop-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.loop-label { font-size: 13px; color: var(--sub); font-weight: 500; }
+.loop-actions { display: flex; align-items: center; gap: 8px; }
+.loop-track {
+  margin-top: 12px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.loop-track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: #f5f7fa;
+  border-radius: 99px;
+}
 
 /* QRIS Modal */
 .modal-backdrop {
