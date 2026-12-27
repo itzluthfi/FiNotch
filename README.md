@@ -5,13 +5,13 @@
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
 *One tiny native Rust binary (`3.78 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.8.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.8.0)
+[![Version](https://img.shields.io/badge/version-1.9.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
 ![Size](https://img.shields.io/badge/binary-3.78%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C230%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C233%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.8.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.8.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.9.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v1.8.0
+## What's New in v1.9.0
+
+- **Silky 60 FPS Decoupled `Oneko` Cursor Pet + Click/Drag Reactions (`+7 KB`, 0 WebView2!)** — upgraded [`src/pet/mod.rs`](src/pet/mod.rs) from `120 ms` (`~8.3 FPS`) jumps to **`16 ms` (`60 FPS`) smooth exponential glide** while keeping classic `~112 ms` paw cadence and skipping `UpdateLayeredWindow` whenever pixels/pose/frame haven't changed. Added zero-hook `GetAsyncKeyState(VK_LBUTTON)` reactions: **click** → playful hop + `Alert`, **drag / text selection** → faster curious chase, **release** → bounce + `Scratch`.
+- **Full Disk `free / total GB` Readout** — [`src/widgets/drives.rs`](src/widgets/drives.rs) and `cek pc` now display exact `free / total GB` across all fixed drives (`C:`, `D:`, `E:`, etc.).
+- **Safe Junk Cache Scanner & `%TEMP%` Cleaner (`sampah` / `bersihkan temp`)** — added [`src/controls/junk.rs`](src/controls/junk.rs) for read-only scanning of `%TEMP%`, `Windows\Temp`, Windows Update cache, and **Recycle Bin** (`SHQueryRecycleBinW`), plus explicit **`bersihkan temp`** that deletes only unlocked files inside user `%TEMP%` (never touches Desktop/Documents/Downloads).
+
+## Earlier Highlights (v1.8.0)
 
 - **Native Battery Health & SSD/Disk Health (`+14 KB`, 0 Admin Needed)** — added lazy-cached [`src/controls/health.rs`](src/controls/health.rs) (`10-min` TTL, 0 extra idle RAM/threads). Reads real **Battery Health** (`FullChargeCapacity / DesignCapacity` + cycle count) via `powercfg /batteryreport /xml` and **all physical SSD/HDD drives** via native COM WMI (`MSFT_PhysicalDisk`), gracefully enriching with **temperature °C & wear %** (`MSFT_StorageReliabilityCounter`) when run as Administrator.
 - **`Health` Quick Chip + `cek pc` Drive Summary** — type **`health`**, **`kesehatan`**, **`ssd`**, or **`cek baterai`** (or tap the new **`Health`** chip in **Ask FiNotch**); runs asynchronously with the live animated **Thinking `Pip`**. `cek pc` now also lists free space across all fixed drives and cached battery health.

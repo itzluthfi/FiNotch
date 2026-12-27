@@ -683,7 +683,7 @@ impl AiPanel {
                 let disks = crate::widgets::drives::read()
                     .into_iter()
                     .take(4)
-                    .map(|d| format!("{}: {} bebas", d.letter, d.free))
+                    .map(|d| format!("{}: {} / {} bebas", d.letter, d.free, d.total))
                     .collect::<Vec<_>>()
                     .join(" · ");
                 if disks.is_empty() {
@@ -704,6 +704,44 @@ impl AiPanel {
                     .spawn(move || {
                         let snap = crate::controls::health::read_cached();
                         let reply = crate::controls::health::format_summary(&snap);
+                        tx.send(AppEvent::AiReply { seq, answer: Ok(reply) });
+                    })
+                    .ok();
+                return None;
+            }
+            LocalCommand::ScanJunk => {
+                self.seq += 1;
+                let seq = self.seq;
+                let tx = ctx.tx.clone();
+                self.busy = true;
+                self.busy_since = Some(Instant::now());
+                crate::app::set_pip_thinking(true);
+                std::thread::Builder::new()
+                    .name("finotch-junk".into())
+                    .spawn(move || {
+                        let report = crate::controls::junk::scan();
+                        tx.send(AppEvent::AiReply { seq, answer: Ok(crate::controls::junk::format_report(&report)) });
+                    })
+                    .ok();
+                return None;
+            }
+            LocalCommand::CleanTemp => {
+                self.seq += 1;
+                let seq = self.seq;
+                let tx = ctx.tx.clone();
+                self.busy = true;
+                self.busy_since = Some(Instant::now());
+                crate::app::set_pip_thinking(true);
+                std::thread::Builder::new()
+                    .name("finotch-clean".into())
+                    .spawn(move || {
+                        let res = crate::controls::junk::clean_user_temp();
+                        let reply = format!(
+                            "Selesai bersihkan %TEMP%!\n• Dibebaskan: {} ({} file dihapus, {} file aktif dilewati)",
+                            crate::controls::junk::format_bytes(res.freed_bytes),
+                            res.removed_files,
+                            res.skipped_files
+                        );
                         tx.send(AppEvent::AiReply { seq, answer: Ok(reply) });
                     })
                     .ok();
@@ -732,7 +770,7 @@ impl AiPanel {
                 "Mengunci layar PC…".into()
             }
             LocalCommand::Help => {
-                "Lokal: timer 10m · pomodoro · vol 40 · mute · cek pc · health / ssd · 15*4800 · tugas ... · list tugas · catat ... · list catatan · sholat · ss · kunci\nAI (otomatis baca clipboard jika kosong): ringkas · perbaiki · jelaskan · tr:en / tr:id / tr:ja".into()
+                "Lokal: timer 10m · pomodoro · vol 40 · mute · cek pc · health / ssd · sampah · bersihkan temp · 15*4800 · tugas ... · catat ... · sholat · ss · kunci\nAI (otomatis baca clipboard jika kosong): ringkas · perbaiki · jelaskan · tr:en / tr:id / tr:ja".into()
             }
             LocalCommand::AiTask { .. } => return None,
         })

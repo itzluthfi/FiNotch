@@ -5,6 +5,7 @@ pub mod audio;
 pub mod bluetooth;
 pub mod display;
 pub mod health;
+pub mod junk;
 pub mod network;
 pub mod nightlight;
 pub mod panel;

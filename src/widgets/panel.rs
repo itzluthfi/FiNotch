@@ -640,7 +640,7 @@ mod tests {
     fn every_drive_shown_has_a_card_that_opens_it() {
         for n in [1usize, 4, 8] {
             let mut w = WidgetsPanel::new();
-            w.drives = (0..n).map(|i| Drive { letter: char::from(b'C' + i as u8), free: "812 GB".into(), value: 0.5 }).collect();
+            w.drives = (0..n).map(|i| Drive { letter: char::from(b'C' + i as u8), free: "812 GB".into(), total: "1.0 TB".into(), value: 0.5 }).collect();
             let mut hits = Vec::new();
             crate::ui::painter::shot::take(&format!("drives-{n}"), 528, 202, |p| w.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 }, &mut hits));
             let opens: Vec<char> = hits.iter().filter_map(|h| if let Action::Widget(WidgetAction::OpenDrive(c)) = h.action { Some(c) } else { None }).collect();
@@ -739,7 +739,7 @@ mod tests {
         let day = |n: u8, sky, high, low| DayAhead { day: crate::calendar::dates::Day { year: 2026, month: 12, day: n }, sky, high, low };
         let days = vec![day(7, Sky::Partly, 9.0, 3.0), day(8, Sky::Clear, 11.0, 2.0), day(9, Sky::Rain, 8.0, 5.0), day(10, Sky::Cloudy, 7.0, 4.0), day(11, Sky::Snow, 1.0, -3.0)];
         let report = Report { place: "Lisbon".into(), country: "PT".into(), now: 8.0, feels: 6.0, sky: Sky::Partly, words: "Partly cloudy", is_day: true, days };
-        let drive = |letter, free: &str, value| Drive { letter, free: free.into(), value };
+        let drive = |letter, free: &str, value| Drive { letter, free: free.into(), total: "1.0 TB".into(), value };
         let mut w = WidgetsPanel { report: Some(report), place: "Lisbon".into(), ..WidgetsPanel::new() };
         w.drives = vec![drive('C', "182 GB", 0.62), drive('D', "640 GB", 0.34)];
         crate::ui::painter::shot::tab(PanelId::Widgets, |p, area, hits| w.draw(p, area, hits));

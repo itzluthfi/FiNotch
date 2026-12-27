@@ -25,7 +25,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemInformation::GetTickCount64;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
     GetCursorPos, GetWindowRect, HWND_TOPMOST, IDC_HAND, KillTimer, LoadCursorW, MF_SEPARATOR,
@@ -44,7 +44,8 @@ use crate::events::WM_APP_SHOW;
 pub const CLASS: PCWSTR = w!("FiNotchPet");
 const PET_DISPLAY_PX: i32 = 96; // Crisp 3× nearest-neighbor scale of 32×32 classic frame
 const TIMER_FRAME: usize = 1;
-const FRAME_MS: u32 = 120; // Authentic snappy `oneko` cadence & tiny CPU usage
+const FRAME_MS: u32 = 16; // Silky 60 FPS movement & hop physics (sprite frames still step calmly @ ~120ms)
+const ANIM_DIV: u32 = 7; // 7 × 16ms ≈ 112ms authentic Oneko paw cadence
 
 const MENU_MODE_FOLLOW: u32 = 10;
 const MENU_MODE_ROAM: u32 = 11;
@@ -240,9 +241,15 @@ struct PetRuntime {
     pos_y: f32,
     idle_ticks: u32,
     happy_until: u64,
+    tick: u32,
     frame: usize,
     dragging: bool,
     drag_off: (i32, i32),
+    prev_lbtn: bool,
+    drag_start: Option<(i32, i32)>,
+    hop_y: f32,
+    hop_vel: f32,
+    last_draw: (i32, i32, u8, usize),
     atlas: Option<SpriteAtlas>,
     buf: Vec<u8>,
 }
@@ -344,9 +351,15 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
         pos_y: y as f32,
         idle_ticks: 0,
         happy_until: 0,
+        tick: 0,
         frame: 0,
         dragging: false,
         drag_off: (0, 0),
+        prev_lbtn: false,
+        drag_start: None,
+        hop_y: 0.0,
+        hop_vel: 0.0,
+        last_draw: (i32::MIN, i32::MIN, 255, usize::MAX),
         atlas: SpriteAtlas::load_for("calico"),
         buf: vec![0u8; (PET_DISPLAY_PX * PET_DISPLAY_PX * 4) as usize],
     };
@@ -447,6 +460,13 @@ fn render_now() {
     PET.with(|slot| {
         let mut guard = slot.borrow_mut();
         let Some(rt) = guard.as_mut() else { return };
+        let px = rt.pos_x.round() as i32;
+        let py = (rt.pos_y + rt.hop_y).round() as i32;
+        let sig = (px, py, rt.pose as u8, rt.frame);
+        if sig == rt.last_draw {
+            return;
+        }
+        rt.last_draw = sig;
         if let Some(atlas) = &rt.atlas {
             let (col, row) = if atlas.is_oneko {
                 oneko_cell(rt.pose, rt.frame)
@@ -480,7 +500,7 @@ fn render_now() {
                 std::ptr::copy_nonoverlapping(rt.buf.as_ptr(), bits.cast::<u8>(), rt.buf.len());
             }
             let old = SelectObject(mem_dc, bmp.into());
-            let dst = POINT { x: rt.pos_x.round() as i32, y: rt.pos_y.round() as i32 };
+            let dst = POINT { x: px, y: py };
             let src = POINT { x: 0, y: 0 };
             let sz = SIZE { cx: PET_DISPLAY_PX, cy: PET_DISPLAY_PX };
             let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
@@ -584,37 +604,84 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             let need_top = PET.with(|slot| {
                 let mut guard = slot.borrow_mut();
                 let rt = guard.as_mut()?;
-                rt.frame = rt.frame.wrapping_add(1);
-                if rt.happy_until > 0 && unsafe { GetTickCount64() } >= rt.happy_until {
+                rt.tick = rt.tick.wrapping_add(1);
+                let step_anim = rt.tick % ANIM_DIV == 0;
+                if step_anim {
+                    rt.frame = rt.frame.wrapping_add(1);
+                }
+                let now_ms = unsafe { GetTickCount64() };
+                if rt.happy_until > 0 && now_ms >= rt.happy_until {
                     rt.happy_until = 0;
                     rt.state = PetState::Idle;
                     rt.pose = OnekoPose::Idle;
                 }
+                // Gravity-damped playful hop physics (for global clicks & drag releases).
+                if rt.hop_y < -0.1 || rt.hop_vel.abs() > 0.1 {
+                    rt.hop_y += rt.hop_vel;
+                    rt.hop_vel += 1.05;
+                    if rt.hop_y >= 0.0 {
+                        rt.hop_y = 0.0;
+                        rt.hop_vel = 0.0;
+                    }
+                }
                 if rt.dragging {
                     return None;
                 }
+
+                // Lightweight global mouse click / drag-and-drop / text-block reactions (zero hooks!).
+                let mut pt = POINT::default();
+                unsafe { let _ = GetCursorPos(&mut pt); }
+                let lbtn = unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16) & 0x8000 != 0 };
+                let mut dragging_os = false;
+                if lbtn && !rt.prev_lbtn {
+                    // Fresh left-click anywhere -> curious little hop + Alert!
+                    rt.drag_start = Some((pt.x, pt.y));
+                    if rt.hop_y >= -0.1 && rt.behavior != PetBehavior::Sleep {
+                        rt.hop_vel = -5.6;
+                    }
+                    rt.idle_ticks = 0;
+                    rt.happy_until = now_ms + 360;
+                    rt.pose = OnekoPose::Alert;
+                } else if lbtn {
+                    if let Some((sx, sy)) = rt.drag_start
+                        && ((pt.x - sx).abs() > 14 || (pt.y - sy).abs() > 14)
+                    {
+                        dragging_os = true;
+                        rt.idle_ticks = 0;
+                        rt.pose = OnekoPose::Alert;
+                    }
+                } else if rt.prev_lbtn {
+                    // Released after dragging/selecting text -> happy scratch bounce!
+                    if let Some((sx, sy)) = rt.drag_start.take()
+                        && ((pt.x - sx).abs() > 14 || (pt.y - sy).abs() > 14)
+                    {
+                        rt.hop_vel = -4.2;
+                        rt.happy_until = now_ms + 900;
+                        rt.pose = OnekoPose::ScratchSelf;
+                    }
+                }
+                rt.prev_lbtn = lbtn;
+
                 match rt.behavior {
                     PetBehavior::Follow => {
-                        let mut pt = POINT::default();
-                        unsafe { let _ = GetCursorPos(&mut pt); }
                         let wa = work_area_at(pt);
                         let max_x = (wa.right - PET_DISPLAY_PX) as f32;
                         let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
-                        // Sit visibly slightly right/below the cursor instead of hidden underneath it.
                         let tx = (pt.x as f32 + 18.0).clamp(wa.left as f32, max_x);
                         let ty = (pt.y as f32 + 18.0).clamp(wa.top as f32, max_y);
                         let dx = tx - rt.pos_x;
                         let dy = ty - rt.pos_y;
                         let dist = (dx * dx + dy * dy).sqrt();
-                        // Recover immediately if stranded off-monitor.
                         if dist > 2600.0 {
                             rt.pos_x = tx;
                             rt.pos_y = ty;
-                        } else if dist > 22.0 {
-                            let step = (dist * 0.20).clamp(9.0, 26.0);
-                            rt.pos_x = rt.pos_x + (dx / dist) * step;
-                            rt.pos_y = rt.pos_y + (dy / dist) * step;
-                            if rt.happy_until == 0 {
+                        } else if dist > 16.0 {
+                            // Smooth 60 FPS exponential glide (faster while user is dragging/selecting!).
+                            let rate = if dragging_os { 0.24 } else { 0.12 };
+                            let step = (dist * rate).clamp(0.8, if dragging_os { 24.0 } else { 15.0 });
+                            rt.pos_x += (dx / dist) * step;
+                            rt.pos_y += (dy / dist) * step;
+                            if rt.happy_until == 0 && !dragging_os {
                                 rt.pose = if rt.idle_ticks > 16 {
                                     OnekoPose::Alert
                                 } else {
@@ -622,7 +689,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                                 };
                             }
                             rt.idle_ticks = 0;
-                        } else if rt.happy_until == 0 {
+                        } else if step_anim && rt.happy_until == 0 {
                             rt.idle_ticks = rt.idle_ticks.saturating_add(1);
                             rt.pose = match rt.idle_ticks {
                                 0..=24 => OnekoPose::Idle,
@@ -636,7 +703,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         let wa = work_area();
                         let max_x = (wa.right - PET_DISPLAY_PX) as f32;
                         let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
-                        let nx = rt.pos_x + rt.roam_dir * 6.5;
+                        let nx = rt.pos_x + rt.roam_dir * 1.4;
                         if nx <= wa.left as f32 {
                             rt.roam_dir = 1.0;
                         } else if nx >= max_x {
@@ -649,7 +716,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         }
                     }
                     PetBehavior::Stay => {
-                        if rt.happy_until == 0 {
+                        if step_anim && rt.happy_until == 0 {
                             rt.idle_ticks = rt.idle_ticks.saturating_add(1);
                             rt.pose = if rt.idle_ticks > 30 && rt.idle_ticks % 28 < 10 {
                                 OnekoPose::ScratchSelf
@@ -662,10 +729,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         rt.pose = OnekoPose::Sleeping;
                     }
                 }
-                // Re-assert topmost periodically so Settings/Chrome never bury the chasing cat.
-                Some(rt.frame % 16 == 0)
+                // Re-assert topmost calmly (~every 2s).
+                Some(rt.tick % 120 == 0)
             });
-            // Atomic move + paint inside UpdateLayeredWindow — zero flicker, zero z-order race!
             render_now();
             if need_top == Some(true) {
                 keep_topmost(hwnd);

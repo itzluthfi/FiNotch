@@ -22,6 +22,8 @@ pub enum LocalCommand {
     ListNotes,
     SystemStatus,
     Health,
+    ScanJunk,
+    CleanTemp,
     Calc { answer: String },
     NextPrayer,
     OpenSettings,
@@ -99,6 +101,14 @@ pub fn parse(input: &str) -> Option<LocalCommand> {
     // Live PC status
     if matches!(lower.as_str(), "pc" | "cek pc" | "cpu" | "ram" | "spek" | "status" | "baterai" | "battery" | "sistem") {
         return Some(LocalCommand::SystemStatus);
+    }
+
+    // Safe junk cache scanner & explicit %TEMP% cleaner
+    if matches!(lower.as_str(), "sampah" | "cek sampah" | "junk" | "scan junk" | "clean" | "bersih") {
+        return Some(LocalCommand::ScanJunk);
+    }
+    if matches!(lower.as_str(), "bersihkan temp" | "clean temp" | "hapus temp" | "bersihkan") {
+        return Some(LocalCommand::CleanTemp);
     }
 
     // Battery & SSD/Disk health check (no API key; lazy WMI + powercfg)
@@ -235,6 +245,8 @@ mod tests {
         assert_eq!(parse("baterai health"), Some(LocalCommand::Health));
         assert_eq!(parse("kunci pc"), Some(LocalCommand::LockPc));
         assert_eq!(parse("bantuan"), Some(LocalCommand::Help));
+        assert_eq!(parse("sampah"), Some(LocalCommand::ScanJunk));
+        assert_eq!(parse("bersihkan temp"), Some(LocalCommand::CleanTemp));
         assert_eq!(parse("jadwal sholat"), Some(LocalCommand::NextPrayer));
         assert_eq!(parse("pengaturan"), Some(LocalCommand::OpenSettings));
         assert_eq!(parse("15 * 4"), Some(LocalCommand::Calc { answer: "15 * 4 = 60".into() }));

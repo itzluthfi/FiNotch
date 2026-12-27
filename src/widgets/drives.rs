@@ -23,13 +23,19 @@ pub const LINE_H: f32 = 24.0;
 pub struct Drive {
     pub letter: char,
     pub free: String,
+    pub total: String,
     pub value: f32,
 }
 
 impl Drive {
     fn new(letter: char, free: u64, total: u64) -> Self {
         let used = total.saturating_sub(free);
-        Drive { letter, free: size_text(free), value: used as f32 / total.max(1) as f32 }
+        Drive {
+            letter,
+            free: size_text(free),
+            total: size_text(total),
+            value: used as f32 / total.max(1) as f32,
+        }
     }
 }
 
@@ -91,7 +97,7 @@ mod tests {
     #[test]
     fn a_drive_shows_its_letter_whats_free_and_how_full_it_is() {
         let d = Drive::new('F', 100 << 30, 400 << 30);
-        assert_eq!(d, Drive { letter: 'F', free: "100 GB".into(), value: 0.75 });
+        assert_eq!(d, Drive { letter: 'F', free: "100 GB".into(), total: "400 GB".into(), value: 0.75 });
         // A drive that reports no size isn't a division by zero.
         assert_eq!(Drive::new('G', 0, 0).value, 0.0);
     }
