@@ -789,19 +789,13 @@ Send	送信
 Thinking…	考え中…
 AI provider & key	AIプロバイダーとキー
 API key cleared.	APIキーを削除しました。
-API key saved (DPAPI).	APIキーを保存しました (DPAPI)。
 Ask FiNotch	FiNotchに質問
 Clear key	キーを削除
 Clipboard has no http(s) URL.	クリップボードに http(s) URL がありません。
 Clipboard is empty.	クリップボードが空です。
-Couldn't save API key.	APIキーを保存できませんでした。
 Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini、OpenAI、OpenRouter、Ollama、9Router (DPAPI)
 Inline chat & quick commands inside the AI tab	AIタブ内のチャットとクイックコマンド
-Key saved (DPAPI)	キー保存済み (DPAPI)
 No API key	APIキーなし
-Paste URL	URLを貼付
-Paste key	キーを貼付
-Paste model	モデルを貼付
 Smart hides during music and focus	Smart hides during music and focus
 Smart	Smart
 In notch	In notch
@@ -837,5 +831,8 @@ Roam	Roam
 Stay	Stay
 Sleep	Sleep
 Test connection	Test connection
+Paste	Paste
+Save	Save
+Click any preview to switch live (right-click pet for custom data\pets\active.png)	Click any preview to switch live (right-click pet for custom data\pets\active.png)
+Glass	Glass
 Pet skin	Pet skin
-13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)

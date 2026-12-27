@@ -52,6 +52,8 @@ pub enum Control {
     AiAdd,
     /// BYOK / OpenAI-compatible AI chat provider, endpoint, model & DPAPI key.
     AiChat,
+    /// Visual preview gallery of all 13 bundled Oneko cursor pets.
+    PetSkins,
     /// The music player the island follows.
     Player,
     /// The languages as chips (`general.language`).
@@ -94,6 +96,7 @@ impl Control {
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::AiChat
+                | Control::PetSkins
                 | Control::Player
         )
     }
@@ -686,7 +689,7 @@ pub fn pages() -> Vec<Page> {
         },
         Page {
             title: k!("Cursor Cat"),
-            glyph: '\u{E734}',
+            glyph: '\u{E8B0}',
             subtitle: k!("Floating glass cat pet, behavior, coats & custom skins"),
             colour: Rgba(0xE8, 0x8F, 0x4C, 0xFF),
             rows: vec![
@@ -732,31 +735,8 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(
                     k!("Pet skin"),
-                    k!("13 real open-source oneko skins (right-click pet for all 13 + custom active.png)"),
-                    Control::Choice {
-                        table: "island",
-                        key: "pet_coat",
-                        options: &[
-                            ("calico", "Calico"),
-                            ("oneko", "Classic"),
-                            ("black", k!("Black")),
-                            ("tora", "Tabby"),
-                            ("catppuccin", "Catppuccin"),
-                            ("sakura", "Sakura"),
-                            ("fox", "Fox"),
-                            ("bunny", "Bunny"),
-                        ],
-                        get: |c| match c.island.pet_coat.trim().to_ascii_lowercase().as_str() {
-                            "oneko" | "classic" | "white" => "oneko",
-                            "black" => "black",
-                            "tora" | "orange" | "oren" | "tabby" => "tora",
-                            "catppuccin" => "catppuccin",
-                            "sakura" => "sakura",
-                            "fox" => "fox",
-                            "bunny" => "bunny",
-                            _ => "calico",
-                        },
-                    },
+                    k!("Click any preview to switch live (right-click pet for custom data\\pets\\active.png)"),
+                    Control::PetSkins,
                 ),
             ],
         },

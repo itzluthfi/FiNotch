@@ -28,7 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
     SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
-    WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
+    WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
     WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
@@ -123,12 +123,24 @@ enum Hit {
     Cal(CalHit),
     Apps(AppsHit),
     AiPreset(usize),
-    AiPasteKey,
-    AiClearKey,
-    AiPasteEndpoint,
+    AiFocus(AiField),
+    AiSaveUrlModel,
+    AiPasteUrl,
     AiPasteModel,
+    AiAddKey,
+    AiPasteKey,
+    AiRemoveKey(usize),
+    AiClearKey,
     AiTest,
     McpCopy,
+    PetSkin(&'static str),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AiField {
+    Url,
+    Model,
+    Key,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -184,6 +196,13 @@ struct View {
     /// In-app QRIS support modal state and lazily decoded embedded image.
     show_qris: bool,
     qris_bmp: Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1>,
+    /// Lazy-loaded `Oneko` pet preview thumbnails (empty until `Cursor Cat` page opens).
+    pet_thumbs: Vec<(&'static str, Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1>)>,
+    /// Editable AI form state & focus.
+    ai_focus: Option<AiField>,
+    ai_url_buf: String,
+    ai_model_buf: String,
+    ai_key_buf: String,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -202,6 +221,9 @@ pub fn open_page(dev: &RenderDevice, page_title: Option<&str>) {
         {
             w.view.page = idx;
             w.view.scroll = 0.0;
+            if title == "Cursor Cat" {
+                w.ensure_pet_thumbs();
+            }
             w.redraw();
         }
         unsafe {
@@ -384,7 +406,12 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None },
+            view: {
+                let cfg = read_config();
+                let ai_url_buf = cfg.ai.chat.endpoint.clone();
+                let ai_model_buf = cfg.ai.chat.model.clone();
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new() }
+            },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -508,6 +535,10 @@ impl Win {
                 }
                 self.redraw();
             }
+            WM_CHAR if self.view.ai_focus.is_some() => {
+                let ch = char::from_u32(wparam.0 as u32).unwrap_or('\0');
+                self.on_ai_char(ch);
+            }
             WM_CLOSE => unsafe {
                 let _ = DestroyWindow(self.hwnd);
             },
@@ -621,15 +652,85 @@ impl Win {
         self.hits.iter().rev().find(|(r, _)| x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h).map(|(_, h)| h.clone())
     }
 
+    fn on_ai_char(&mut self, ch: char) {
+        let Some(field) = self.view.ai_focus else { return };
+        let target = match field {
+            AiField::Url => &mut self.view.ai_url_buf,
+            AiField::Model => &mut self.view.ai_model_buf,
+            AiField::Key => &mut self.view.ai_key_buf,
+        };
+        match ch {
+            '\u{1b}' => self.view.ai_focus = None,
+            '\r' | '\n' => {
+                match field {
+                    AiField::Url | AiField::Model => {
+                        let url = self.view.ai_url_buf.trim().to_string();
+                        let model = self.view.ai_model_buf.trim().to_string();
+                        self.write_all("ai.chat", &[("endpoint", &toml_string(&url)), ("model", &toml_string(&model))]);
+                        self.view.ai_status = Some("URL & Model saved.".into());
+                        self.view.ai_focus = None;
+                    }
+                    AiField::Key => {
+                        let key = self.view.ai_key_buf.trim().to_string();
+                        if !key.is_empty() {
+                            match crate::ai::chat::add_key(&key) {
+                                Ok(n) => {
+                                    self.view.ai_key_buf.clear();
+                                    self.view.ai_status = Some(format!("● Key saved ({n} keys in pool)"));
+                                }
+                                Err(e) => self.view.ai_status = Some(e),
+                            }
+                        }
+                        self.view.ai_focus = None;
+                    }
+                }
+            }
+            '\u{8}' => { target.pop(); }
+            '\u{16}' => {
+                if let Some(t) = crate::clipboard::watch::read_text(self.hwnd) {
+                    let clean = t.trim();
+                    if field == AiField::Key {
+                        *target = clean.to_string();
+                    } else {
+                        *target = clean.to_string();
+                    }
+                }
+            }
+            c if !c.is_control() && target.chars().count() < 260 => target.push(c),
+            _ => return,
+        }
+        self.redraw();
+    }
+
+    fn ensure_pet_thumbs(&mut self) {
+        if !self.view.pet_thumbs.is_empty() {
+            return;
+        }
+        for pet in crate::pet::BUILTIN_PETS {
+            let bmp = crate::pet::decode_idle_thumbnail(pet.id)
+                .and_then(|(w, h, px)| crate::render::image::upload_pbgra(&self.dev, w, h, &px).ok());
+            self.view.pet_thumbs.push((pet.id, bmp));
+        }
+    }
+
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
+            if self.view.ai_focus.take().is_some() {
+                self.redraw();
+            }
             return;
         };
+        if !matches!(hit, Hit::AiFocus(_)) {
+            self.view.ai_focus = None;
+        }
         match hit {
             Hit::Nav(i) => {
                 self.view.page = i;
                 self.view.scroll = 0.0;
                 self.view.apps_said = None;
+                if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::PetSkins)) {
+                    self.ensure_pet_thumbs();
+                }
                 if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd)) {
                     // What was installed since is found too.
                     apps::look_again();
@@ -709,6 +810,8 @@ impl Win {
             Hit::AiPreset(i) => {
                 self.view.ai_status = None;
                 if let Some(pr) = crate::ai::chat::PRESETS.get(i) {
+                    self.view.ai_url_buf = pr.endpoint.into();
+                    self.view.ai_model_buf = pr.default_model.into();
                     self.write_all(
                         "ai.chat",
                         &[
@@ -719,51 +822,96 @@ impl Win {
                     );
                 }
             }
-            Hit::AiPasteKey => {
-                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
-                let trimmed = text.trim();
-                if trimmed.is_empty() {
-                    self.view.apps_said = Some(k!("Clipboard is empty."));
+            Hit::AiFocus(f) => {
+                self.view.ai_focus = Some(f);
+            }
+            Hit::AiSaveUrlModel => {
+                let url = self.view.ai_url_buf.trim().to_string();
+                let model = self.view.ai_model_buf.trim().to_string();
+                if url.is_empty() || model.is_empty() {
+                    self.view.ai_status = Some("URL and Model cannot be empty.".into());
                 } else {
-                    match crate::ai::chat::save_key(trimmed) {
-                        Ok(()) => self.view.apps_said = Some(k!("API key saved (DPAPI).")),
-                        Err(_) => self.view.apps_said = Some(k!("Couldn't save API key.")),
-                    }
+                    self.write_all("ai.chat", &[("endpoint", &toml_string(&url)), ("model", &toml_string(&model))]);
+                    self.view.ai_status = Some("● URL & Model saved.".into());
                 }
             }
-            Hit::AiClearKey => {
-                let _ = crate::ai::chat::save_key("");
-                self.view.apps_said = Some(k!("API key cleared."));
-            }
-            Hit::AiPasteEndpoint => {
+            Hit::AiPasteUrl => {
                 let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
                 let url = text.trim();
                 if url.starts_with("http://") || url.starts_with("https://") {
+                    self.view.ai_url_buf = url.to_string();
                     self.write("ai.chat", "endpoint", &toml_string(url));
-                    self.view.apps_said = None;
+                    self.view.ai_status = Some("● URL updated.".into());
                 } else {
-                    self.view.apps_said = Some(k!("Clipboard has no http(s) URL."));
+                    self.view.ai_status = Some(tr("Clipboard has no http(s) URL.").into());
                 }
             }
             Hit::AiPasteModel => {
                 let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
                 let model = text.trim();
                 if !model.is_empty() {
+                    self.view.ai_model_buf = model.to_string();
                     self.write("ai.chat", "model", &toml_string(model));
-                    self.view.apps_said = None;
+                    self.view.ai_status = Some("● Model updated.".into());
                 }
             }
+            Hit::AiAddKey => {
+                let key = self.view.ai_key_buf.trim().to_string();
+                if key.is_empty() {
+                    self.view.ai_status = Some("Type or paste an API key first.".into());
+                } else {
+                    match crate::ai::chat::add_key(&key) {
+                        Ok(n) => {
+                            self.view.ai_key_buf.clear();
+                            self.view.ai_status = Some(format!("● Key saved ({n} keys in pool)"));
+                        }
+                        Err(e) => self.view.ai_status = Some(e),
+                    }
+                }
+            }
+            Hit::AiPasteKey => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let trimmed = text.trim();
+                if trimmed.is_empty() {
+                    self.view.ai_status = Some(tr("Clipboard is empty.").into());
+                } else {
+                    match crate::ai::chat::add_key(trimmed) {
+                        Ok(n) => {
+                            self.view.ai_key_buf.clear();
+                            self.view.ai_status = Some(format!("● Key added ({n} keys in pool)"));
+                        }
+                        Err(e) => self.view.ai_status = Some(e),
+                    }
+                }
+            }
+            Hit::AiRemoveKey(idx) => {
+                let _ = crate::ai::chat::remove_key(idx);
+                self.view.ai_status = Some("Key removed.".into());
+            }
+            Hit::AiClearKey => {
+                let _ = crate::ai::chat::save_key("");
+                self.view.ai_key_buf.clear();
+                self.view.ai_status = Some(tr("API key cleared.").into());
+            }
             Hit::AiTest => {
-                let ep = self.view.cfg.ai.chat.endpoint.clone();
-                let model = self.view.cfg.ai.chat.model.clone();
-                let key = crate::ai::chat::load_key();
+                let ep = self.view.ai_url_buf.trim().to_string();
+                let model = self.view.ai_model_buf.trim().to_string();
+                let (keys, _) = crate::ai::chat::load_keys();
                 let need_key = crate::ai::chat::PRESETS.iter().find(|p| p.id == self.view.cfg.ai.chat.preset).is_none_or(|p| p.needs_key);
                 self.view.apps_said = None;
-                if need_key && key.is_none() {
+                if need_key && keys.is_empty() {
                     self.view.ai_status = Some(format!("{}: {}", tr("Connection failed.").trim_end_matches('.'), tr("No API key")));
                 } else {
-                    self.view.ai_status = Some(match crate::ai::chat::test_connection(&ep, &model, key.as_deref()) {
-                        Ok(ms) => format!("● {} ({ms} ms)", tr("Connection OK.")),
+                    self.view.ai_status = Some(match crate::ai::chat::test_connection_rotating(&ep, &model) {
+                        Ok((ms, key_num, rotated)) => {
+                            if rotated {
+                                format!("● {} ({ms} ms · rotated → Key #{key_num})", tr("Connection OK."))
+                            } else if key_num > 0 {
+                                format!("● {} ({ms} ms · Key #{key_num})", tr("Connection OK."))
+                            } else {
+                                format!("● {} ({ms} ms)", tr("Connection OK."))
+                            }
+                        }
                         Err(e) => format!("{}: {}", tr("Connection failed.").trim_end_matches('.'), e),
                     });
                 }
@@ -773,7 +921,10 @@ impl Win {
                 let token = crate::mcp::ensure_token(port);
                 let json = crate::mcp::client_config_json(port, &token);
                 crate::tools::ocr::copy_to_clipboard(&json);
-                self.view.apps_said = Some(k!("MCP JSON copied."));
+                self.view.ai_status = Some(format!("● {}", tr("MCP JSON copied.")));
+            }
+            Hit::PetSkin(id) => {
+                self.write("island", "pet_coat", &toml_string(id));
             }
         }
         self.redraw();
@@ -1051,6 +1202,7 @@ impl View {
                 let words = p.text_width(tr("On"), &st).max(p.text_width(tr("Off"), &st)).ceil();
                 widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
             }
+            Control::Choice { options, .. } if choice_wraps(options, self.content_w()) => 0.0,
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
             _ => 0.0,
@@ -1093,9 +1245,73 @@ impl View {
                 let names = labels(options);
                 let cur = get(&self.cfg);
                 let chosen = options.iter().position(|(v, _)| *v == cur);
-                let x = right - widgets::segments_width(p, &names);
-                let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
-                hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
+                if choice_wraps(options, r.w) {
+                    // Responsive multi-line chip layout below the label (zero text overlap!).
+                    let mut x = r.x + INSET;
+                    let mut y = r.y + if row.desc.is_empty() { 44.0 } else { 58.0 };
+                    let chip_h = 28.0;
+                    let gap = 6.0;
+                    let st = TextStyle { size: 12.0, weight: 600, align: Align::Center, ..TextStyle::default() };
+                    for (idx, ((val, _), name)) in options.iter().zip(names.iter()).enumerate() {
+                        let cw = p.text_width(name, &st).ceil() + 22.0;
+                        if x > r.x + INSET && x + cw > r.x + r.w - INSET {
+                            x = r.x + INSET;
+                            y += chip_h + gap;
+                        }
+                        let cr = RectF { x, y, w: cw, h: chip_h };
+                        let on = chosen == Some(idx);
+                        let bg = if on {
+                            Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x34)
+                        } else {
+                            lit(0x14, self.ptr.look(cr))
+                        };
+                        p.round_rect(cr, 8.0, bg);
+                        if on {
+                            p.round_rect_stroke(cr, 8.0, 1.0, Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x80));
+                        }
+                        p.text(name, cr, &TextStyle { color: if on { p.theme.accent } else { ink() }, ..st });
+                        hits.push((cr, Hit::Choice(table, key, val)));
+                        x += cw + gap;
+                    }
+                } else {
+                    let x = right - widgets::segments_width(p, &names);
+                    let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
+                    hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
+                }
+            }
+            Control::PetSkins => {
+                let active_id = self.cfg.island.pet_coat.trim().to_ascii_lowercase();
+                let active_norm = match active_id.as_str() {
+                    "glass" | "" => "calico",
+                    "white" | "classic" => "oneko",
+                    "orange" | "oren" | "tabby" => "tora",
+                    "grey" => "gray",
+                    other => other,
+                };
+                let tile_w = 88.0;
+                let tile_h = 84.0;
+                let gap = 8.0;
+                let cols = ((r.w - 2.0 * INSET + gap) / (tile_w + gap)).max(1.0) as usize;
+                let top = r.y + 58.0;
+                let label_st = TextStyle { size: 11.0, weight: 600, align: Align::Center, ellipsis: true, ..TextStyle::default() };
+                for (i, pet) in crate::pet::BUILTIN_PETS.iter().enumerate() {
+                    let x = r.x + INSET + (i % cols) as f32 * (tile_w + gap);
+                    let y = top + (i / cols) as f32 * (tile_h + gap);
+                    let tr_r = RectF { x, y, w: tile_w, h: tile_h };
+                    let on = active_norm == pet.id;
+                    p.round_rect(tr_r, 12.0, if on { Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x26) } else { faint(0x10) });
+                    if on {
+                        p.round_rect_stroke(tr_r, 12.0, 1.5, p.theme.accent);
+                    }
+                    let img_r = RectF { x: x + (tile_w - 48.0) / 2.0, y: y + 8.0, w: 48.0, h: 48.0 };
+                    if let Some((_, Some(bmp))) = self.pet_thumbs.iter().find(|(id, _)| *id == pet.id) {
+                        p.scaled_image(bmp, img_r);
+                    } else {
+                        p.round_rect(img_r, 8.0, faint(0x14));
+                    }
+                    p.text(pet.label, RectF { x: x + 4.0, y: y + 60.0, w: tile_w - 8.0, h: 18.0 }, &TextStyle { color: if on { p.theme.accent } else { ink() }, ..label_st });
+                    hits.push((tr_r, Hit::PetSkin(pet.id)));
+                }
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::Themes => self.draw_themes(p, r, hits),
@@ -1128,8 +1344,11 @@ impl View {
             Control::AiChat => {
                 let ink = ink();
                 let faint = |a: u8| Rgba(ink.0, ink.1, ink.2, a);
+                let green = Rgba(0x22, 0xC5, 0x5E, 0xFF);
+                let amber = Rgba(0xF5, 0x9E, 0x0B, 0xFF);
+                let muted = Rgba(0x6B, 0x72, 0x80, 0xFF);
                 let mut x = r.x + INSET;
-                let mut y = r.y + 58.0;
+                let mut y = r.y + 56.0;
                 let chip_h = 26.0;
                 let gap = 6.0;
                 let chip_st = TextStyle { size: 11.5, weight: 600, align: Align::Center, ..TextStyle::default() };
@@ -1146,30 +1365,113 @@ impl View {
                     hits.push((cr, Hit::AiPreset(i)));
                     x += cw + gap;
                 }
-                y += chip_h + 12.0;
-                let key_ok = crate::ai::chat::load_key().is_some();
-                let status = format!(
-                    "{}  ·  {}  ·  {}",
-                    self.cfg.ai.chat.model,
-                    self.cfg.ai.chat.endpoint,
-                    if key_ok { tr("Key saved (DPAPI)") } else { tr("No API key") }
+                y += chip_h + 14.0;
+                let full_w = r.w - 2.0 * INSET;
+                let field_label = TextStyle { size: 11.0, weight: 600, color: faint(0xA8), ..TextStyle::default() };
+                let btn_st = TextStyle { size: 11.0, weight: 600, color: ink, align: Align::Center, ..TextStyle::default() };
+                let val_st = TextStyle { size: 11.5, color: ink, ellipsis: true, mono: true, ..TextStyle::default() };
+
+                // 1) Endpoint URL input row
+                p.text("Endpoint URL (auto-filled per preset)", RectF { x: r.x + INSET, y, w: full_w, h: 16.0 }, &field_label);
+                y += 18.0;
+                let url_w = full_w - 64.0;
+                let url_box = RectF { x: r.x + INSET, y, w: url_w, h: 28.0 };
+                let url_focused = self.ai_focus == Some(AiField::Url);
+                p.round_rect(url_box, 7.0, faint(if url_focused { 0x22 } else { 0x12 }));
+                if url_focused {
+                    p.round_rect_stroke(url_box, 7.0, 1.0, p.theme.accent);
+                }
+                let url_disp = if url_focused { format!("{}|", self.ai_url_buf) } else { self.ai_url_buf.clone() };
+                p.text(&url_disp, RectF { x: url_box.x + 10.0, y: url_box.y, w: url_box.w - 18.0, h: url_box.h }, &val_st);
+                hits.push((url_box, Hit::AiFocus(AiField::Url)));
+                let url_paste = RectF { x: url_box.x + url_box.w + 6.0, y, w: 58.0, h: 28.0 };
+                p.round_rect(url_paste, 7.0, faint(0x18));
+                p.text(tr("Paste"), url_paste, &btn_st);
+                hits.push((url_paste, Hit::AiPasteUrl));
+                y += 36.0;
+
+                // 2) Model input row
+                p.text("Model", RectF { x: r.x + INSET, y, w: full_w, h: 16.0 }, &field_label);
+                y += 18.0;
+                let mod_w = full_w - 126.0;
+                let mod_box = RectF { x: r.x + INSET, y, w: mod_w, h: 28.0 };
+                let mod_focused = self.ai_focus == Some(AiField::Model);
+                p.round_rect(mod_box, 7.0, faint(if mod_focused { 0x22 } else { 0x12 }));
+                if mod_focused {
+                    p.round_rect_stroke(mod_box, 7.0, 1.0, p.theme.accent);
+                }
+                let mod_disp = if mod_focused { format!("{}|", self.ai_model_buf) } else { self.ai_model_buf.clone() };
+                p.text(&mod_disp, RectF { x: mod_box.x + 10.0, y: mod_box.y, w: mod_box.w - 18.0, h: mod_box.h }, &val_st);
+                hits.push((mod_box, Hit::AiFocus(AiField::Model)));
+                let mod_paste = RectF { x: mod_box.x + mod_box.w + 6.0, y, w: 56.0, h: 28.0 };
+                p.round_rect(mod_paste, 7.0, faint(0x18));
+                p.text(tr("Paste"), mod_paste, &btn_st);
+                hits.push((mod_paste, Hit::AiPasteModel));
+                let save_btn = RectF { x: mod_paste.x + mod_paste.w + 6.0, y, w: 58.0, h: 28.0 };
+                p.round_rect(save_btn, 7.0, Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x2E));
+                p.text(tr("Save"), save_btn, &TextStyle { color: p.theme.accent, ..btn_st });
+                hits.push((save_btn, Hit::AiSaveUrlModel));
+                y += 36.0;
+
+                // 3) API Key Pool (Auto-Rotate on Quota / 429)
+                p.text("API Keys (DPAPI · Auto-rotate on quota/429)", RectF { x: r.x + INSET, y, w: full_w, h: 16.0 }, &field_label);
+                y += 18.0;
+                let key_w = full_w - 134.0;
+                let key_box = RectF { x: r.x + INSET, y, w: key_w, h: 28.0 };
+                let key_focused = self.ai_focus == Some(AiField::Key);
+                p.round_rect(key_box, 7.0, faint(if key_focused { 0x22 } else { 0x12 }));
+                if key_focused {
+                    p.round_rect_stroke(key_box, 7.0, 1.0, p.theme.accent);
+                }
+                let key_disp = if self.ai_key_buf.is_empty() {
+                    if key_focused { "|".into() } else { "Paste or type API key…".into() }
+                } else {
+                    let masked = crate::ai::chat::mask_key(&self.ai_key_buf);
+                    if key_focused { format!("{masked}|") } else { masked }
+                };
+                p.text(
+                    &key_disp,
+                    RectF { x: key_box.x + 10.0, y: key_box.y, w: key_box.w - 18.0, h: key_box.h },
+                    &TextStyle { color: if self.ai_key_buf.is_empty() && !key_focused { faint(0x68) } else { ink }, ..val_st },
                 );
-                p.text(&status, RectF { x: r.x + INSET, y, w: r.w - 2.0 * INSET, h: 18.0 }, &TextStyle { size: 11.0, color: faint(0xB8), ellipsis: true, ..TextStyle::default() });
-                y += 24.0;
+                hits.push((key_box, Hit::AiFocus(AiField::Key)));
+                let add_btn = RectF { x: key_box.x + key_box.w + 6.0, y, w: 62.0, h: 28.0 };
+                p.round_rect(add_btn, 7.0, Rgba(green.0, green.1, green.2, 0x2A));
+                p.text("+ Add", add_btn, &TextStyle { color: green, ..btn_st });
+                hits.push((add_btn, Hit::AiAddKey));
+                let paste_key = RectF { x: add_btn.x + add_btn.w + 6.0, y, w: 60.0, h: 28.0 };
+                p.round_rect(paste_key, 7.0, faint(0x18));
+                p.text(tr("Paste"), paste_key, &btn_st);
+                hits.push((paste_key, Hit::AiPasteKey));
+                y += 34.0;
+
+                // Saved masked keys list
+                let (keys, active_idx) = crate::ai::chat::load_keys();
+                for (ki, raw_k) in keys.iter().enumerate() {
+                    let is_act = ki == active_idx;
+                    let kr = RectF { x: r.x + INSET, y, w: full_w, h: 22.0 };
+                    p.round_rect(kr, 6.0, if is_act { Rgba(green.0, green.1, green.2, 0x18) } else { faint(0x0E) });
+                    p.circle(kr.x + 10.0, kr.y + 11.0, 3.0, if is_act { green } else { muted });
+                    let tag = if is_act { format!("Key #{}  {}  (Active)", ki + 1, crate::ai::chat::mask_key(raw_k)) } else { format!("Key #{}  {}", ki + 1, crate::ai::chat::mask_key(raw_k)) };
+                    p.text(&tag, RectF { x: kr.x + 20.0, y: kr.y, w: kr.w - 48.0, h: kr.h }, &TextStyle { size: 11.0, mono: true, color: ink, ..TextStyle::default() });
+                    let rm = RectF { x: kr.x + kr.w - 24.0, y: kr.y + 2.0, w: 20.0, h: 18.0 };
+                    p.text("×", rm, &TextStyle { size: 13.0, weight: 700, align: Align::Center, color: faint(0xA8), ..TextStyle::default() });
+                    hits.push((rm, Hit::AiRemoveKey(ki)));
+                    y += 26.0;
+                }
+                y += 6.0;
+
+                // Action buttons
                 let mut bx = r.x + INSET;
-                let btn_st = TextStyle { size: 11.5, weight: 600, color: ink, align: Align::Center, ..TextStyle::default() };
                 for (label, hit) in [
-                    (tr("Paste key"), Hit::AiPasteKey),
-                    (tr("Clear key"), Hit::AiClearKey),
-                    (tr("Paste URL"), Hit::AiPasteEndpoint),
-                    (tr("Paste model"), Hit::AiPasteModel),
                     (tr("Test connection"), Hit::AiTest),
                     (tr("Copy MCP"), Hit::McpCopy),
+                    (tr("Clear key"), Hit::AiClearKey),
                 ] {
-                    let bw = p.text_width(label, &btn_st).ceil() + 22.0;
+                    let bw = p.text_width(label, &btn_st).ceil() + 24.0;
                     if bx + bw > r.x + r.w - INSET {
                         bx = r.x + INSET;
-                        y += 34.0;
+                        y += 32.0;
                     }
                     let br = RectF { x: bx, y, w: bw, h: 28.0 };
                     p.round_rect(br, 8.0, faint(0x16));
@@ -1177,24 +1479,20 @@ impl View {
                     hits.push((br, hit));
                     bx += bw + 8.0;
                 }
-                // Two independent live status pills (green dot when active; BOTH can be active at once!).
-                let green = Rgba(0x22, 0xC5, 0x5E, 0xFF);
-                let amber = Rgba(0xF5, 0x9E, 0x0B, 0xFF);
-                let muted = Rgba(0x6B, 0x72, 0x80, 0xFF);
+
+                // Dual live green/amber status pills
                 let active_preset = crate::ai::chat::PRESETS.iter().find(|pr| pr.id == self.cfg.ai.chat.preset);
                 let preset_name = active_preset.map_or("Custom", |pr| pr.name);
                 let needs_key = active_preset.is_none_or(|pr| pr.needs_key);
-                let ai_ready = !needs_key || key_ok;
-                let ai_pill = if ai_ready {
+                let ai_ready = !needs_key || !keys.is_empty();
+                let ai_pill = if !keys.is_empty() {
+                    format!("AI: {preset_name} · {} key{}", keys.len(), if keys.len() == 1 { "" } else { "s" })
+                } else if !needs_key {
                     format!("AI: {preset_name} · {}", tr("On"))
                 } else {
                     format!("AI: {preset_name} · {}", tr("No API key"))
                 };
-                let mcp_pill = format!(
-                    "MCP: :{} · {}",
-                    self.cfg.mcp.port,
-                    if self.cfg.mcp.enabled { tr("On") } else { tr("Off") }
-                );
+                let mcp_pill = format!("MCP: :{} · {}", self.cfg.mcp.port, if self.cfg.mcp.enabled { tr("On") } else { tr("Off") });
                 let mut px = r.x + INSET;
                 let py = y + 34.0;
                 let pill_st = TextStyle { size: 10.5, weight: 600, ..TextStyle::default() };
@@ -1431,12 +1729,40 @@ fn themes_in_row(w: f32) -> usize {
     ((w - 2.0 * INSET + SWATCH_GAP) / (SWATCH_W + SWATCH_GAP)).max(1.0) as usize
 }
 
+fn choice_wraps(options: &[(&str, &str)], w: f32) -> bool {
+    options.len() >= 5 || (options.len() >= 4 && w < 620.0)
+}
+
+fn choice_wrapped_height(options: &[(&str, &str)], w: f32, has_desc: bool) -> f32 {
+    let usable = (w - 2.0 * INSET).max(120.0);
+    let mut x = 0.0f32;
+    let mut rows = 1usize;
+    for (_, label) in options {
+        let cw = tr(label).chars().count() as f32 * 7.2 + 28.0;
+        if x > 0.0 && x + cw > usable {
+            x = 0.0;
+            rows += 1;
+        }
+        x += cw + 6.0;
+    }
+    (if has_desc { 58.0 } else { 44.0 }) + rows as f32 * 34.0 + 10.0
+}
+
 fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
     match r.control {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
+        Control::Choice { options, .. } if choice_wraps(options, w) => choice_wrapped_height(options, w, !r.desc.is_empty()),
+        Control::PetSkins => {
+            let cols = ((w - 2.0 * INSET + 8.0) / 96.0).max(1.0) as usize;
+            let rows = crate::pet::BUILTIN_PETS.len().div_ceil(cols);
+            64.0 + rows as f32 * 92.0 + 12.0
+        }
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
-        Control::AiChat => 260.0,
+        Control::AiChat => {
+            let key_rows = crate::ai::chat::load_keys().0.len();
+            336.0 + key_rows as f32 * 26.0
+        }
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
@@ -1649,7 +1975,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new() };
         v.clamp_scroll();
         v
     }
@@ -1658,6 +1984,16 @@ mod tests {
         let mut hits = Vec::new();
         crate::ui::painter::shot::take(name, W as u32, H as u32, |p| v.draw(p, true, &mut hits));
         hits
+    }
+
+    #[test]
+    fn long_choice_wraps_below_label_without_overlap() {
+        let seven = [("", "A"), ("b", "B"), ("c", "C"), ("d", "D"), ("e", "E"), ("f", "F"), ("g", "G")];
+        assert!(choice_wraps(&seven, 520.0));
+        let h_narrow = choice_wrapped_height(&seven, 280.0, true);
+        let h_wide = choice_wrapped_height(&seven, 680.0, true);
+        assert!(h_narrow >= h_wide);
+        assert!(!choice_wraps(&[("a", "A"), ("b", "B")], 600.0));
     }
 
     #[test]

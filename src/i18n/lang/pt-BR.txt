@@ -789,19 +789,13 @@ Send	Enviar
 Thinking…	Pensando…
 AI provider & key	Provedor e chave de IA
 API key cleared.	Chave de API removida.
-API key saved (DPAPI).	Chave de API salva (DPAPI).
 Ask FiNotch	Perguntar ao FiNotch
 Clear key	Limpar chave
 Clipboard has no http(s) URL.	A área de transferência não tem URL http(s).
 Clipboard is empty.	A área de transferência está vazia.
-Couldn't save API key.	Não foi possível salvar a chave.
 Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama ou 9Router (DPAPI)
 Inline chat & quick commands inside the AI tab	Chat e comandos rápidos na aba IA
-Key saved (DPAPI)	Chave salva (DPAPI)
 No API key	Sem chave de API
-Paste URL	Colar URL
-Paste key	Colar chave
-Paste model	Colar modelo
 Smart hides during music and focus	Smart hides during music and focus
 Smart	Smart
 In notch	In notch
@@ -837,5 +831,8 @@ Roam	Roam
 Stay	Stay
 Sleep	Sleep
 Test connection	Test connection
+Paste	Paste
+Save	Save
+Click any preview to switch live (right-click pet for custom data\pets\active.png)	Click any preview to switch live (right-click pet for custom data\pets\active.png)
+Glass	Glass
 Pet skin	Pet skin
-13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)

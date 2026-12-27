@@ -3,7 +3,6 @@
 0 min
 1 event
 127.0.0.1 JSON-RPC bridge for AI agents
-13 real open-source oneko skins (right-click pet for all 13 + custom active.png)
 7 days
 A note before events
 A thin strip at the end of the dock
@@ -11,7 +10,6 @@ AI
 AI apps on this PC, a website, or any program
 AI provider & key
 API key cleared.
-API key saved (DPAPI).
 About this PC
 Accent colour
 Accessibility
@@ -90,6 +88,7 @@ Clear sky
 Clear unpinned?
 Clear?
 Click
+Click any preview to switch live (right-click pet for custom data\pets\active.png)
 Click one to show or hide it in the AI tab
 Click to add
 Clicking an item also pastes it where you were typing
@@ -136,7 +135,6 @@ Copy the link, then press Paste link.
 Copy “Secret address in iCal format”, then press Paste link.
 Couldn't be opened
 Couldn't keep a copy of your own wallpaper, so nothing was changed
-Couldn't save API key.
 Couldn't save the picture
 Couldn't save the picture: {}
 Counts an app's new notifications on its icon
@@ -302,7 +300,6 @@ Keep room for the island
 Keep what you copy
 Keeps the clock pill visible even when a fullscreen app is open
 Kept in the Tools tab
-Key saved (DPAPI)
 Keyboard language
 Language
 Language and region
@@ -474,10 +471,8 @@ Over maximised windows
 PC screen only
 Paired
 Partly cloudy
-Paste URL
-Paste key
+Paste
 Paste link
-Paste model
 Paste on click
 Pause notch
 Paused
@@ -530,6 +525,7 @@ Roam
 Rose
 Same as Windows
 Same as island
+Save
 Saved as {}
 Saved just now
 Saved {} ago

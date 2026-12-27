@@ -20,19 +20,21 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
-    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, SelectObject,
+    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject,
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, SelectObject,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    GetCursorPos, GetWindowRect, IDC_HAND, KillTimer, LoadCursorW, MF_SEPARATOR, MF_STRING,
-    PostMessageW, RegisterClassExW, SPI_GETWORKAREA, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
-    SWP_NOSIZE, SWP_NOZORDER, SetTimer, SetWindowPos, ShowWindow, SystemParametersInfoW,
-    TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, ULW_ALPHA, UpdateLayeredWindow,
-    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WM_TIMER,
-    WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    GetCursorPos, GetWindowRect, HWND_TOPMOST, IDC_HAND, KillTimer, LoadCursorW, MF_SEPARATOR,
+    MF_STRING, PostMessageW, RegisterClassExW, SPI_GETWORKAREA, SW_SHOWNOACTIVATE,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetTimer, SetWindowPos, ShowWindow,
+    SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, ULW_ALPHA,
+    UpdateLayeredWindow, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{PCWSTR, w};
 
@@ -266,12 +268,40 @@ fn register_class() {
     });
 }
 
+/// Renders a crisp `idle` thumbnail of bundled pet `skin_id` for the Settings preview gallery.
+pub fn decode_idle_thumbnail(skin_id: &str) -> Option<(u32, u32, Vec<u8>)> {
+    let atlas = SpriteAtlas::load_for(skin_id)?;
+    let (col, row) = oneko_cell(OnekoPose::Idle, 0);
+    let side = 64usize;
+    let mut buf = vec![0u8; side * side * 4];
+    atlas.blit_cell(&mut buf, side, side, col, row);
+    Some((side as u32, side as u32, buf))
+}
+
 fn work_area() -> RECT {
     let mut r = RECT { left: 0, top: 0, right: 1280, bottom: 720 };
     unsafe {
         let _ = SystemParametersInfoW(SPI_GETWORKAREA, 0, Some((&mut r as *mut RECT).cast()), Default::default());
     }
     r
+}
+
+/// Multi-monitor safe work area for the monitor containing `pt`.
+fn work_area_at(pt: POINT) -> RECT {
+    unsafe {
+        let hm = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if GetMonitorInfoW(hm, &mut mi).as_bool() {
+            return mi.rcWork;
+        }
+    }
+    work_area()
+}
+
+fn keep_topmost(hwnd: HWND) {
+    unsafe {
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
 }
 
 pub fn ensure_started(owner: HWND, _accent: Rgba) {
@@ -450,9 +480,7 @@ fn render_now() {
                 std::ptr::copy_nonoverlapping(rt.buf.as_ptr(), bits.cast::<u8>(), rt.buf.len());
             }
             let old = SelectObject(mem_dc, bmp.into());
-            let mut win_r = RECT::default();
-            let _ = GetWindowRect(rt.hwnd, &mut win_r);
-            let dst = POINT { x: win_r.left, y: win_r.top };
+            let dst = POINT { x: rt.pos_x.round() as i32, y: rt.pos_y.round() as i32 };
             let src = POINT { x: 0, y: 0 };
             let sz = SIZE { cx: PET_DISPLAY_PX, cy: PET_DISPLAY_PX };
             let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
@@ -553,7 +581,7 @@ fn notify_owner() {
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TIMER if wp.0 == TIMER_FRAME => {
-            let move_to = PET.with(|slot| {
+            let need_top = PET.with(|slot| {
                 let mut guard = slot.borrow_mut();
                 let rt = guard.as_mut()?;
                 rt.frame = rt.frame.wrapping_add(1);
@@ -565,22 +593,27 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 if rt.dragging {
                     return None;
                 }
-                let wa = work_area();
-                let max_x = (wa.right - PET_DISPLAY_PX) as f32;
-                let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
                 match rt.behavior {
                     PetBehavior::Follow => {
                         let mut pt = POINT::default();
                         unsafe { let _ = GetCursorPos(&mut pt); }
-                        let tx = (pt.x as f32 - PET_DISPLAY_PX as f32 * 0.5).clamp(wa.left as f32, max_x);
-                        let ty = (pt.y as f32 - PET_DISPLAY_PX as f32 * 0.5 + 36.0).clamp(wa.top as f32, max_y);
+                        let wa = work_area_at(pt);
+                        let max_x = (wa.right - PET_DISPLAY_PX) as f32;
+                        let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
+                        // Sit visibly slightly right/below the cursor instead of hidden underneath it.
+                        let tx = (pt.x as f32 + 18.0).clamp(wa.left as f32, max_x);
+                        let ty = (pt.y as f32 + 18.0).clamp(wa.top as f32, max_y);
                         let dx = tx - rt.pos_x;
                         let dy = ty - rt.pos_y;
                         let dist = (dx * dx + dy * dy).sqrt();
-                        if dist > 48.0 {
-                            let step = (dist * 0.16).clamp(8.0, 18.0);
-                            rt.pos_x = (rt.pos_x + (dx / dist) * step).clamp(wa.left as f32, max_x);
-                            rt.pos_y = (rt.pos_y + (dy / dist) * step).clamp(wa.top as f32, max_y);
+                        // Recover immediately if stranded off-monitor.
+                        if dist > 2600.0 {
+                            rt.pos_x = tx;
+                            rt.pos_y = ty;
+                        } else if dist > 22.0 {
+                            let step = (dist * 0.20).clamp(9.0, 26.0);
+                            rt.pos_x = rt.pos_x + (dx / dist) * step;
+                            rt.pos_y = rt.pos_y + (dy / dist) * step;
                             if rt.happy_until == 0 {
                                 rt.pose = if rt.idle_ticks > 16 {
                                     OnekoPose::Alert
@@ -589,7 +622,6 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                                 };
                             }
                             rt.idle_ticks = 0;
-                            return Some((rt.pos_x.round() as i32, rt.pos_y.round() as i32));
                         } else if rt.happy_until == 0 {
                             rt.idle_ticks = rt.idle_ticks.saturating_add(1);
                             rt.pose = match rt.idle_ticks {
@@ -601,6 +633,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         }
                     }
                     PetBehavior::Roam => {
+                        let wa = work_area();
+                        let max_x = (wa.right - PET_DISPLAY_PX) as f32;
+                        let max_y = (wa.bottom - PET_DISPLAY_PX) as f32;
                         let nx = rt.pos_x + rt.roam_dir * 6.5;
                         if nx <= wa.left as f32 {
                             rt.roam_dir = 1.0;
@@ -612,7 +647,6 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         if rt.happy_until == 0 {
                             rt.pose = if rt.roam_dir < 0.0 { OnekoPose::W } else { OnekoPose::E };
                         }
-                        return Some((rt.pos_x.round() as i32, rt.pos_y.round() as i32));
                     }
                     PetBehavior::Stay => {
                         if rt.happy_until == 0 {
@@ -628,14 +662,14 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         rt.pose = OnekoPose::Sleeping;
                     }
                 }
-                None
+                // Re-assert topmost periodically so Settings/Chrome never bury the chasing cat.
+                Some(rt.frame % 16 == 0)
             });
-            if let Some((nx, ny)) = move_to {
-                unsafe {
-                    let _ = SetWindowPos(hwnd, None, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                }
-            }
+            // Atomic move + paint inside UpdateLayeredWindow — zero flicker, zero z-order race!
             render_now();
+            if need_top == Some(true) {
+                keep_topmost(hwnd);
+            }
             LRESULT(0)
         }
         WM_LBUTTONDOWN => {

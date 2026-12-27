@@ -789,19 +789,13 @@ Send	发送
 Thinking…	思考中…
 AI provider & key	AI 服务商与密钥
 API key cleared.	已清除 API 密钥。
-API key saved (DPAPI).	API 密钥已保存 (DPAPI)。
 Ask FiNotch	询问 FiNotch
 Clear key	清除密钥
 Clipboard has no http(s) URL.	剪贴板不包含 http(s) URL。
 Clipboard is empty.	剪贴板为空。
-Couldn't save API key.	无法保存 API 密钥。
 Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini、OpenAI、OpenRouter、Ollama 或 9Router (DPAPI)
 Inline chat & quick commands inside the AI tab	AI 标签页内的聊天与快捷命令
-Key saved (DPAPI)	密钥已保存 (DPAPI)
 No API key	无 API 密钥
-Paste URL	粘贴 URL
-Paste key	粘贴密钥
-Paste model	粘贴模型
 Smart hides during music and focus	Smart hides during music and focus
 Smart	Smart
 In notch	In notch
@@ -837,5 +831,8 @@ Roam	Roam
 Stay	Stay
 Sleep	Sleep
 Test connection	Test connection
+Paste	Paste
+Save	Save
+Click any preview to switch live (right-click pet for custom data\pets\active.png)	Click any preview to switch live (right-click pet for custom data\pets\active.png)
+Glass	Glass
 Pet skin	Pet skin
-13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)

@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.73 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.75 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.5.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.5.0)
+[![Version](https://img.shields.io/badge/version-1.6.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.6.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.73%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C223%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.75%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C225%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.5.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.5.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.6.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.6.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,14 @@
 
 ---
 
-## What's New in v1.5.0
+## What's New in v1.6.0
+
+- **Real Editable AI Form + Multi-Key DPAPI Pool with Auto-Rotation** — replaced clipboard-only AI buttons with real interactive **`Endpoint URL`**, **`Model`**, and **`API Keys`** fields inside **Settings → AI** (clicking `Gemini`, `Ollama`, `OpenRouter`, `Groq`, `OpenAI`, or `9Router / Custom` auto-fills the URL & model). Add multiple Google AI Studio / OpenAI / 9Router keys; FiNotch automatically rotates to the next key on HTTP `429` / `403` / `401` / quota exhaustion in both `Ask FiNotch` and `Test connection`.
+- **Visual 13-Skin `Oneko` Preview Gallery + Cursor Icon** — **Settings → Cursor Cat** now displays lazy-decoded pixel-art thumbnails for all 13 bundled pets (click to swap live!), uses a crisp cursor pointer glyph (`\u{E8B0}`) instead of a star, and fixes `Follow cursor` multi-monitor tracking & `HWND_TOPMOST` atomic `UpdateLayeredWindow` positioning.
+- **Responsive Wrapping `Control::Choice` Rows** — long choice rows (`Taskbar → Latar belakang`, `Format bar idle`, etc.) now wrap cleanly onto multi-line chip strips below their labels with zero overlap at any window width.
+- **Smooth 2D Cursor-Gaze `Pip` + Glass-Cat `AI` Tab Icon** — top-notch `Pip` tracks your cursor smoothly in 2D (`gx, gy`) on a lightweight `180ms` check while preserving periodic `45s` idle RAM trimming, and the expanded notch `AI` tab now displays our glass-cat `Pip` mascot instead of a generic robot glyph.
+
+## Earlier Highlights (v1.5.0)
 
 - **13 Real Open-Source `Oneko` Cursor Pets (`~174 KB` total, 0 WebView2!)** — replaced the procedural SDF cat with **13 crisp, classic `256×128` (`8×4`) animated sprite sheets** (`calico`, `oneko`, `black`, `tora`, `catppuccin`, `gray`, `silver`, `sakura`, `maia`, `vaporwave`, `fox`, `bunny`, `dog`) with **true 8-direction cursor chase (`N/NE/E/SE/S/SW/W/NW`)**, alert, scratch, tired, and sleeping `Zzz` animations using nearest-neighbor scaling. Only the 1 active pet is decoded into memory. *(Artist credits: Masayuki Koba / [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js), [`oneko-swift`](https://github.com/oneko-swift/oneko-swift), [`k01e-01/catppuccineko`](https://github.com/k01e-01/catppuccineko), [`kyrie25/spicetify-oneko`](https://github.com/kyrie25/spicetify-oneko), and `tallypaws/oneko_db`; see [`res/pets/LICENSE-oneko-swift.txt`](res/pets/LICENSE-oneko-swift.txt)).*
 - **Idle Notch 3-Bar Living Pulse + Ultra-Low RAM (`8.4 MB` Working Set!)** — matched the desktop idle notch to our web hero with a subtle 3-bar living pulse beside `Pip` (accent glow on MCP/timer activity), periodic `45s` `TIMER_REST` working-set trimming, `1400ms` calm `PIP_INTERVAL_MS`, and zero-heap stack polygon arrays in `draw_pip()`. Live measured idle Working Set dropped from **`37.33 MB` → `8.4 MB` (`-77.5%`)**!

@@ -24,6 +24,11 @@ pub enum PipMood {
 
 /// Draws the smoked-glass cat `Pip` silhouette at `(x, y)` (base 18×15 DIP × `s`).
 pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &Theme, accent_eyes: bool) {
+    draw_pip_gaze(p, x, y, s, mood, 0.0, 0.0, theme, accent_eyes);
+}
+
+/// Draws `Pip` with smooth 2D cursor-gaze eye offsets (`gx: -1.4..=1.4`, `gy: -0.9..=0.9`).
+pub fn draw_pip_gaze(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, gx: f32, gy: f32, theme: &Theme, accent_eyes: bool) {
     // Sleek glass cat head with pointed-rounded cat ears (not horns).
     let pts = [
         Vector2 { x: x + 2.6 * s, y: y + 5.6 * s },
@@ -157,9 +162,11 @@ pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &
         PipMood::Idle => {
             let eye_w = 2.1 * s;
             let eye_h = 4.3 * s;
-            let eye_y = y + 6.8 * s;
-            p.round_rect(RectF { x: x + 5.2 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
-            p.round_rect(RectF { x: x + 10.7 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
+            let ox = gx.clamp(-1.4, 1.4) * s;
+            let oy = gy.clamp(-0.9, 0.9) * s;
+            let eye_y = y + 6.8 * s + oy;
+            p.round_rect(RectF { x: x + 5.2 * s + ox, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
+            p.round_rect(RectF { x: x + 10.7 * s + ox, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
         }
     }
 
@@ -220,6 +227,16 @@ mod tests {
             ];
             for (i, m) in moods.iter().enumerate() {
                 draw_pip(p, 8.0 + i as f32 * 28.0, 14.0, 1.25, *m, &theme, i % 2 == 1);
+            }
+        });
+    }
+
+    #[test]
+    fn gaze_offset_renders_all_directions() {
+        let theme = Theme::default();
+        crate::ui::painter::shot::take("pip_gaze", 120, 32, |p| {
+            for (i, (gx, gy)) in [(-1.4, -0.8), (0.0, 0.0), (1.4, 0.8), (0.8, -0.7)].into_iter().enumerate() {
+                draw_pip_gaze(p, 6.0 + i as f32 * 26.0, 8.0, 1.1, PipMood::Idle, gx, gy, &theme, false);
             }
         });
     }

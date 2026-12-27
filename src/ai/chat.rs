@@ -84,26 +84,129 @@ impl ChatMessage {
 
 #[derive(Default, Serialize, Deserialize)]
 struct SealedKey {
+    /// Legacy single-key field (auto-migrated into `keys` on read).
+    #[serde(default)]
     sealed: String,
+    /// Multi-key DPAPI-encrypted pool for auto-rotation on quota/rate-limit/auth errors.
+    #[serde(default)]
+    keys: Vec<String>,
+    /// Preferred key index into `keys`.
+    #[serde(default)]
+    active: usize,
 }
 
-pub fn save_key(api_key: &str) -> Result<(), String> {
+fn load_store() -> SealedKey {
     let path = config::data_dir().join(KEY_FILE);
+    let mut store: SealedKey = kept::load(&path);
+    if store.keys.is_empty() && !store.sealed.is_empty() {
+        store.keys.push(std::mem::take(&mut store.sealed));
+        store.active = 0;
+    }
+    if !store.keys.is_empty() && store.active >= store.keys.len() {
+        store.active = 0;
+    }
+    store
+}
+
+fn save_store(store: &SealedKey) -> Result<(), String> {
+    let path = config::data_dir().join(KEY_FILE);
+    kept::save(&path, store).map_err(|e| e.to_string())
+}
+
+/// Replaces the key pool with a single key (or clears all keys if empty).
+pub fn save_key(api_key: &str) -> Result<(), String> {
     let trimmed = api_key.trim();
     if trimmed.is_empty() {
-        return kept::save(&path, &SealedKey::default()).map_err(|e| e.to_string());
+        return save_store(&SealedKey::default());
     }
     let sealed = secret::seal(trimmed).ok_or_else(|| "Windows DPAPI refused to seal API key".to_string())?;
-    kept::save(&path, &SealedKey { sealed }).map_err(|e| e.to_string())
+    save_store(&SealedKey { sealed: String::new(), keys: vec![sealed], active: 0 })
 }
 
-pub fn load_key() -> Option<String> {
-    let path = config::data_dir().join(KEY_FILE);
-    let saved: SealedKey = kept::load(&path);
-    if saved.sealed.is_empty() {
-        return None;
+/// Appends a new API key to the DPAPI-encrypted auto-rotation pool (ignores exact duplicates).
+pub fn add_key(api_key: &str) -> Result<usize, String> {
+    let trimmed = api_key.trim();
+    if trimmed.is_empty() {
+        return Err("API key is empty.".into());
     }
-    secret::unseal(&saved.sealed)
+    let mut store = load_store();
+    if store.keys.iter().any(|s| secret::unseal(s).as_deref() == Some(trimmed)) {
+        return Ok(store.keys.len());
+    }
+    let sealed = secret::seal(trimmed).ok_or_else(|| "Windows DPAPI refused to seal API key".to_string())?;
+    store.keys.push(sealed);
+    if store.keys.len() == 1 {
+        store.active = 0;
+    }
+    save_store(&store)?;
+    Ok(store.keys.len())
+}
+
+/// Removes key at index `idx` from the pool.
+pub fn remove_key(idx: usize) -> Result<usize, String> {
+    let mut store = load_store();
+    if idx < store.keys.len() {
+        store.keys.remove(idx);
+        if store.active >= store.keys.len() {
+            store.active = 0;
+        }
+        save_store(&store)?;
+    }
+    Ok(store.keys.len())
+}
+
+/// Returns all decrypted keys in the pool alongside the active index.
+pub fn load_keys() -> (Vec<String>, usize) {
+    let store = load_store();
+    let mut out = Vec::with_capacity(store.keys.len());
+    let mut mapped_active = 0usize;
+    for (i, sealed) in store.keys.iter().enumerate() {
+        if let Some(plain) = secret::unseal(sealed)
+            && !plain.trim().is_empty()
+        {
+            if i == store.active {
+                mapped_active = out.len();
+            }
+            out.push(plain);
+        }
+    }
+    if !out.is_empty() && mapped_active >= out.len() {
+        mapped_active = 0;
+    }
+    (out, mapped_active)
+}
+
+/// Returns the currently active key (if any).
+pub fn load_key() -> Option<String> {
+    let (keys, active) = load_keys();
+    keys.get(active).cloned()
+}
+
+/// Masks a key for safe display (`AIza…sIllU`).
+pub fn mask_key(raw: &str) -> String {
+    let chars: Vec<char> = raw.trim().chars().collect();
+    if chars.len() <= 8 {
+        return "••••••".into();
+    }
+    let head: String = chars[..4].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}…{tail}")
+}
+
+/// Returns true when an error indicates quota exhaustion, rate limiting, or invalid/revoked key.
+pub fn is_rotatable_error(err: &str) -> bool {
+    let low = err.to_ascii_lowercase();
+    ["429", "403", "401", "quota", "rate limit", "ratelimit", "resource_exhausted", "exceeded", "billing", "api key not valid", "invalid api key"]
+        .iter()
+        .any(|needle| low.contains(needle))
+}
+
+fn set_active_index(idx: usize) {
+    let mut store = load_store();
+    if idx < store.keys.len() && store.active != idx {
+        store.active = idx;
+        let _ = save_store(&store);
+    }
 }
 
 pub fn build_payload(model: &str, messages: &[ChatMessage], system_prompt: &str) -> String {
@@ -170,11 +273,46 @@ pub fn send(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[Chat
     extract_reply(&raw)
 }
 
-/// Pings the configured AI endpoint with a tiny prompt and returns round-trip latency (ms).
-pub fn test_connection(endpoint: &str, model: &str, api_key: Option<&str>) -> Result<u128, String> {
+/// Sends chat messages while automatically rotating across the saved DPAPI key pool
+/// on quota / rate-limit / auth errors. Returns `(reply, key_index_1based, rotated)`.
+pub fn send_with_rotation(
+    endpoint: &str,
+    model: &str,
+    messages: &[ChatMessage],
+) -> Result<(String, usize, bool), String> {
+    let (keys, active) = load_keys();
+    if keys.is_empty() {
+        let reply = send(endpoint, model, None, messages)?;
+        return Ok((reply, 0, false));
+    }
+    let n = keys.len();
+    let mut last_err = String::new();
+    for offset in 0..n {
+        let idx = (active + offset) % n;
+        match send(endpoint, model, Some(&keys[idx]), messages) {
+            Ok(reply) => {
+                let rotated = offset > 0;
+                if rotated {
+                    set_active_index(idx);
+                }
+                return Ok((reply, idx + 1, rotated));
+            }
+            Err(err) => {
+                last_err = err;
+                if !is_rotatable_error(&last_err) || offset + 1 >= n {
+                    break;
+                }
+            }
+        }
+    }
+    Err(last_err)
+}
+
+/// Pings the configured AI endpoint with a tiny prompt (auto-rotating across saved keys).
+pub fn test_connection_rotating(endpoint: &str, model: &str) -> Result<(u128, usize, bool), String> {
     let start = std::time::Instant::now();
-    let _ = send(endpoint, model, api_key, &[ChatMessage::user("Reply with: ok")])?;
-    Ok(start.elapsed().as_millis())
+    let (_, key_num, rotated) = send_with_rotation(endpoint, model, &[ChatMessage::user("Reply with: ok")])?;
+    Ok((start.elapsed().as_millis(), key_num, rotated))
 }
 
 /// Parses quick-translate prefixes like `tr:en selamat pagi` or `tr:id hello world`.
@@ -242,5 +380,15 @@ mod tests {
             "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
         );
         assert_eq!(normalize_endpoint("https://openrouter.ai/api/v1"), "https://openrouter.ai/api/v1/chat/completions");
+    }
+
+    #[test]
+    fn masks_keys_and_detects_rotatable_errors() {
+        assert_eq!(mask_key("AIzaSyFAKE_TEST_KEY_00000000000000001234"), "AIza…1234");
+        assert_eq!(mask_key("short"), "••••••");
+        assert!(is_rotatable_error("HTTP 429: Resource has been exhausted (RESOURCE_EXHAUSTED)"));
+        assert!(is_rotatable_error("Quota exceeded for quota metric"));
+        assert!(is_rotatable_error("HTTP 401: Invalid API key"));
+        assert!(!is_rotatable_error("DNS lookup failed"));
     }
 }

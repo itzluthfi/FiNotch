@@ -101,7 +101,9 @@ const TIMER_REST: usize = 16;
 /// Subtle living Pip eye blink inside the closed idle pill (zero CPU when open/hidden).
 const TIMER_PIP: usize = 20;
 const TIMER_PIP_OPEN: usize = 21;
+const TIMER_GAZE: usize = 22;
 const PIP_INTERVAL_MS: u32 = 1400;
+const PIP_GAZE_MS: u32 = 180;
 const PIP_BLINK_MS: u32 = 160;
 const PIP_THINK_MS: u32 = 240;
 const REST_PERIODIC_MS: u32 = 45_000;
@@ -112,6 +114,8 @@ static PIP_ALERT_UNTIL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::Ato
 static PIP_LAST_ACTIVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static PIP_THINK_PHASE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 static PIP_GAZE: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(0);
+static PIP_GAZE_X: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(0);
+static PIP_GAZE_Y: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(0);
 static PIP_BEAT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static PIP_LAST_DRAWN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(255);
 static PIP_WORKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -149,16 +153,12 @@ fn current_pip_mood() -> crate::ui::pip::PipMood {
         if last != 0 && now.saturating_sub(last) >= PIP_SLEEP_AFTER_MS {
             PipMood::Sleepy
         } else {
-            // Subtle living personality rhythm (blinks, winks, happy smiles) + live cursor gaze!
+            // Subtle living personality rhythm (blinks, winks, happy smiles).
             let beat = PIP_BEAT.load(Relaxed) % 24;
             match beat {
                 7 => PipMood::Wink,
                 15 | 16 => PipMood::Happy,
-                _ => match PIP_GAZE.load(Relaxed) {
-                    -1 => PipMood::LookLeft,
-                    1 => PipMood::LookRight,
-                    _ => PipMood::Idle,
-                },
+                _ => PipMood::Idle,
             }
         }
     }
@@ -455,14 +455,17 @@ fn draw_indicator(p: &mut Painter, ind: &crate::panels::StripIndicator, slot: Re
 /// The closed island with nothing going on: the time, the day (or what is
 /// left of a running timer), and a dot for unread notifications.
 fn draw_pip_companion(p: &mut Painter, x: f32, y: f32, s: f32, theme: &crate::config::Theme, is_counting: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
     let mood = current_pip_mood();
     let bob = match mood {
         crate::ui::pip::PipMood::Happy => -1.0 * s,
         crate::ui::pip::PipMood::Sleepy => 0.5 * s,
         _ => 0.0,
     };
-    let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
-    crate::ui::pip::draw_pip(p, x, y + bob, s, mood, theme, is_counting || working);
+    let working = PIP_WORKING.load(Relaxed);
+    let gx = (PIP_GAZE_X.load(Relaxed) as f32) * 0.65; // -1.3..=1.3
+    let gy = (PIP_GAZE_Y.load(Relaxed) as f32) * 0.65; // -0.65..=0.65
+    crate::ui::pip::draw_pip_gaze(p, x, y + bob, s, mood, gx, gy, theme, is_counting || working);
 }
 
 fn draw_idle(
@@ -1532,10 +1535,16 @@ impl App {
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, idle_ms, None);
                 let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
                 SetTimer(Some(self.hwnd()), TIMER_PIP, if working { PIP_THINK_MS } else { PIP_INTERVAL_MS }, None);
+                if matches!(self.cfg.current.island.pip_mode, crate::config::PipMode::Smart | crate::config::PipMode::InNotch) {
+                    SetTimer(Some(self.hwnd()), TIMER_GAZE, PIP_GAZE_MS, None);
+                } else {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_GAZE);
+                }
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
                 let _ = KillTimer(Some(self.hwnd()), TIMER_PIP);
                 let _ = KillTimer(Some(self.hwnd()), TIMER_PIP_OPEN);
+                let _ = KillTimer(Some(self.hwnd()), TIMER_GAZE);
                 PIP_BLINK.store(false, std::sync::atomic::Ordering::Relaxed);
             }
             let live = (self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden)
@@ -2733,6 +2742,30 @@ impl App {
                         }
                         let code = mood_code(current_pip_mood());
                         if PIP_LAST_DRAWN.swap(code, Relaxed) != code {
+                            self.redraw();
+                        }
+                    }
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_GAZE => {
+                if self.size == SizeClass::Idle && !self.paused && self.presence != Presence::Hidden {
+                    use std::sync::atomic::Ordering::Relaxed;
+                    let mut pt = windows::Win32::Foundation::POINT::default();
+                    if unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt) }.is_ok() {
+                        let cx = (self.monitor.rect.left + self.monitor.rect.right) / 2;
+                        let cy = self.monitor.rect.top + 16;
+                        let dx = (pt.x - cx) as f32;
+                        let dy = (pt.y - cy) as f32;
+                        let w = (self.monitor.rect.width().max(640) as f32) * 0.42;
+                        let h = (self.monitor.rect.height().max(480) as f32) * 0.65;
+                        let gx = ((dx / w) * 2.0).round().clamp(-2.0, 2.0) as i8;
+                        let gy = if dy > h * 0.45 { 1 } else if dy < 12.0 { -1 } else { 0 };
+                        let old_x = PIP_GAZE_X.swap(gx, Relaxed);
+                        let old_y = PIP_GAZE_Y.swap(gy, Relaxed);
+                        PIP_GAZE.store(gx.signum(), Relaxed);
+                        if gx != old_x || gy != old_y {
+                            touch_pip_active();
                             self.redraw();
                         }
                     }

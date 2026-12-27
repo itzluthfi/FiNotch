@@ -789,19 +789,13 @@ Send	भेजें
 Thinking…	सोच रहा है…
 AI provider & key	AI प्रदाता और कुंजी
 API key cleared.	API कुंजी हटाई गई।
-API key saved (DPAPI).	API कुंजी सहेजी गई (DPAPI)।
 Ask FiNotch	FiNotch से पूछें
 Clear key	कुंजी हटाएँ
 Clipboard has no http(s) URL.	क्लिपबोर्ड में http(s) URL नहीं है।
 Clipboard is empty.	क्लिपबोर्ड खाली है।
-Couldn't save API key.	API कुंजी सहेजी नहीं जा सकी।
 Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)	Gemini, OpenAI, OpenRouter, Ollama या 9Router (DPAPI)
 Inline chat & quick commands inside the AI tab	AI टैब में चैट और त्वरित कमांड
-Key saved (DPAPI)	कुंजी सहेजी गई (DPAPI)
 No API key	कोई API कुंजी नहीं
-Paste URL	URL पेस्ट करें
-Paste key	कुंजी पेस्ट करें
-Paste model	मॉडल पेस्ट करें
 Smart hides during music and focus	Smart hides during music and focus
 Smart	Smart
 In notch	In notch
@@ -837,5 +831,8 @@ Roam	Roam
 Stay	Stay
 Sleep	Sleep
 Test connection	Test connection
+Paste	Paste
+Save	Save
+Click any preview to switch live (right-click pet for custom data\pets\active.png)	Click any preview to switch live (right-click pet for custom data\pets\active.png)
+Glass	Glass
 Pet skin	Pet skin
-13 real open-source oneko skins (right-click pet for all 13 + custom active.png)	13 real open-source oneko skins (right-click pet for all 13 + custom active.png)

@@ -129,7 +129,18 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
         let color = if selected { theme.text } else { theme.subtext };
         // The dot's room is below the icon, so the icon's middle is not the cell's.
         let icon = RectF { h: TAB_SIZE - 6.0, ..r };
-        p.icon(id.glyph(), icon, 15.0, color);
+        if id == PanelId::Ai {
+            // Represent Ask FiNotch with our glass-cat mascot instead of a generic robot glyph.
+            let s = 0.88;
+            let pw = 18.0 * s;
+            let ph = 15.0 * s;
+            let px = icon.x + (icon.w - pw) / 2.0;
+            let py = icon.y + (icon.h - ph) / 2.0;
+            let cat_theme = crate::config::Theme { text: color, accent: if selected { theme.accent } else { color }, ..theme.clone() };
+            crate::ui::pip::draw_pip(p, px, py, s, if selected { crate::ui::pip::PipMood::Happy } else { crate::ui::pip::PipMood::Idle }, &cat_theme, selected);
+        } else {
+            p.icon(id.glyph(), icon, 15.0, color);
+        }
         p.light_as(RectF { x: icon.x + 1.0, w: icon.w - 2.0, ..icon }, TAB_LIGHT_R);
         hits.push(HitRegion { rect: r, action: Action::SelectTab(id), drag: false });
         x += step;

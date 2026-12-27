@@ -616,13 +616,12 @@ impl AiPanel {
         {
             last.content = format!("Translate this concisely into {target_lang}. Reply with only the translation:\n{body}");
         }
-        let key = chat::load_key();
         let tx = ctx.tx.clone();
         self.busy = true;
         std::thread::Builder::new()
             .name("finotch-ai".into())
             .spawn(move || {
-                let answer = chat::send(&endpoint, &model, key.as_deref(), &history);
+                let answer = chat::send_with_rotation(&endpoint, &model, &history).map(|(reply, _, _)| reply);
                 tx.send(AppEvent::AiReply { seq, answer });
             })
             .ok();
