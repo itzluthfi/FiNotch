@@ -803,15 +803,22 @@ No API key	Sin clave API
 Paste URL	Pegar URL
 Paste key	Pegar clave
 Paste model	Pegar modelo
-Pip companion	Pip companion
 Smart hides during music and focus	Smart hides during music and focus
 Smart	Smart
 In notch	In notch
 Test	Test
 Connection OK.	Connection OK.
 Connection failed.	Connection failed.
-Floating Pet	Floating Pet
 Copy MCP	Copy MCP
 MCP JSON copied.	MCP JSON copied.
 Set key	Set key
 Setup Gemini / 9Router / API key	Setup Gemini / 9Router / API key
+Idle bar format	Idle bar format
+Choose Clock, CPU/RAM, Battery, Prayer, or edit idle_template in config.toml	Choose Clock, CPU/RAM, Battery, Prayer, or edit idle_template in config.toml
+Clock · CPU · RAM	Clock · CPU · RAM
+CPU · RAM	CPU · RAM
+Clock · Prayer	Clock · Prayer
+Clock · Battery	Clock · Battery
+Time only	Time only
+Cat companion	Cat companion
+Floating Cat	Floating Cat

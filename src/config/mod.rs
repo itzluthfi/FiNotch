@@ -220,8 +220,12 @@ pub struct IslandCfg {
     pub edge_highlight: bool,
     /// Custom ordering of cards inside the Widgets / Home tab.
     pub home_widgets: Vec<String>,
-    /// Visibility mode for the living Pip companion inside the idle notch.
+    /// Visibility mode for the living Pip cat companion inside the idle notch.
     pub pip_mode: PipMode,
+    /// Optional custom token template for the idle top notch (e.g. `"{time} · CPU {cpu} · RAM {ram}"`).
+    /// Empty string uses the default clock + date view.
+    #[serde(default)]
+    pub idle_template: String,
 }
 
 /// Bounds for `[island] clock_size` (percent).
@@ -266,6 +270,7 @@ impl Default for IslandCfg {
             edge_highlight: false,
             home_widgets: Vec::new(),
             pip_mode: PipMode::Smart,
+            idle_template: String::new(),
         }
     }
 }

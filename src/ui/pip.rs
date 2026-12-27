@@ -1,5 +1,6 @@
-//! Shared vector renderer for FiNotch's horned smoked-glass mascot (`Pip`).
-//! Used across the idle top notch, Settings sidebar badge, and Ask FiNotch chat.
+//! Shared vector renderer for FiNotch's glass-cat mascot (`Pip`).
+//! Sleek cat ears (not horns), inner-ear tint, optional whiskers at larger sizes,
+//! and expressive moods used across the idle top notch, Settings sidebar, and Tanya AI.
 
 use windows::Foundation::Numerics::Vector2;
 
@@ -11,42 +12,72 @@ use crate::ui::painter::Painter;
 pub enum PipMood {
     Idle,
     Blink,
+    Wink,
     Happy,
+    LookLeft,
+    LookRight,
     Listening,
     Thinking(u8),
     Alert,
     Sleepy,
 }
 
-/// Draws the horned smoked-glass `Pip` silhouette at `(x, y)` (base 18×15 DIP × `s`).
+/// Draws the smoked-glass cat `Pip` silhouette at `(x, y)` (base 18×15 DIP × `s`).
 pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &Theme, accent_eyes: bool) {
+    // Sleek glass cat head with pointed-rounded cat ears (not horns).
     let pts = [
-        Vector2 { x: x + 2.8 * s, y: y + 5.2 * s },
-        Vector2 { x: x + 4.8 * s, y: y + 0.9 * s },
-        Vector2 { x: x + 7.6 * s, y: y + 4.2 * s },
-        Vector2 { x: x + 10.4 * s, y: y + 4.2 * s },
-        Vector2 { x: x + 13.2 * s, y: y + 0.9 * s },
-        Vector2 { x: x + 15.2 * s, y: y + 5.2 * s },
-        Vector2 { x: x + 17.2 * s, y: y + 9.2 * s },
-        Vector2 { x: x + 15.8 * s, y: y + 13.8 * s },
-        Vector2 { x: x + 9.0 * s, y: y + 14.8 * s },
-        Vector2 { x: x + 2.2 * s, y: y + 13.8 * s },
-        Vector2 { x: x + 0.8 * s, y: y + 9.2 * s },
+        Vector2 { x: x + 2.6 * s, y: y + 5.6 * s },
+        Vector2 { x: x + 3.9 * s, y: y + 1.0 * s },
+        Vector2 { x: x + 7.2 * s, y: y + 4.3 * s },
+        Vector2 { x: x + 10.8 * s, y: y + 4.3 * s },
+        Vector2 { x: x + 14.1 * s, y: y + 1.0 * s },
+        Vector2 { x: x + 15.4 * s, y: y + 5.6 * s },
+        Vector2 { x: x + 17.3 * s, y: y + 9.4 * s },
+        Vector2 { x: x + 15.7 * s, y: y + 13.8 * s },
+        Vector2 { x: x + 9.0 * s, y: y + 14.9 * s },
+        Vector2 { x: x + 2.3 * s, y: y + 13.8 * s },
+        Vector2 { x: x + 0.7 * s, y: y + 9.4 * s },
     ];
     let fill = match mood {
-        PipMood::Happy | PipMood::Thinking(_) if accent_eyes => Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x22),
+        PipMood::Happy | PipMood::Wink | PipMood::Thinking(_) if accent_eyes => Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x24),
         PipMood::Alert => Rgba(0xFF, 0x7A, 0x7A, 0x1E),
-        _ => Rgba(theme.text.0, theme.text.1, theme.text.2, 0x22),
+        _ => Rgba(theme.text.0, theme.text.1, theme.text.2, 0x24),
     };
     let rim = match mood {
-        PipMood::Alert => Rgba(0xFF, 0x8A, 0x8A, 0x90),
-        PipMood::Thinking(_) => Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x92),
-        _ => Rgba(theme.text.0, theme.text.1, theme.text.2, 0x7A),
+        PipMood::Alert => Rgba(0xFF, 0x8A, 0x8A, 0x94),
+        PipMood::Thinking(_) | PipMood::Wink => Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x94),
+        _ => Rgba(theme.text.0, theme.text.1, theme.text.2, 0x82),
     };
     p.fill_polygon(&pts, fill);
+
+    // Subtle soft inner cat ears.
+    let inner_c = Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x2C);
+    let left_ear = [
+        Vector2 { x: x + 3.6 * s, y: y + 4.9 * s },
+        Vector2 { x: x + 4.3 * s, y: y + 2.3 * s },
+        Vector2 { x: x + 6.1 * s, y: y + 4.4 * s },
+    ];
+    let right_ear = [
+        Vector2 { x: x + 14.4 * s, y: y + 4.9 * s },
+        Vector2 { x: x + 13.7 * s, y: y + 2.3 * s },
+        Vector2 { x: x + 11.9 * s, y: y + 4.4 * s },
+    ];
+    p.fill_polygon(&left_ear, inner_c);
+    p.fill_polygon(&right_ear, inner_c);
+
     let mut loop_pts = pts.to_vec();
     loop_pts.push(pts[0]);
     p.stroke(&loop_pts, 0.95 * s, rim);
+
+    // Delicate cat whiskers when rendered medium/large (Settings badge, Tanya AI).
+    if s >= 1.25 {
+        let wc = Rgba(theme.text.0, theme.text.1, theme.text.2, 0x48);
+        let ws = 0.55 * s;
+        p.stroke(&[Vector2 { x: x + 2.1 * s, y: y + 10.2 * s }, Vector2 { x: x + 0.1 * s, y: y + 9.7 * s }], ws, wc);
+        p.stroke(&[Vector2 { x: x + 2.2 * s, y: y + 11.6 * s }, Vector2 { x: x + 0.2 * s, y: y + 12.1 * s }], ws, wc);
+        p.stroke(&[Vector2 { x: x + 15.9 * s, y: y + 10.2 * s }, Vector2 { x: x + 17.9 * s, y: y + 9.7 * s }], ws, wc);
+        p.stroke(&[Vector2 { x: x + 15.8 * s, y: y + 11.6 * s }, Vector2 { x: x + 17.8 * s, y: y + 12.1 * s }], ws, wc);
+    }
 
     let eye_c = match mood {
         PipMood::Alert => Rgba(0xFF, 0x96, 0x96, 0xFF),
@@ -70,6 +101,15 @@ pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &
             p.stroke(&left_arc, 1.35 * s, eye_c);
             p.stroke(&right_arc, 1.35 * s, eye_c);
         }
+        PipMood::Wink => {
+            let left_arc = [
+                Vector2 { x: x + 4.7 * s, y: y + 9.6 * s },
+                Vector2 { x: x + 6.3 * s, y: y + 7.2 * s },
+                Vector2 { x: x + 7.9 * s, y: y + 9.6 * s },
+            ];
+            p.stroke(&left_arc, 1.3 * s, eye_c);
+            p.round_rect(RectF { x: x + 10.6 * s, y: y + 6.9 * s, w: 2.15 * s, h: 4.2 * s }, 1.08 * s, eye_c);
+        }
         PipMood::Blink => {
             let eye_h = 1.15 * s;
             let eye_y = y + 8.4 * s;
@@ -78,26 +118,34 @@ pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &
         }
         PipMood::Sleepy => {
             let eye_h = 1.1 * s;
-            let eye_y = y + 9.1 * s;
-            p.round_rect(RectF { x: x + 4.9 * s, y: eye_y, w: 2.8 * s, h: eye_h }, eye_h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0xB0));
-            p.round_rect(RectF { x: x + 10.3 * s, y: eye_y, w: 2.8 * s, h: eye_h }, eye_h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0xB0));
+            let eye_y = y + 9.2 * s;
+            p.round_rect(RectF { x: x + 4.9 * s, y: eye_y, w: 2.8 * s, h: eye_h }, eye_h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0xB5));
+            p.round_rect(RectF { x: x + 10.3 * s, y: eye_y, w: 2.8 * s, h: eye_h }, eye_h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0xB5));
+        }
+        PipMood::LookLeft | PipMood::LookRight => {
+            let shift = if mood == PipMood::LookLeft { -1.25 * s } else { 1.25 * s };
+            let eye_w = 2.15 * s;
+            let eye_h = 4.2 * s;
+            let eye_y = y + 6.9 * s;
+            p.round_rect(RectF { x: x + 5.2 * s + shift, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
+            p.round_rect(RectF { x: x + 10.7 * s + shift, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
         }
         PipMood::Listening => {
-            let eye_w = 2.25 * s;
-            let eye_h = 4.6 * s;
-            let eye_y = y + 7.1 * s;
-            p.round_rect(RectF { x: x + 5.1 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
-            p.round_rect(RectF { x: x + 10.65 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
+            let eye_w = 2.3 * s;
+            let eye_h = 4.7 * s;
+            let eye_y = y + 6.8 * s;
+            p.round_rect(RectF { x: x + 5.0 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
+            p.round_rect(RectF { x: x + 10.7 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
         }
         PipMood::Thinking(phase) => {
             let shift = match phase % 4 {
-                0 => -0.7,
+                0 => -0.8,
                 1 => 0.0,
-                2 => 0.7,
+                2 => 0.8,
                 _ => 0.0,
             } * s;
             let pulse = if phase % 2 == 0 { 1.0 } else { 0.78 };
-            let r = 1.25 * s * pulse;
+            let r = 1.3 * s * pulse;
             p.circle(x + 6.3 * s + shift, y + 8.7 * s, r, eye_c);
             p.circle(x + 11.7 * s + shift, y + 8.7 * s, r, eye_c);
         }
@@ -114,21 +162,30 @@ pub fn draw_pip(p: &mut Painter, x: f32, y: f32, s: f32, mood: PipMood, theme: &
         }
     }
 
-    // Mouth / status indicator pill.
+    // Tiny cat nose/smile mark.
     let bar_c = match mood {
         PipMood::Alert => Rgba(0xFF, 0x86, 0x86, 0xE0),
-        PipMood::Happy | PipMood::Thinking(_) | PipMood::Listening => theme.accent,
+        PipMood::Happy | PipMood::Wink | PipMood::Thinking(_) | PipMood::Listening => theme.accent,
         _ if accent_eyes => theme.accent,
         _ => Rgba(theme.text.0, theme.text.1, theme.text.2, 0x90),
     };
     match mood {
-        PipMood::Alert => p.circle(x + 9.0 * s, y + 12.2 * s, 1.1 * s, bar_c),
-        PipMood::Happy => p.round_rect(RectF { x: x + 6.7 * s, y: y + 11.9 * s, w: 4.6 * s, h: 1.2 * s }, 0.6 * s, bar_c),
-        _ => p.round_rect(RectF { x: x + 7.1 * s, y: y + 12.1 * s, w: 3.8 * s, h: 1.1 * s }, 0.55 * s, bar_c),
+        PipMood::Alert => p.circle(x + 9.0 * s, y + 12.2 * s, 1.05 * s, bar_c),
+        PipMood::Happy | PipMood::Wink => {
+            let w_smile = [
+                Vector2 { x: x + 7.2 * s, y: y + 11.9 * s },
+                Vector2 { x: x + 8.2 * s, y: y + 12.9 * s },
+                Vector2 { x: x + 9.0 * s, y: y + 12.0 * s },
+                Vector2 { x: x + 9.8 * s, y: y + 12.9 * s },
+                Vector2 { x: x + 10.8 * s, y: y + 11.9 * s },
+            ];
+            p.stroke(&w_smile, 0.9 * s, bar_c);
+        }
+        _ => p.round_rect(RectF { x: x + 7.6 * s, y: y + 12.0 * s, w: 2.8 * s, h: 1.05 * s }, 0.52 * s, bar_c),
     }
 }
 
-/// Draws the smoked-glass rounded square badge with horned `Pip` inside (Settings sidebar).
+/// Draws the smoked-glass rounded square badge with cat `Pip` inside (Settings sidebar).
 pub fn draw_pip_badge(p: &mut Painter, badge: RectF, theme: &Theme) {
     p.round_rect(badge, badge.w * 0.27, Rgba(0x1D, 0x20, 0x26, 0xF2));
     p.round_rect_stroke(badge, badge.w * 0.27, 1.0, Rgba(0xFF, 0xFF, 0xFF, 0x3A));
@@ -147,11 +204,14 @@ mod tests {
     #[test]
     fn all_pip_moods_render_cleanly() {
         let theme = Theme::default();
-        crate::ui::painter::shot::take("pip_moods", 220, 48, |p| {
+        crate::ui::painter::shot::take("pip_moods", 290, 48, |p| {
             let moods = [
                 PipMood::Idle,
                 PipMood::Blink,
+                PipMood::Wink,
                 PipMood::Happy,
+                PipMood::LookLeft,
+                PipMood::LookRight,
                 PipMood::Listening,
                 PipMood::Thinking(1),
                 PipMood::Alert,

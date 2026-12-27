@@ -101,15 +101,18 @@ const TIMER_REST: usize = 16;
 /// Subtle living Pip eye blink inside the closed idle pill (zero CPU when open/hidden).
 const TIMER_PIP: usize = 20;
 const TIMER_PIP_OPEN: usize = 21;
-const PIP_INTERVAL_MS: u32 = 4200;
-const PIP_BLINK_MS: u32 = 150;
-const PIP_THINK_MS: u32 = 280;
+const PIP_INTERVAL_MS: u32 = 420;
+const PIP_BLINK_MS: u32 = 160;
+const PIP_THINK_MS: u32 = 240;
 const PIP_SLEEP_AFTER_MS: u64 = 5 * 60 * 1000;
 static PIP_BLINK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static PIP_HAPPY_UNTIL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static PIP_ALERT_UNTIL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static PIP_LAST_ACTIVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static PIP_THINK_PHASE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+static PIP_GAZE: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(0);
+static PIP_BEAT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static PIP_LAST_DRAWN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(255);
 static PIP_WORKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn pip_now_ms() -> u64 {
@@ -129,23 +132,49 @@ pub(crate) fn trigger_pip_alert(duration_ms: u64) {
     PIP_ALERT_UNTIL_MS.store(now.saturating_add(duration_ms), std::sync::atomic::Ordering::Relaxed);
 }
 fn current_pip_mood() -> crate::ui::pip::PipMood {
+    use crate::ui::pip::PipMood;
     use std::sync::atomic::Ordering::Relaxed;
     let now = pip_now_ms();
     if PIP_WORKING.load(Relaxed) {
-        crate::ui::pip::PipMood::Thinking(PIP_THINK_PHASE.load(Relaxed))
+        PipMood::Thinking(PIP_THINK_PHASE.load(Relaxed))
     } else if now < PIP_ALERT_UNTIL_MS.load(Relaxed) {
-        crate::ui::pip::PipMood::Alert
+        PipMood::Alert
     } else if now < PIP_HAPPY_UNTIL_MS.load(Relaxed) {
-        crate::ui::pip::PipMood::Happy
+        PipMood::Happy
     } else if PIP_BLINK.load(Relaxed) {
-        crate::ui::pip::PipMood::Blink
+        PipMood::Blink
     } else {
         let last = PIP_LAST_ACTIVE_MS.load(Relaxed);
         if last != 0 && now.saturating_sub(last) >= PIP_SLEEP_AFTER_MS {
-            crate::ui::pip::PipMood::Sleepy
+            PipMood::Sleepy
         } else {
-            crate::ui::pip::PipMood::Idle
+            // Subtle living personality rhythm (blinks, winks, happy smiles) + live cursor gaze!
+            let beat = PIP_BEAT.load(Relaxed) % 24;
+            match beat {
+                7 => PipMood::Wink,
+                15 | 16 => PipMood::Happy,
+                _ => match PIP_GAZE.load(Relaxed) {
+                    -1 => PipMood::LookLeft,
+                    1 => PipMood::LookRight,
+                    _ => PipMood::Idle,
+                },
+            }
         }
+    }
+}
+fn mood_code(m: crate::ui::pip::PipMood) -> u8 {
+    use crate::ui::pip::PipMood;
+    match m {
+        PipMood::Idle => 0,
+        PipMood::Blink => 1,
+        PipMood::Wink => 2,
+        PipMood::Happy => 3,
+        PipMood::LookLeft => 4,
+        PipMood::LookRight => 5,
+        PipMood::Listening => 6,
+        PipMood::Thinking(p) => 10 + (p % 4),
+        PipMood::Alert => 7,
+        PipMood::Sleepy => 8,
     }
 }
 /// How long after it closes (and after the start).
@@ -445,11 +474,18 @@ fn draw_idle(
     scale: f32,
     pip_mode: crate::config::PipMode,
     in_music: bool,
+    idle_template: &str,
+    prayer_place: &str,
 ) {
-    let time = clock::clock_text().0;
+    let custom = idle_template.trim();
     let is_counting = countdown.is_some();
+    let (time, day) = if !custom.is_empty() && !in_music {
+        let line = crate::ui::idle_text::format_custom(custom, date, countdown.as_deref(), prayer_place);
+        (line, String::new())
+    } else {
+        (clock::clock_text().0, countdown.unwrap_or_else(|| clock::day_text(date)))
+    };
     let soft_color = if is_counting { theme.accent } else { theme.subtext };
-    let day = countdown.unwrap_or_else(|| clock::day_text(date));
     let base_text = IDLE_TEXT * scale;
     let base_gap = IDLE_GAP * scale;
     let base_pad = IDLE_PAD * scale;
@@ -1272,7 +1308,9 @@ impl App {
                 }
                 SizeClass::Idle => {
                     let dot = panels.iter().find_map(|p| p.strip_indicator());
-                    draw_idle(p, full, &theme, date, dot, panels.iter().find_map(|p| p.countdown()), clock_scale, pip_mode, false);
+                    let tmpl = self.cfg.current.island.idle_template.as_str();
+                    let place = self.cfg.current.widgets.place.as_str();
+                    draw_idle(p, full, &theme, date, dot, panels.iter().find_map(|p| p.countdown()), clock_scale, pip_mode, false, tmpl, place);
                 }
                 SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
@@ -1290,7 +1328,8 @@ impl App {
                             LiveMiddle::Title => draw_live_title(p, live_title_area(full), l, &theme),
                             LiveMiddle::Clock => {
                                 let dot = panels.iter().find_map(|p| p.strip_indicator());
-                                draw_idle(p, live_title_area(full), &theme, date, dot, panels.iter().find_map(|p| p.countdown()), 1.0, pip_mode, true);
+                                let place = self.cfg.current.widgets.place.as_str();
+                                draw_idle(p, live_title_area(full), &theme, date, dot, panels.iter().find_map(|p| p.countdown()), 1.0, pip_mode, true, "", place);
                             }
                             LiveMiddle::Empty => {}
                         }
@@ -1465,7 +1504,9 @@ impl App {
             }
             if self.shows_clock() {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
-                SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
+                let fast_idle = crate::ui::idle_text::needs_fast_tick(&self.cfg.current.island.idle_template);
+                let idle_ms = if counting { COUNTDOWN_MS } else if fast_idle { 1500 } else { clock::delay_now() };
+                SetTimer(Some(self.hwnd()), TIMER_IDLE, idle_ms, None);
                 let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
                 SetTimer(Some(self.hwnd()), TIMER_PIP, if working { PIP_THINK_MS } else { PIP_INTERVAL_MS }, None);
             } else {
@@ -2638,15 +2679,31 @@ impl App {
             }
             WM_TIMER if wparam.0 == TIMER_PIP => {
                 if self.size == SizeClass::Idle && !self.paused && self.presence != Presence::Hidden {
-                    if PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed) {
-                        let next = PIP_THINK_PHASE.load(std::sync::atomic::Ordering::Relaxed).wrapping_add(1) % 4;
-                        PIP_THINK_PHASE.store(next, std::sync::atomic::Ordering::Relaxed);
+                    use std::sync::atomic::Ordering::Relaxed;
+                    if PIP_WORKING.load(Relaxed) {
+                        let next = PIP_THINK_PHASE.load(Relaxed).wrapping_add(1) % 4;
+                        PIP_THINK_PHASE.store(next, Relaxed);
                         self.redraw();
                     } else {
-                        PIP_BLINK.store(true, std::sync::atomic::Ordering::Relaxed);
-                        self.redraw();
-                        unsafe {
-                            SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                        // Subtle cursor gaze tracking relative to the top notch center.
+                        let mut pt = windows::Win32::Foundation::POINT::default();
+                        if unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt) }.is_ok() {
+                            let cx = (self.monitor.rect.left + self.monitor.rect.right) / 2;
+                            let gaze: i8 = if pt.x < cx - 120 { -1 } else if pt.x > cx + 120 { 1 } else { 0 };
+                            if gaze != PIP_GAZE.swap(gaze, Relaxed) {
+                                touch_pip_active();
+                            }
+                        }
+                        let beat = PIP_BEAT.fetch_add(1, Relaxed).wrapping_add(1);
+                        if beat % 10 == 0 {
+                            PIP_BLINK.store(true, Relaxed);
+                            unsafe {
+                                SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                            }
+                        }
+                        let code = mood_code(current_pip_mood());
+                        if PIP_LAST_DRAWN.swap(code, Relaxed) != code {
+                            self.redraw();
                         }
                     }
                 }
@@ -3635,6 +3692,6 @@ mod tests {
     #[ignore = "a picture for the README"]
     fn picture_closed() {
         let theme = crate::config::Theme::default();
-        crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, ClockDate::Day, None, None, 1.0, crate::config::PipMode::Smart, false));
+        crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, ClockDate::Day, None, None, 1.0, crate::config::PipMode::Smart, false, "", ""));
     }
 }

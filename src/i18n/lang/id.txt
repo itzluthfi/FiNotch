@@ -796,15 +796,22 @@ No API key	Belum ada kunci API
 Paste URL	Tempel URL
 Paste key	Tempel kunci
 Paste model	Tempel model
-Pip companion	Karakter Pip
 Smart hides during music and focus	Mode pintar sembunyi saat musik & fokus
 Smart	Pintar
 In notch	Di notch
 Test	Uji
 Connection OK.	Koneksi OK.
 Connection failed.	Koneksi gagal.
-Floating Pet	Pet melayang
 Copy MCP	Salin MCP
 MCP JSON copied.	JSON MCP disalin.
 Set key	Atur kunci
 Setup Gemini / 9Router / API key	Atur Gemini / 9Router / API key
+Idle bar format	Format bar idle
+Choose Clock, CPU/RAM, Battery, Prayer, or edit idle_template in config.toml	Pilih Jam, CPU/RAM, Baterai, Sholat, atau isi idle_template di config.toml
+Clock · CPU · RAM	Jam · CPU · RAM
+CPU · RAM	CPU · RAM
+Clock · Prayer	Jam · Sholat
+Clock · Battery	Jam · Baterai
+Time only	Jam saja
+Cat companion	Kucing pendamping
+Floating Cat	Kucing melayang

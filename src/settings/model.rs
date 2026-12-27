@@ -271,7 +271,32 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Gap from top"), k!("Floating shape only"), slider("island", "top_offset", 0.0, 24.0, 1.0, "", |c| c.island.top_offset)),
                 row(k!("Edge highlight"), k!("Subtle frosted glass border"), toggle("island", "edge_highlight", |c| c.island.edge_highlight)),
                 row(
-                    k!("Pip companion"),
+                    k!("Idle bar format"),
+                    k!("Choose Clock, CPU/RAM, Battery, Prayer, or edit idle_template in config.toml"),
+                    Control::Choice {
+                        table: "island",
+                        key: "idle_template",
+                        options: &[
+                            ("", k!("Clock")),
+                            ("{time} · CPU {cpu} · RAM {ram}", k!("Clock · CPU · RAM")),
+                            ("CPU {cpu} · RAM {ram}", k!("CPU · RAM")),
+                            ("{time} · {prayer}", k!("Clock · Prayer")),
+                            ("{time} · {bat}", k!("Clock · Battery")),
+                            ("{time}", k!("Time only")),
+                        ],
+                        get: |c| match c.island.idle_template.trim() {
+                            "" => "",
+                            "{time} · CPU {cpu} · RAM {ram}" => "{time} · CPU {cpu} · RAM {ram}",
+                            "CPU {cpu} · RAM {ram}" => "CPU {cpu} · RAM {ram}",
+                            "{time} · {prayer}" => "{time} · {prayer}",
+                            "{time} · {bat}" => "{time} · {bat}",
+                            "{time}" => "{time}",
+                            _ => "",
+                        },
+                    },
+                ),
+                row(
+                    k!("Cat companion"),
                     k!("Smart hides during music and focus"),
                     Control::Choice {
                         table: "island",
@@ -279,7 +304,7 @@ pub fn pages() -> Vec<Page> {
                         options: &[
                             ("smart", k!("Smart")),
                             ("in_notch", k!("In notch")),
-                            ("floating", k!("Floating Pet")),
+                            ("floating", k!("Floating Cat")),
                             ("off", k!("Off")),
                         ],
                         get: |c| match c.island.pip_mode {
@@ -827,7 +852,7 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..14]);
         // The theme cards stand alone; sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..15]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..16]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

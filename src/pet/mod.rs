@@ -44,6 +44,46 @@ const FRAME_MS: u32 = 80;
 const MENU_RETURN: u32 = 1;
 const MENU_FOLDER: u32 = 2;
 const MENU_HIDE: u32 = 3;
+const MENU_MODE_FOLLOW: u32 = 10;
+const MENU_MODE_ROAM: u32 = 11;
+const MENU_MODE_STAY: u32 = 12;
+const MENU_MODE_SLEEP: u32 = 13;
+const MENU_COAT_GLASS: u32 = 20;
+const MENU_COAT_BLACK: u32 = 21;
+const MENU_COAT_WHITE: u32 = 22;
+const MENU_COAT_ORANGE: u32 = 23;
+const MENU_COAT_TUXEDO: u32 = 24;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PetBehavior {
+    #[default]
+    Follow,
+    Roam,
+    Stay,
+    Sleep,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CatCoat {
+    #[default]
+    Glass,
+    Black,
+    White,
+    Orange,
+    Tuxedo,
+}
+
+impl CatCoat {
+    fn palette(self, accent: Rgba) -> ((u8, u8, u8, u8), (u8, u8, u8, u8), (u8, u8, u8)) {
+        match self {
+            CatCoat::Glass => ((24, 26, 32, 224), (240, 244, 250, 175), (245, 247, 250)),
+            CatCoat::Black => ((16, 17, 20, 248), (110, 114, 124, 180), (accent.0, accent.1, accent.2)),
+            CatCoat::White => ((244, 245, 248, 246), (170, 176, 188, 190), (28, 32, 40)),
+            CatCoat::Orange => ((232, 146, 70, 246), (255, 214, 168, 200), (36, 26, 20)),
+            CatCoat::Tuxedo => ((20, 22, 28, 246), (245, 247, 250, 220), (245, 247, 250)),
+        }
+    }
+}
 
 /// 9-row Codex / `petdex.dev` animation states (MIT `crafter-station/petdex`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -123,19 +163,29 @@ pub fn pets_dir() -> PathBuf {
     data_dir().join("pets")
 }
 
-/// Renders FiNotch's original glass-eared `Pip` vector directly into premultiplied BGRA (`0 KB` asset).
-fn draw_pip_bgra(buf: &mut [u8], w: i32, h: i32, state: PetState, frame: usize, accent: Rgba) {
+/// Renders FiNotch's original glass-cat `Pip` vector directly into premultiplied BGRA (`0 KB` asset).
+fn draw_pip_bgra(buf: &mut [u8], w: i32, h: i32, state: PetState, frame: usize, accent: Rgba, coat: CatCoat, sleeping: bool) {
     buf.fill(0);
     let wf = w as f32;
     let hf = h as f32;
-    let bob = match state {
-        PetState::Jumping => -5.0 * ((frame as f32) * 0.9).sin().abs(),
-        PetState::Running | PetState::RunningLeft | PetState::RunningRight => -2.5 * ((frame as f32) * 1.4).sin().abs(),
-        _ => (frame as f32 * 0.14).sin() * 1.6,
+    let bob = if sleeping {
+        (frame as f32 * 0.08).sin() * 0.8
+    } else {
+        match state {
+            PetState::Jumping => -5.0 * ((frame as f32) * 0.9).sin().abs(),
+            PetState::Running | PetState::RunningLeft | PetState::RunningRight => -2.8 * ((frame as f32) * 1.4).sin().abs(),
+            _ => (frame as f32 * 0.14).sin() * 1.6,
+        }
     };
-    let happy = matches!(state, PetState::Waving | PetState::Review | PetState::Jumping);
-    let working = matches!(state, PetState::Running | PetState::Waiting);
-    let blink = state == PetState::Idle && (frame % 48 == 46 || frame % 48 == 47);
+    let happy = !sleeping && matches!(state, PetState::Waving | PetState::Review | PetState::Jumping);
+    let working = !sleeping && matches!(state, PetState::Running | PetState::Waiting);
+    let blink = !sleeping && state == PetState::Idle && (frame % 44 >= 42);
+    let gaze: f32 = match state {
+        PetState::RunningLeft => -3.5,
+        PetState::RunningRight => 3.5,
+        _ => 0.0,
+    };
+    let ((fr, fg, fb, fa), (rr, rg, rb, ra), default_eye) = coat.palette(accent);
 
     let set_px = |buf: &mut [u8], x: i32, y: i32, r: u8, g: u8, b: u8, a: u8| {
         if x < 0 || y < 0 || x >= w || y >= h || a == 0 {
@@ -184,24 +234,34 @@ fn draw_pip_bgra(buf: &mut [u8], w: i32, h: i32, state: PetState, frame: usize, 
             let re_d = (re_x * re_x + re_y * re_y).sqrt() + (py - (cy - 30.0)).max(0.0) * 0.01;
             let d = body_d.min(le_d).min(re_d);
             if d < 1.0 {
-                // Dark frosted obsidian fill with bright 1.5px glass rim
                 let rim = d > 0.90;
                 if rim {
-                    set_px(buf, x, y, 240, 244, 250, 175);
+                    set_px(buf, x, y, rr, rg, rb, ra);
+                } else if coat == CatCoat::Tuxedo && py > cy + 6.0 && (px - cx).abs() < 11.0 {
+                    set_px(buf, x, y, 245, 247, 250, 245);
                 } else {
-                    set_px(buf, x, y, 24, 26, 32, 224);
+                    set_px(buf, x, y, fr, fg, fb, fa);
                 }
             }
         }
     }
 
-    // Eyes & tiny mouth
-    let (er, eg, eb) = if working { (accent.0, accent.1, accent.2) } else { (245, 247, 250) };
-    let eye_lx = cx - 10.5;
-    let eye_rx = cx + 10.5;
+    // Eyes & tiny cat mouth
+    let (er, eg, eb) = if working { (accent.0, accent.1, accent.2) } else { default_eye };
+    let eye_lx = cx - 10.5 + gaze;
+    let eye_rx = cx + 10.5 + gaze;
     let eye_y = cy - 2.0;
 
-    if happy {
+    if sleeping {
+        for x in ((eye_lx - 4.0) as i32)..=((eye_lx + 4.0) as i32) {
+            set_px(buf, x, eye_y as i32 + 2, er, eg, eb, 210);
+            set_px(buf, x, eye_y as i32 + 3, er, eg, eb, 210);
+        }
+        for x in ((eye_rx - 4.0) as i32)..=((eye_rx + 4.0) as i32) {
+            set_px(buf, x, eye_y as i32 + 2, er, eg, eb, 210);
+            set_px(buf, x, eye_y as i32 + 3, er, eg, eb, 210);
+        }
+    } else if happy {
         // Expressive `^ ^` eyes
         for off in -5..=5 {
             let fx = off as f32;
@@ -243,6 +303,11 @@ struct PetRuntime {
     hwnd: HWND,
     owner: isize,
     state: PetState,
+    behavior: PetBehavior,
+    coat: CatCoat,
+    roam_dir: f32,
+    pos_x: f32,
+    pos_y: f32,
     happy_until: u64,
     frame: usize,
     dragging: bool,
@@ -313,6 +378,11 @@ pub fn ensure_started(owner: HWND, accent: Rgba) {
         hwnd,
         owner: owner.0 as isize,
         state: PetState::Idle,
+        behavior: PetBehavior::Follow,
+        coat: CatCoat::Glass,
+        roam_dir: 1.0,
+        pos_x: x as f32,
+        pos_y: y as f32,
         happy_until: 0,
         frame: 0,
         dragging: false,
@@ -364,7 +434,8 @@ fn render_now() {
         if let Some(atlas) = &rt.atlas {
             atlas.blit_frame(&mut rt.buf, PET_SIZE as usize, PET_SIZE as usize, rt.state, rt.frame);
         } else {
-            draw_pip_bgra(&mut rt.buf, PET_SIZE, PET_SIZE, rt.state, rt.frame, rt.accent);
+            let sleeping = rt.behavior == PetBehavior::Sleep;
+            draw_pip_bgra(&mut rt.buf, PET_SIZE, PET_SIZE, rt.state, rt.frame, rt.accent, rt.coat, sleeping);
         }
         unsafe {
             let mem_dc = CreateCompatibleDC(None);
@@ -406,14 +477,34 @@ fn render_now() {
 fn show_menu(hwnd: HWND) {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let _ = AppendMenuW(menu, MF_STRING, MENU_RETURN as usize, w!("Return Pip to notch"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_MODE_FOLLOW as usize, w!("Mode: Follow cursor"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_MODE_ROAM as usize, w!("Mode: Roam"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_MODE_STAY as usize, w!("Mode: Stay"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_MODE_SLEEP as usize, w!("Mode: Sleep"));
+        let _ = AppendMenuW(menu, windows::Win32::UI::WindowsAndMessaging::MF_SEPARATOR, 0, PCWSTR::null());
+        let _ = AppendMenuW(menu, MF_STRING, MENU_COAT_GLASS as usize, w!("Coat: Glass"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_COAT_BLACK as usize, w!("Coat: Black"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_COAT_WHITE as usize, w!("Coat: White"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_COAT_ORANGE as usize, w!("Coat: Orange (Oren)"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_COAT_TUXEDO as usize, w!("Coat: Tuxedo"));
+        let _ = AppendMenuW(menu, windows::Win32::UI::WindowsAndMessaging::MF_SEPARATOR, 0, PCWSTR::null());
+        let _ = AppendMenuW(menu, MF_STRING, MENU_RETURN as usize, w!("Return cat to notch"));
         let _ = AppendMenuW(menu, MF_STRING, MENU_FOLDER as usize, w!("Open pets folder (data\\pets)"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_HIDE as usize, w!("Hide Pip"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_HIDE as usize, w!("Hide cat"));
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
         let cmd = TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, Some(0), hwnd, None).0 as u32;
         let _ = DestroyMenu(menu);
         match cmd {
+            MENU_MODE_FOLLOW => set_behavior(PetBehavior::Follow),
+            MENU_MODE_ROAM => set_behavior(PetBehavior::Roam),
+            MENU_MODE_STAY => set_behavior(PetBehavior::Stay),
+            MENU_MODE_SLEEP => set_behavior(PetBehavior::Sleep),
+            MENU_COAT_GLASS => set_coat(CatCoat::Glass),
+            MENU_COAT_BLACK => set_coat(CatCoat::Black),
+            MENU_COAT_WHITE => set_coat(CatCoat::White),
+            MENU_COAT_ORANGE => set_coat(CatCoat::Orange),
+            MENU_COAT_TUXEDO => set_coat(CatCoat::Tuxedo),
             MENU_RETURN => {
                 let _ = crate::settings::edit::save_key("island", "pip_mode", "\"smart\"");
                 notify_owner();
@@ -434,6 +525,27 @@ fn show_menu(hwnd: HWND) {
     }
 }
 
+fn set_behavior(b: PetBehavior) {
+    PET.with(|slot| {
+        if let Some(rt) = slot.borrow_mut().as_mut() {
+            rt.behavior = b;
+            if b != PetBehavior::Sleep {
+                rt.state = PetState::Idle;
+            }
+        }
+    });
+    render_now();
+}
+
+fn set_coat(c: CatCoat) {
+    PET.with(|slot| {
+        if let Some(rt) = slot.borrow_mut().as_mut() {
+            rt.coat = c;
+        }
+    });
+    render_now();
+}
+
 fn notify_owner() {
     PET.with(|slot| {
         if let Some(rt) = slot.borrow().as_ref() {
@@ -447,15 +559,64 @@ fn notify_owner() {
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TIMER if wp.0 == TIMER_FRAME => {
-            PET.with(|slot| {
-                if let Some(rt) = slot.borrow_mut().as_mut() {
-                    rt.frame = rt.frame.wrapping_add(1);
-                    if rt.happy_until > 0 && unsafe { GetTickCount64() } >= rt.happy_until {
-                        rt.happy_until = 0;
-                        rt.state = PetState::Idle;
-                    }
+            let move_to = PET.with(|slot| {
+                let mut guard = slot.borrow_mut();
+                let rt = guard.as_mut()?;
+                rt.frame = rt.frame.wrapping_add(1);
+                if rt.happy_until > 0 && unsafe { GetTickCount64() } >= rt.happy_until {
+                    rt.happy_until = 0;
+                    rt.state = PetState::Idle;
                 }
+                if rt.dragging {
+                    return None;
+                }
+                let wa = work_area();
+                let max_x = (wa.right - PET_SIZE) as f32;
+                let max_y = (wa.bottom - PET_SIZE) as f32;
+                match rt.behavior {
+                    PetBehavior::Follow => {
+                        let mut pt = POINT::default();
+                        unsafe { let _ = GetCursorPos(&mut pt); }
+                        let tx = (pt.x as f32 - PET_SIZE as f32 * 0.5).clamp(wa.left as f32, max_x);
+                        let ty = (pt.y as f32 - PET_SIZE as f32 * 0.5 + 48.0).clamp(wa.top as f32, max_y);
+                        let dx = tx - rt.pos_x;
+                        let dy = ty - rt.pos_y;
+                        let dist = (dx * dx + dy * dy).sqrt();
+                        if dist > 42.0 {
+                            let step = (dist * 0.14).clamp(1.8, 13.0);
+                            rt.pos_x = (rt.pos_x + (dx / dist) * step).clamp(wa.left as f32, max_x);
+                            rt.pos_y = (rt.pos_y + (dy / dist) * step).clamp(wa.top as f32, max_y);
+                            if rt.happy_until == 0 {
+                                rt.state = if dx < -2.0 { PetState::RunningLeft } else { PetState::RunningRight };
+                            }
+                            return Some((rt.pos_x.round() as i32, rt.pos_y.round() as i32));
+                        } else if rt.happy_until == 0 {
+                            rt.state = PetState::Idle;
+                        }
+                    }
+                    PetBehavior::Roam => {
+                        let nx = rt.pos_x + rt.roam_dir * 2.2;
+                        if nx <= wa.left as f32 {
+                            rt.roam_dir = 1.0;
+                        } else if nx >= max_x {
+                            rt.roam_dir = -1.0;
+                        }
+                        rt.pos_x = nx.clamp(wa.left as f32, max_x);
+                        rt.pos_y = max_y - 10.0;
+                        if rt.happy_until == 0 {
+                            rt.state = if rt.roam_dir < 0.0 { PetState::RunningLeft } else { PetState::RunningRight };
+                        }
+                        return Some((rt.pos_x.round() as i32, rt.pos_y.round() as i32));
+                    }
+                    PetBehavior::Stay | PetBehavior::Sleep => {}
+                }
+                None
             });
+            if let Some((nx, ny)) = move_to {
+                unsafe {
+                    let _ = SetWindowPos(hwnd, None, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                }
+            }
             render_now();
             LRESULT(0)
         }
@@ -491,6 +652,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 Some((nx, ny))
             });
             if let Some((nx, ny)) = pos {
+                PET.with(|slot| {
+                    if let Some(rt) = slot.borrow_mut().as_mut() {
+                        rt.pos_x = nx as f32;
+                        rt.pos_y = ny as f32;
+                    }
+                });
                 unsafe {
                     let _ = SetWindowPos(hwnd, None, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
                 }
@@ -534,9 +701,9 @@ mod tests {
     #[test]
     fn builtin_pip_vector_renders_transparent_bgra() {
         let mut buf = vec![0u8; (PET_SIZE * PET_SIZE * 4) as usize];
-        draw_pip_bgra(&mut buf, PET_SIZE, PET_SIZE, PetState::Waving, 0, Rgba(245, 247, 250, 255));
+        draw_pip_bgra(&mut buf, PET_SIZE, PET_SIZE, PetState::Waving, 0, Rgba(245, 247, 250, 255), CatCoat::Glass, false);
         assert_eq!(buf[3], 0, "top-left corner must remain fully transparent");
         let opaque = buf.chunks_exact(4).filter(|px| px[3] > 180).count();
-        assert!(opaque > 800, "expected solid Pip silhouette pixels, got {opaque}");
+        assert!(opaque > 800, "expected solid Pip cat silhouette pixels, got {opaque}");
     }
 }

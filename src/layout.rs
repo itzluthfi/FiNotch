@@ -103,12 +103,15 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
         SizeClass::Idle => {
             let scale = cfg.clock_scale();
             let shoulders = 2.0 * shoulder_dip(cfg, size);
+            let extra = crate::ui::idle_text::extra_width_dip(&cfg.idle_template);
             if scale <= 1.0 {
-                ((IDLE_WIDTH + shoulders).min(cfg.collapsed_w), IDLE_HEIGHT.min(cfg.collapsed_h))
+                let target_w = IDLE_WIDTH + extra + shoulders;
+                let max_w = if extra > 0.0 { cfg.expanded_w.max(OPEN_WIDTH_MIN) } else { cfg.collapsed_w };
+                (target_w.min(max_w), IDLE_HEIGHT.min(cfg.collapsed_h))
             } else {
                 // Scaled idle clock (#62) is allowed to grow past the default collapsed size,
                 // while staying within the open island's bounds.
-                let w = (IDLE_WIDTH * scale + shoulders).min(cfg.expanded_w.max(OPEN_WIDTH_MIN));
+                let w = ((IDLE_WIDTH + extra) * scale + shoulders).min(cfg.expanded_w.max(OPEN_WIDTH_MIN));
                 let h = (IDLE_HEIGHT * scale).min(cfg.expanded_h);
                 (w, h)
             }
