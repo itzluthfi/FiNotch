@@ -806,7 +806,6 @@ Paste model	Pegar modelo
 Smart hides during music and focus	Smart hides during music and focus
 Smart	Smart
 In notch	In notch
-Test	Test
 Connection OK.	Connection OK.
 Connection failed.	Connection failed.
 Copy MCP	Copy MCP
@@ -822,3 +821,25 @@ Clock · Battery	Clock · Battery
 Time only	Time only
 Cat companion	Cat companion
 Floating Cat	Floating Cat
+Independent colour for the taskbar only (or #RRGGBBAA in config.toml)	Independent colour for the taskbar only (or #RRGGBBAA in config.toml)
+Same as island	Same as island
+Clear glass	Clear glass
+Dark glass	Dark glass
+Light glass	Light glass
+Solid black	Solid black
+Plum	Plum
+Cursor Cat	Cursor Cat
+Floating glass cat pet, behavior, coats & custom skins	Floating glass cat pet, behavior, coats & custom skins
+In notch, Floating Cat on desktop, or Off	In notch, Floating Cat on desktop, or Off
+Floating cat mode	Floating cat mode
+Follow cursor, roam the edge, stay put, or sleep	Follow cursor, roam the edge, stay put, or sleep
+Follow cursor	Follow cursor
+Roam	Roam
+Stay	Stay
+Sleep	Sleep
+Cat coat	Cat coat
+Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png	Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png
+White	White
+Orange	Orange
+Tuxedo	Tuxedo
+Test connection	Test connection

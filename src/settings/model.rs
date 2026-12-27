@@ -379,6 +379,32 @@ pub fn pages() -> Vec<Page> {
                     toggle("taskbar", "enabled", |c| c.taskbar.enabled),
                 ),
                 row(
+                    k!("Background"),
+                    k!("Independent colour for the taskbar only (or #RRGGBBAA in config.toml)"),
+                    Control::Choice {
+                        table: "taskbar",
+                        key: "bg",
+                        options: &[
+                            ("", k!("Same as island")),
+                            ("clear", k!("Clear glass")),
+                            ("dark", k!("Dark glass")),
+                            ("light", k!("Light glass")),
+                            ("oled", k!("Solid black")),
+                            ("ocean", k!("Ocean")),
+                            ("plum", k!("Plum")),
+                        ],
+                        get: |c| match c.taskbar.bg.trim().to_ascii_lowercase().as_str() {
+                            "clear" => "clear",
+                            "dark" => "dark",
+                            "light" => "light",
+                            "oled" => "oled",
+                            "ocean" => "ocean",
+                            "plum" => "plum",
+                            _ => "",
+                        },
+                    },
+                ),
+                row(
                     k!("Shape"),
                     k!("Hang from the edge like the notch, or float above it"),
                     Control::Choice {
@@ -650,7 +676,82 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Add your own"), k!("AI apps on this PC, a website, or any program"), Control::AiAdd),
                 row(k!("Ask FiNotch"), k!("Inline chat & quick commands inside the AI tab"), toggle("ai.chat", "enabled", |c| c.ai.chat.enabled)).apart(),
                 row(k!("AI provider & key"), k!("Gemini, OpenAI, OpenRouter, Ollama or 9Router (DPAPI key)"), Control::AiChat),
-                row(k!("Local MCP server"), k!("127.0.0.1 JSON-RPC bridge for AI agents"), toggle("mcp", "enabled", |c| c.mcp.enabled)).apart(),
+                row(
+                    k!("Local MCP server"),
+                    k!("127.0.0.1 JSON-RPC bridge for AI agents"),
+                    toggle("mcp", "enabled", |c| c.mcp.enabled),
+                )
+                .apart(),
+            ],
+        },
+        Page {
+            title: k!("Cursor Cat"),
+            glyph: '\u{E734}',
+            subtitle: k!("Floating glass cat pet, behavior, coats & custom skins"),
+            colour: Rgba(0xE8, 0x8F, 0x4C, 0xFF),
+            rows: vec![
+                row(
+                    k!("Cat companion"),
+                    k!("In notch, Floating Cat on desktop, or Off"),
+                    Control::Choice {
+                        table: "island",
+                        key: "pip_mode",
+                        options: &[
+                            ("smart", k!("Smart")),
+                            ("in_notch", k!("In notch")),
+                            ("floating", k!("Floating Cat")),
+                            ("off", k!("Off")),
+                        ],
+                        get: |c| match c.island.pip_mode {
+                            crate::config::PipMode::Smart => "smart",
+                            crate::config::PipMode::InNotch => "in_notch",
+                            crate::config::PipMode::Floating => "floating",
+                            crate::config::PipMode::Off => "off",
+                        },
+                    },
+                ),
+                row(
+                    k!("Floating cat mode"),
+                    k!("Follow cursor, roam the edge, stay put, or sleep"),
+                    Control::Choice {
+                        table: "island",
+                        key: "pet_behavior",
+                        options: &[
+                            ("follow", k!("Follow cursor")),
+                            ("roam", k!("Roam")),
+                            ("stay", k!("Stay")),
+                            ("sleep", k!("Sleep")),
+                        ],
+                        get: |c| match c.island.pet_behavior.trim().to_ascii_lowercase().as_str() {
+                            "roam" => "roam",
+                            "stay" => "stay",
+                            "sleep" => "sleep",
+                            _ => "follow",
+                        },
+                    },
+                ),
+                row(
+                    k!("Cat coat"),
+                    k!("Built-in 0 KB skins, or drop an 8×9 PNG at data\\pets\\active.png"),
+                    Control::Choice {
+                        table: "island",
+                        key: "pet_coat",
+                        options: &[
+                            ("glass", k!("Glass")),
+                            ("black", k!("Black")),
+                            ("white", k!("White")),
+                            ("orange", k!("Orange")),
+                            ("tuxedo", k!("Tuxedo")),
+                        ],
+                        get: |c| match c.island.pet_coat.trim().to_ascii_lowercase().as_str() {
+                            "black" => "black",
+                            "white" => "white",
+                            "orange" | "oren" => "orange",
+                            "tuxedo" => "tuxedo",
+                            _ => "glass",
+                        },
+                    },
+                ),
             ],
         },
         Page {
@@ -819,7 +920,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap", "style_preset", "border", "show_dividers"]
+            ["enabled", "bg", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap", "style_preset", "border", "show_dividers"]
         );
     }
 

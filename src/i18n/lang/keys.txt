@@ -60,6 +60,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png
 Built-in screen
 Busy
 CPU
@@ -71,6 +72,7 @@ Can't be read
 Cancel
 Caps Lock
 Cast
+Cat coat
 Cat companion
 Centred
 Change
@@ -83,6 +85,7 @@ City
 Clear
 Clear all
 Clear all?
+Clear glass
 Clear key
 Clear sky
 Clear unpinned?
@@ -142,8 +145,10 @@ Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
+Cursor Cat
 DISK
 Daily
+Dark glass
 Data & about
 Data folder
 Data usage
@@ -201,12 +206,16 @@ Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
 Floating Cat
+Floating cat mode
+Floating glass cat pet, behavior, coats & custom skins
 Floating shape only
 Fog
 Folder
 Folder with 1 item
 Folder with 10,000 items or more
 Folder with {} items
+Follow cursor
+Follow cursor, roam the edge, stay put, or sleep
 Follow mouse
 Fonts
 For the weather in the Widgets tab
@@ -262,7 +271,9 @@ Idle bar format
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In notch
+In notch, Floating Cat on desktop, or Off
 In {} days
+Independent colour for the taskbar only (or #RRGGBBAA in config.toml)
 Inline chat & quick commands inside the AI tab
 Install
 Install and restart
@@ -304,6 +315,7 @@ LibreOffice couldn't convert that file
 LibreOffice isn't there any more
 LibreOffice took too long
 Light
+Light glass
 Line on Show desktop
 Lines between dock groups
 Links
@@ -458,6 +470,7 @@ Opens Windows' search
 Opens or closes the island from any app
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
+Orange
 Other screen
 Over maximised windows
 PC screen only
@@ -478,6 +491,7 @@ Pinned
 Pinned items are always kept
 Player doesn't report progress
 Player to follow
+Plum
 Point at the closed island, or click it
 Pop up when Windows' banners are off
 Popup time
@@ -513,8 +527,10 @@ Restart
 Restore
 Restore and restart
 Right
+Roam
 Rose
 Same as Windows
+Same as island
 Saved as {}
 Saved just now
 Saved {} ago
@@ -562,9 +578,11 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Sleep
 Smart
 Smart hides during music and focus
 Snow
+Solid black
 Solid when closed
 Some files are still in use: {}
 Song title on the closed island
@@ -583,6 +601,7 @@ Start settings
 Start with Windows
 Startup apps
 Startup, updates and where the island shows
+Stay
 Sticky keys
 Sticky keys aren't available
 Stopped; the rest wasn't converted
@@ -601,7 +620,7 @@ Taskbar
 Taskbar settings
 Tasks
 Temperature
-Test
+Test connection
 Text
 Text size
 That PDF can't be read
@@ -683,6 +702,7 @@ Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
+Tuxedo
 Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
@@ -730,6 +750,7 @@ Which monitor shows the island
 Which one?
 Which tabs the open island has, and their keys
 While something plays
+White
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is

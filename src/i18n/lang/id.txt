@@ -799,7 +799,6 @@ Paste model	Tempel model
 Smart hides during music and focus	Mode pintar sembunyi saat musik & fokus
 Smart	Pintar
 In notch	Di notch
-Test	Uji
 Connection OK.	Koneksi OK.
 Connection failed.	Koneksi gagal.
 Copy MCP	Salin MCP
@@ -815,3 +814,25 @@ Clock · Battery	Jam · Baterai
 Time only	Jam saja
 Cat companion	Kucing pendamping
 Floating Cat	Kucing melayang
+Independent colour for the taskbar only (or #RRGGBBAA in config.toml)	Warna khusus taskbar saja (atau #RRGGBBAA di config.toml)
+Same as island	Ikuti island atas
+Clear glass	Kaca bening
+Dark glass	Kaca gelap
+Light glass	Kaca putih
+Solid black	Hitam pekat
+Plum	Plum
+Cursor Cat	Kucing Kursor
+Floating glass cat pet, behavior, coats & custom skins	Kucing kaca melayang, mode gerak, warna bulu & skin kustom
+In notch, Floating Cat on desktop, or Off	Di notch, Kucing melayang di desktop, atau Mati
+Floating cat mode	Mode kucing melayang
+Follow cursor, roam the edge, stay put, or sleep	Ikuti kursor, jalan-jalan, diam, atau tidur
+Follow cursor	Ikuti kursor
+Roam	Jalan-jalan
+Stay	Diam
+Sleep	Tidur
+Cat coat	Warna bulu kucing
+Built-in 0 KB skins, or drop an 8×9 PNG at data\pets\active.png	Skin bawaan 0 KB, atau taruh PNG 8×9 di data\pets\active.png
+White	Putih
+Orange	Oren
+Tuxedo	Tuxedo
+Test connection	Tes koneksi

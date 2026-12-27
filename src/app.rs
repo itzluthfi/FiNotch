@@ -2134,6 +2134,7 @@ impl App {
     fn sync_pet(&self) {
         if self.cfg.current.island.pip_mode == crate::config::PipMode::Floating {
             crate::pet::ensure_started(self.hwnd(), self.cfg.current.active_theme().accent);
+            crate::pet::apply_config(&self.cfg.current.island.pet_behavior, &self.cfg.current.island.pet_coat);
         } else {
             crate::pet::stop();
         }

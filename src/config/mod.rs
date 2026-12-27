@@ -226,6 +226,19 @@ pub struct IslandCfg {
     /// Empty string uses the default clock + date view.
     #[serde(default)]
     pub idle_template: String,
+    /// Floating Cursor Cat behavior (`follow`, `roam`, `stay`, `sleep`).
+    #[serde(default = "default_pet_behavior")]
+    pub pet_behavior: String,
+    /// Floating Cursor Cat coat (`glass`, `black`, `white`, `orange`, `tuxedo`).
+    #[serde(default = "default_pet_coat")]
+    pub pet_coat: String,
+}
+
+fn default_pet_behavior() -> String {
+    "follow".into()
+}
+fn default_pet_coat() -> String {
+    "glass".into()
 }
 
 /// Bounds for `[island] clock_size` (percent).
@@ -271,6 +284,8 @@ impl Default for IslandCfg {
             home_widgets: Vec::new(),
             pip_mode: PipMode::Smart,
             idle_template: String::new(),
+            pet_behavior: default_pet_behavior(),
+            pet_coat: default_pet_coat(),
         }
     }
 }
@@ -841,6 +856,10 @@ pub struct TaskbarCfg {
     pub clock_format: String,
     /// Named visual preset (`notch`, `floating_glass`, `minimal_pill`, `win11_bar`, `mac_dock`).
     pub style_preset: DockPreset,
+    /// Optional independent background color/style for the taskbar only
+    /// (`""` follow top island theme, `"clear"`, `"dark"`, `"light"`, `"oled"`, `"ocean"`, `"plum"`, or `#RRGGBB[AA]`).
+    #[serde(default)]
+    pub bg: String,
 }
 
 impl Default for TaskbarCfg {
@@ -889,6 +908,7 @@ impl Default for TaskbarCfg {
             show_dividers: true,
             clock_format: String::new(),
             style_preset: DockPreset::Notch,
+            bg: String::new(),
         }
     }
 }
@@ -1113,6 +1133,49 @@ impl Config {
             .or_else(|| self.themes.get("glass"))
             // `add_builtin_themes` always inserts "glass", so this cannot fail.
             .expect("built-in glass theme is always present")
+    }
+
+    /// Theme used exclusively by the taskbar dock, honoring `[taskbar] bg`
+    /// independently from the top island theme.
+    pub fn taskbar_theme(&self) -> Theme {
+        let mut t = self.active_theme().clone();
+        let bg = self.taskbar.bg.trim();
+        if bg.is_empty() {
+            return t;
+        }
+        let custom = match bg.to_ascii_lowercase().as_str() {
+            "clear" => Some((Backdrop::Glass, Rgba(0x14, 0x16, 0x1B, 0x7A))),
+            "dark" => Some((Backdrop::Glass, Rgba(0x12, 0x14, 0x18, 0xD2))),
+            "light" => Some((Backdrop::Glass, Rgba(0xF2, 0xF5, 0xFA, 0xCC))),
+            "oled" => Some((Backdrop::Solid, Rgba(0x00, 0x00, 0x00, 0xFF))),
+            "ocean" => Some((Backdrop::Glass, Rgba(0x0E, 0x1C, 0x32, 0xCC))),
+            "plum" => Some((Backdrop::Glass, Rgba(0x22, 0x14, 0x2C, 0xCC))),
+            hex => parse_hex_color(hex).map(|c| (if c.3 == 0xFF { Backdrop::Solid } else { Backdrop::Glass }, c)),
+        };
+        if let Some((backdrop, tint)) = custom {
+            t.backdrop = backdrop;
+            t.tint = tint;
+        }
+        t
+    }
+}
+
+fn parse_hex_color(raw: &str) -> Option<Rgba> {
+    let s = raw.strip_prefix('#')?;
+    match s.len() {
+        6 => Some(Rgba(
+            u8::from_str_radix(&s[0..2], 16).ok()?,
+            u8::from_str_radix(&s[2..4], 16).ok()?,
+            u8::from_str_radix(&s[4..6], 16).ok()?,
+            0xD0,
+        )),
+        8 => Some(Rgba(
+            u8::from_str_radix(&s[0..2], 16).ok()?,
+            u8::from_str_radix(&s[2..4], 16).ok()?,
+            u8::from_str_radix(&s[4..6], 16).ok()?,
+            u8::from_str_radix(&s[6..8], 16).ok()?,
+        )),
+        _ => None,
     }
 }
 

@@ -345,7 +345,7 @@ impl IslandVisual {
                 // Keep a clean frosted translucent glass tint (68%–82% depending on theme)
                 // so icons remain readable over both bright white pages and dark wallpapers
                 // while letting underlying colors glow softly through.
-                let alpha = t.tint.3.clamp(0xAE, 0xD8);
+                let alpha = if t.tint.3 <= 0x82 { t.tint.3 } else { t.tint.3.clamp(0xAE, 0xDC) };
                 let glass = Rgba(t.tint.0, t.tint.1, t.tint.2, alpha);
                 let brush: CompositionBrush = c.CreateColorBrushWithColor(color(glass))?.cast()?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;

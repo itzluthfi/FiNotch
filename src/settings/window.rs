@@ -71,9 +71,9 @@ const CARD_GAP: f32 = 18.0;
 const BOTTOM_ROOM: f32 = 28.0;
 const WHEEL_STEP: f32 = 60.0;
 /// The sidebar's pages: where the first is, how far apart, how tall.
-const NAV_TOP: f32 = 82.0;
-const NAV_STEP: f32 = 40.0;
-const NAV_H: f32 = 36.0;
+const NAV_TOP: f32 = 76.0;
+const NAV_STEP: f32 = 36.0;
+const NAV_H: f32 = 33.0;
 /// From the window's side to a sidebar line.
 const NAV_X: f32 = 8.0;
 /// A sidebar line's icon, and the accent bar of the chosen one.
@@ -172,6 +172,7 @@ struct View {
     provider: usize,
     /// What the last Paste link found wrong.
     apps_said: Option<&'static str>,
+    ai_status: Option<String>,
     /// Why the last change wasn't saved, until one is.
     unsaved: Option<String>,
     /// The mouse, for what lights up under it.
@@ -383,7 +384,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None },
+            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -706,6 +707,7 @@ impl Win {
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
             Hit::AiPreset(i) => {
+                self.view.ai_status = None;
                 if let Some(pr) = crate::ai::chat::PRESETS.get(i) {
                     self.write_all(
                         "ai.chat",
@@ -755,9 +757,10 @@ impl Win {
                 let ep = self.view.cfg.ai.chat.endpoint.clone();
                 let model = self.view.cfg.ai.chat.model.clone();
                 let key = crate::ai::chat::load_key();
-                self.view.apps_said = Some(match crate::ai::chat::test_connection(&ep, &model, key.as_deref()) {
-                    Ok(_) => k!("Connection OK."),
-                    Err(_) => k!("Connection failed."),
+                self.view.apps_said = None;
+                self.view.ai_status = Some(match crate::ai::chat::test_connection(&ep, &model, key.as_deref()) {
+                    Ok(ms) => format!("{} ({ms} ms)", tr("Connection OK.")),
+                    Err(e) => format!("{}: {}", tr("Connection failed."), e),
                 });
             }
             Hit::McpCopy => {
@@ -1155,7 +1158,7 @@ impl View {
                     (tr("Clear key"), Hit::AiClearKey),
                     (tr("Paste URL"), Hit::AiPasteEndpoint),
                     (tr("Paste model"), Hit::AiPasteModel),
-                    (tr("Test"), Hit::AiTest),
+                    (tr("Test connection"), Hit::AiTest),
                     (tr("Copy MCP"), Hit::McpCopy),
                 ] {
                     let bw = p.text_width(label, &btn_st).ceil() + 22.0;
@@ -1179,8 +1182,8 @@ impl View {
                     RectF { x: r.x + INSET, y: y + 34.0, w: r.w - 2.0 * INSET, h: 16.0 },
                     &TextStyle { size: 10.5, color: faint(0x98), ellipsis: true, ..TextStyle::default() },
                 );
-                if let Some(msg) = self.apps_said {
-                    p.text(tr(msg), RectF { x: r.x + INSET, y: y + 52.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: p.theme.accent, ..TextStyle::default() });
+                if let Some(msg) = self.ai_status.as_deref().or_else(|| self.apps_said.map(tr)) {
+                    p.text(msg, RectF { x: r.x + INSET, y: y + 52.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: p.theme.accent, ellipsis: true, ..TextStyle::default() });
                 }
             }
         }
@@ -1404,7 +1407,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
-        Control::AiChat => 248.0,
+        Control::AiChat => 260.0,
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
@@ -1617,7 +1620,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None };
         v.clamp_scroll();
         v
     }

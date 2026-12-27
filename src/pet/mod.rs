@@ -525,6 +525,34 @@ fn show_menu(hwnd: HWND) {
     }
 }
 
+pub fn apply_config(behavior: &str, coat: &str) {
+    let b = match behavior.trim().to_ascii_lowercase().as_str() {
+        "roam" => PetBehavior::Roam,
+        "stay" => PetBehavior::Stay,
+        "sleep" => PetBehavior::Sleep,
+        _ => PetBehavior::Follow,
+    };
+    let c = match coat.trim().to_ascii_lowercase().as_str() {
+        "black" => CatCoat::Black,
+        "white" => CatCoat::White,
+        "orange" | "oren" => CatCoat::Orange,
+        "tuxedo" => CatCoat::Tuxedo,
+        _ => CatCoat::Glass,
+    };
+    PET.with(|slot| {
+        if let Some(rt) = slot.borrow_mut().as_mut() {
+            rt.behavior = b;
+            rt.coat = c;
+            if b != PetBehavior::Sleep && matches!(rt.state, PetState::Idle | PetState::RunningLeft | PetState::RunningRight) {
+                rt.state = PetState::Idle;
+            }
+        }
+    });
+    if PET_HWND.load(Ordering::Relaxed) != 0 {
+        render_now();
+    }
+}
+
 fn set_behavior(b: PetBehavior) {
     PET.with(|slot| {
         if let Some(rt) = slot.borrow_mut().as_mut() {

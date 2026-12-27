@@ -444,7 +444,7 @@ fn sync_in_place(h: &mut Host, cfg: &Config, pins_changed: bool) {
     if pins_changed {
         h.load_pins();
     }
-    h.set_theme(cfg.active_theme());
+    h.set_theme(&cfg.taskbar_theme());
     h.read_lang();
     h.refresh_tray();
     if h.flyout.as_ref().is_some_and(|f| f.flyout.kind == flyout::FlyoutKind::TrayOverflow && !h.bar_has_tray(f.bar)) {
