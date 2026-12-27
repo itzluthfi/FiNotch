@@ -803,3 +803,4 @@ In notch	Di notch
 Test	Uji
 Connection OK.	Koneksi OK.
 Connection failed.	Koneksi gagal.
+Floating Pet	Pet melayang

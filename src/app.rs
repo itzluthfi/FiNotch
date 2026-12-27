@@ -471,7 +471,7 @@ fn draw_idle(
     let (k, show_day) = idle_fit_scaled(area.w, tw, dw, mark, base_gap, base_pad);
     let happy = pip_now_ms() < PIP_HAPPY_UNTIL_MS.load(std::sync::atomic::Ordering::Relaxed);
     let pip_allowed = match pip_mode {
-        crate::config::PipMode::Off => false,
+        crate::config::PipMode::Off | crate::config::PipMode::Floating => false,
         crate::config::PipMode::InNotch => true,
         crate::config::PipMode::Smart => !in_music || happy,
     };
@@ -693,6 +693,7 @@ impl App {
         app.apply_visibility();
         app.update_sources();
         app.sync_mcp();
+        app.sync_pet();
         popup::osd::watch();
         app.tell_tabs();
         crate::shelf::drop::accept(hwnd, app.tx.clone());
@@ -1903,6 +1904,7 @@ impl App {
         match cmd {
             McpCommand::Notify { title, body } => {
                 trigger_pip_happy(2400);
+                crate::pet::set_state(crate::pet::PetState::Waving, 2400);
                 self.push_popup(PopupKind::Notification {
                     app: "MCP".into(),
                     title,
@@ -1914,6 +1916,9 @@ impl App {
                 PIP_WORKING.store(!done, std::sync::atomic::Ordering::Relaxed);
                 if done {
                     trigger_pip_happy(2400);
+                    crate::pet::set_state(crate::pet::PetState::Review, 2400);
+                } else {
+                    crate::pet::set_state(crate::pet::PetState::Running, 0);
                 }
                 let detail = match (done, percent) {
                     (true, _) => tr("Updated").to_string(),
@@ -1928,6 +1933,7 @@ impl App {
             }
             McpCommand::ClearProgress { .. } => {
                 PIP_WORKING.store(false, std::sync::atomic::Ordering::Relaxed);
+                crate::pet::set_state(crate::pet::PetState::Idle, 0);
             }
             McpCommand::TodoAdd { text } => {
                 trigger_pip_happy(1800);
@@ -1945,6 +1951,7 @@ impl App {
             }
             McpCommand::TimerStart { minutes } => {
                 trigger_pip_happy(2000);
+                crate::pet::set_state(crate::pet::PetState::Jumping, 2000);
                 self.push_popup(PopupKind::Timer { minutes });
             }
         }
@@ -2068,7 +2075,17 @@ impl App {
         self.apply_visibility();
         self.update_sources();
         self.sync_mcp();
+        self.sync_pet();
         self.redraw();
+    }
+
+    /// Starts or destroys the optional Floating Pip companion window (0 RAM when off).
+    fn sync_pet(&self) {
+        if self.cfg.current.island.pip_mode == crate::config::PipMode::Floating {
+            crate::pet::ensure_started(self.hwnd(), self.cfg.current.active_theme().accent);
+        } else {
+            crate::pet::stop();
+        }
     }
 
     /// Starts or stops the local MCP HTTP server to match `[mcp]` in config.toml.

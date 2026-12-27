@@ -811,3 +811,4 @@ In notch	In notch
 Test	Test
 Connection OK.	Connection OK.
 Connection failed.	Connection failed.
+Floating Pet	Floating Pet

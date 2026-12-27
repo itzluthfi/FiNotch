@@ -3,27 +3,34 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.52 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.53 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.3.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.3.0)
+[![Version](https://img.shields.io/badge/version-1.4.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.52%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C215%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.53%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C217%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.3.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.3.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.4.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
-<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.3.0 Launch Film — Glass White 3D preview">
+<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.4.0 Launch Film — Glass White 3D preview">
 
-<sub>🎬 **[Play Full 56s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 14.44 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`, zero clipped words, 9 exact-synced scenes) · Also attached directly to **[Release v1.3.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.3.0)**</sub>
+<sub>🎬 **[Play Full 56s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 14.44 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; consistent Indonesian female voiceover (`gemini-3.8-flash-tts` `Sulafat`, zero clipped words, 9 exact-synced scenes) · Also attached directly to **[Release v1.4.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.0)**</sub>
 
 </div>
 
 ---
 
-## What's New in v1.3.0
+## What's New in v1.4.0
+
+- **Hybrid Floating `Pip` Companion (`+9.7 KB` EXE · `0 MB` Extra Idle RAM!)** — added [`src/pet/mod.rs`](src/pet/mod.rs) with a **lazy-loaded** borderless layered companion window (only allocated when **Settings → Appearance → Pip companion → `Floating Pet`** is enabled; default stays `Smart` with **0 windows, 0 timers, and 0 extra RAM**).
+- **9-State Codex / `petdex.dev` Engine (MIT)** — adapted from [`crafter-station/petdex`](https://github.com/crafter-station/petdex) (`Idle`, `RunningRight`, `RunningLeft`, `Waving`, `Jumping`, `Failed`, `Waiting`, `Running`, `Review`), wired directly to FiNotch's **Local MCP Server** (`notch_progress`, `notch_notify`, `timer_start`).
+- **Built-In `0 KB` `Pip` Vector + Custom `data\pets\active.png` Skins** — zero copyrighted sprites bundled; drop any editable **`8×9` `petdex.dev` PNG spritesheet** into `data\pets\active.png` to swap characters live **without rebuilding**.
+- **Drag Anywhere + Right-Click Menu** — left-drag Pip anywhere inside the work area; right-click for **Return Pip to notch**, **Open pets folder (`data\pets`)**, or **Hide Pip**; double-click to show FiNotch.
+
+## Earlier Highlights (v1.3.0)
 
 - **Quick Translate in `Ask FiNotch`** — type `tr:en selamat pagi`, `tr:id good morning`, or `tr:ja terima kasih` (supports `id`, `en`, `ja`, `ko`, `zh`, `ar`, `es`, `fr`, `de`) using your configured BYOK AI provider.
 - **One-Click AI `Test` Button** — verify `Ollama`, `Gemini`, `OpenRouter`, `Groq`, `OpenAI`, or `9Router` endpoints directly inside **Settings → AI → AI provider & key**.
@@ -80,11 +87,11 @@ Measured directly on **Windows 11 x64** (`finotch.exe` release build with LTO + 
 
 | Metric | Measured Value |
 |---|---|
-| **Release Binary (`finotch.exe`)** | **3.52 MB** *(includes embedded 15-language pack, 60 ID prayer cities across 38 provinces, Pip v2, Acrylic Dock blur, Quick Translate & QRIS)* |
-| **Working Set (idle after 15s trim)** | **~1–21 MB** *(drops sharply on `SetProcessWorkingSetSize`; watchdog `~12 MB`)* |
-| **Private Memory (idle)** | **24.8 – 25.8 MB** *(watchdog `2.2 MB`; returns Direct2D surfaces when closed)* |
+| **Release Binary (`finotch.exe`)** | **3.53 MB** *(includes 15 languages, 60 ID prayer cities, Pip v2 + lazy Floating Pet engine, Acrylic Dock blur, Quick Translate & QRIS)* |
+| **Working Set (idle / active redraw)** | **~0.5–34.9 MB** *(trims to `~0.5 MB` after 15s idle via `SetProcessWorkingSetSize`; ~35 MB during live redraw; watchdog `~11.7 MB`)* |
+| **Private Memory (idle / active, Pet off)** | **25.5 – 34.8 MB** *(watchdog `2.1 MB`; **0 MB** overhead while Floating Pet is off)* |
 | **File Search (`SystemIndex` COM, warm)** | **164 ms for 40 files across all indexed drives** *(vs 450–995 ms recursive PowerShell scan on 2 folders; zero Bing/WebView2)* |
-| **Unit & Integration Tests** | **1,215 passed · 0 failed** *(including 14/14 localized language packs, Quick Translate & hardened Edge WhatsApp PWA matching)* |
+| **Unit & Integration Tests** | **1,217 passed · 0 failed** *(including 14/14 locales, `pet` 9-state & vector BGRA tests, Quick Translate & PWA matching)* |
 | **Account / Telemetry / Ads** | **None (0 network calls unless you enable weather, lyrics, calendar, or BYOK AI)** |
 
 ---
@@ -221,4 +228,4 @@ Made by **Luthfi Shidqi Habibulloh** (**@itzluthfi**)
 
 ## License
 
-[MIT](LICENSE) · Based on the open-source MIT foundation of [PixelPerch](https://github.com/Rover1218/PixelPerch).
+[MIT](LICENSE) · Based on the open-source MIT foundation of [PixelPerch](https://github.com/Rover1218/PixelPerch), with Floating Pet state model inspired by MIT-licensed [petdex](https://github.com/crafter-station/petdex).

@@ -193,6 +193,7 @@ Find “Calendar Subscription URL” (or a project's “Project calendar feed”
 Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
+Floating Pet
 Floating shape only
 Fog
 Folder

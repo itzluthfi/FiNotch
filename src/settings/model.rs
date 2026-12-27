@@ -279,11 +279,13 @@ pub fn pages() -> Vec<Page> {
                         options: &[
                             ("smart", k!("Smart")),
                             ("in_notch", k!("In notch")),
+                            ("floating", k!("Floating Pet")),
                             ("off", k!("Off")),
                         ],
                         get: |c| match c.island.pip_mode {
                             crate::config::PipMode::Smart => "smart",
                             crate::config::PipMode::InNotch => "in_notch",
+                            crate::config::PipMode::Floating => "floating",
                             crate::config::PipMode::Off => "off",
                         },
                     },

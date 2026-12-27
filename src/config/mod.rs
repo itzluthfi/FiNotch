@@ -98,6 +98,8 @@ pub enum PipMode {
     Smart,
     /// Always shows in the idle pill when there is enough horizontal room.
     InNotch,
+    /// Optional floating desktop pet window (lazy-loaded only when selected).
+    Floating,
     /// Completely hidden (maximum focus mode).
     Off,
 }
