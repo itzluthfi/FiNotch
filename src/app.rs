@@ -99,8 +99,8 @@ const GPU_CHECK_MS: u32 = 2000;
 /// The island has been closed for a while: spare memory goes back.
 const TIMER_REST: usize = 16;
 /// Subtle living Pip eye blink inside the closed idle pill (zero CPU when open/hidden).
-const TIMER_PIP: usize = 17;
-const TIMER_PIP_OPEN: usize = 18;
+const TIMER_PIP: usize = 20;
+const TIMER_PIP_OPEN: usize = 21;
 const PIP_INTERVAL_MS: u32 = 4200;
 const PIP_BLINK_MS: u32 = 150;
 static PIP_BLINK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

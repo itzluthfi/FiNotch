@@ -208,7 +208,7 @@ const I18N = {
     nav_support: "Dukung",
     nav_download: "Unduh",
     hero_title: "Tepi atas layarmu, akhirnya berguna.",
-    hero_lead: "Notch Dynamic Island dan glass dock bergaya macOS dalam satu file Rust 3,46 MB. Musik + lirik, OCR offline, Pomodoro, jadwal shalat Kemenag RI, tracker minum, dan server MCP lokal.",
+    hero_lead: "Notch Dynamic Island dan glass dock bergaya macOS dalam satu file Rust 3,50 MB. Karakter Pip hidup, musik + lirik, OCR offline, Pomodoro, jadwal shalat 38 kota Kemenag RI, tracker minum, dan server MCP lokal.",
     cta_download: "Unduh finotch.exe",
     cta_github: "Lihat di GitHub",
     m_size: "Satu binary",
@@ -233,3 +233,107 @@ langBtn.addEventListener("click", () => {
     el.textContent = lang === "id" ? I18N.id[el.dataset.i18n] : enSnap[el.dataset.i18n];
   });
 });
+
+// ==== Auto-Sliding Feature Gallery + Drag + Dots + Arrows ====
+(function initFeatureCarousel() {
+  const track = document.getElementById("featTrack");
+  if (!track) return;
+  const slides = Array.from(track.querySelectorAll(".slide-card"));
+  const dotsWrap = document.getElementById("featDots");
+  const countEl = document.getElementById("featCount");
+  const prevBtn = document.getElementById("featPrev");
+  const nextBtn = document.getElementById("featNext");
+  let idx = 0, paused = false;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement("button");
+    d.type = "button";
+    d.className = "c-dot" + (i === 0 ? " active" : "");
+    d.setAttribute("aria-label", `Go to slide ${i + 1}`);
+    d.addEventListener("click", () => go(i));
+    dotsWrap.appendChild(d);
+  });
+  const dots = Array.from(dotsWrap.querySelectorAll(".c-dot"));
+
+  function updateUI(i) {
+    idx = (i + slides.length) % slides.length;
+    if (countEl) countEl.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+    dots.forEach((d, k) => d.classList.toggle("active", k === idx));
+  }
+  function go(i) {
+    updateUI(i);
+    const step = slides[0].offsetWidth + 16;
+    track.scrollTo({ left: idx * step, behavior: "smooth" });
+  }
+  prevBtn?.addEventListener("click", () => go(idx - 1));
+  nextBtn?.addEventListener("click", () => go(idx + 1));
+  track.addEventListener("mouseenter", () => { paused = true; });
+  track.addEventListener("mouseleave", () => { paused = false; });
+  track.addEventListener("touchstart", () => { paused = true; }, { passive: true });
+  track.addEventListener("scroll", () => {
+    const step = slides[0].offsetWidth + 16;
+    if (step > 0) updateUI(Math.round(track.scrollLeft / step));
+  }, { passive: true });
+
+  // Gentle auto-slide every 4.2s unless hovered or reduced-motion
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    setInterval(() => { if (!paused) go(idx + 1); }, 4200);
+  }
+})();
+
+// ==== Interactive 3D Honest Comparison Deck + Category Filter ====
+(function initCompareDeck() {
+  const track = document.getElementById("cmpTrack");
+  if (!track) return;
+  const cards = Array.from(track.querySelectorAll(".cmp-card"));
+  const prevBtn = document.getElementById("cmpPrev");
+  const nextBtn = document.getElementById("cmpNext");
+
+  prevBtn?.addEventListener("click", () => track.scrollBy({ left: -346, behavior: "smooth" }));
+  nextBtn?.addEventListener("click", () => track.scrollBy({ left: 346, behavior: "smooth" }));
+
+  // Subtle 3D perspective tilt on hover
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    cards.forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `perspective(900px) rotateX(${(-y * 5.5).toFixed(2)}deg) rotateY(${(x * 6.5).toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      });
+    });
+  }
+
+  // Category filter pills highlight matching cards smoothly
+  document.querySelectorAll("[data-cmp]").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const tag = pill.dataset.cmp;
+      document.querySelectorAll("[data-cmp]").forEach((p) => p.classList.toggle("active", p === pill));
+      cards.forEach((c) => {
+        const match = tag === "all" || (c.dataset.tags || "").split(" ").includes(tag);
+        c.classList.toggle("dim", !match);
+      });
+    });
+  });
+})();
+
+// ==== Smooth SaaS Scroll Reveal ====
+(function initReveal() {
+  const items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    items.forEach((el) => el.classList.add("in"));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((ent) => {
+      if (ent.isIntersecting) {
+        ent.target.classList.add("in");
+        io.unobserve(ent.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  items.forEach((el) => io.observe(el));
+})();

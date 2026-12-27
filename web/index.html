@@ -253,55 +253,59 @@
       </section>
     </section>
 
-    <section id="features" class="section">
+    <section id="features" class="section reveal">
       <div class="section-head">
         <h2 data-i18n="feat_title">Everything others lock behind Pro — free &amp; native.</h2>
         <p data-i18n="feat_sub">Real screenshots drawn by FiNotch itself using Direct2D and Windows.UI.Composition.</p>
       </div>
-      <div class="bento-grid">
-        <article class="bento-card wide">
-          <img src="assets/film.webp" alt="FiNotch live demo" loading="lazy" />
-          <div class="bento-meta">
-            <h3>Fluid Dynamic Island + Glass Dock</h3>
-            <p>Zero per-frame CPU work when idle. Springs and blur run natively on Windows.UI.Composition.</p>
+
+      <!-- 1080p HD Launch Film with Real Voiceover -->
+      <article class="bento-card wide film-card" style="margin-bottom:22px">
+        <div class="film-wrap">
+          <video id="launchFilm" controls playsinline preload="metadata" poster="assets/preview-v3-search.png" aria-label="FiNotch 1080p Launch Film with Indonesian voiceover">
+            <source src="assets/finotch-showcase-v3.mp4" type="video/mp4" />
+            Your browser does not support HTML5 video.
+          </video>
+        </div>
+        <div class="bento-meta film-meta">
+          <div>
+            <h3>Fluid Dynamic Island + Glass Dock · 1080p Launch Film</h3>
+            <p>Full HD 30 fps H.264 + AAC stereo voiceover (<code>gemini-3.8-flash-tts</code> Sulafat). Zero per-frame CPU work when idle.</p>
           </div>
-        </article>
-        <article class="bento-card">
-          <img src="assets/widgets.png" alt="FiNotch Widgets" loading="lazy" />
-          <div class="bento-meta">
-            <h3>Focus, Prayer &amp; Water</h3>
-            <p>Countdown, 25/5/15 Pomodoro, Stopwatch, offline Kemenag RI prayer times, and daily water counter.</p>
+          <div class="film-actions">
+            <button class="pill-btn ghost" id="filmUnmuteBtn" type="button">Play with Sound</button>
+            <a class="pill-btn ghost" href="assets/finotch-showcase-v3.mp4" download="finotch-showcase-v3.mp4">Download MP4</a>
           </div>
-        </article>
-        <article class="bento-card">
-          <img src="assets/tools.png" alt="FiNotch Tools" loading="lazy" />
-          <div class="bento-meta">
-            <h3>Offline OCR &amp; Color Picker</h3>
-            <p>Extract text with <code>Windows.Media.Ocr</code>, sample HEX/RGB/HSL, and convert PDF/media/Office locally.</p>
-          </div>
-        </article>
-        <article class="bento-card">
-          <img src="assets/taskmgr.png" alt="FiNotch Task Manager" loading="lazy" />
-          <div class="bento-meta">
-            <h3>Task Manager (+ NPU)</h3>
-            <p>Live CPU, GPU, RAM, Disk, and NPU graphs with instant End Task.</p>
-          </div>
-        </article>
-        <article class="bento-card">
-          <img src="assets/controls.png" alt="FiNotch Quick Controls" loading="lazy" />
-          <div class="bento-meta">
-            <h3>Quick Controls &amp; Mixer</h3>
-            <p>Wi-Fi, Bluetooth, Night Light, display modes, and per-app audio volume mixer.</p>
-          </div>
-        </article>
-        <article class="bento-card wide">
-          <img src="assets/dock.png" alt="FiNotch Glass Dock" loading="lazy" />
-          <div class="bento-meta">
-            <h3>Taskbar Replacement With Real Fixes</h3>
-            <p>Fixes Electron/Antigravity live window icons (<code>WM_SETICON</code>) and Edge/Chrome PWA active dots (<code>_pin_</code> ↔ <code>_crx_</code>).</p>
-          </div>
-        </article>
+        </div>
+      </article>
+
+      <!-- Auto-Sliding Real App Panel Showcase (All 14 real panels!) -->
+      <div class="carousel-bar">
+        <div class="eyebrow" style="margin:0"><span class="status-dot"></span><span>Real App Panels · Auto-Slides (hover to pause)</span></div>
+        <div class="carousel-controls">
+          <button class="c-arrow" id="featPrev" type="button" aria-label="Previous panel">←</button>
+          <span class="c-count" id="featCount">01 / 14</span>
+          <button class="c-arrow" id="featNext" type="button" aria-label="Next panel">→</button>
+        </div>
       </div>
+
+      <div class="slider-track" id="featTrack" aria-label="FiNotch real panel gallery">
+        <article class="slide-card"><img src="assets/music.png" alt="Music & Synced Lyrics" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Media</span><h3>Music &amp; Synced Lyrics</h3><p>Wavy squiggle seek bar, per-player switcher, and LRCLIB synced lyrics right on the closed pill.</p></div></article>
+        <article class="slide-card"><img src="assets/search.png" alt="Instant Search with Drive Filter" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Speed · 164 ms</span><h3>Search + Drive Filter</h3><p>SystemIndex COM file search with <code>[All | C: | D: | E:]</code> chips, Indonesian keywords, and quick calc.</p></div></article>
+        <article class="slide-card"><img src="assets/ai.png" alt="AI Hub & Ask FiNotch" loading="lazy" /><div class="bento-meta"><span class="slide-tag">BYOK + DPAPI</span><h3>AI Hub &amp; Ask FiNotch</h3><p>14 AI apps + inline <code>[Apps | Ask]</code> chat with Ollama, Gemini, OpenRouter, Groq, OpenAI, and 9Router.</p></div></article>
+        <article class="slide-card"><img src="assets/widgets.png" alt="Widgets, Prayer & Focus" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Daily</span><h3>Focus, Prayer &amp; Water</h3><p>Weather, drives, Pomodoro 25/5/15, Stopwatch, 38-city Kemenag RI prayer times, and water tracker.</p></div></article>
+        <article class="slide-card"><img src="assets/tools.png" alt="Tools, Offline OCR & Converter" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Local</span><h3>Screenshot, OCR &amp; Converter</h3><p>Offline <code>Windows.Media.Ocr</code>, HEX/RGB/HSL eyedropper, and local PDF/Media/Office converter.</p></div></article>
+        <article class="slide-card"><img src="assets/taskmgr.png" alt="Task Manager with NPU" loading="lazy" /><div class="bento-meta"><span class="slide-tag">System</span><h3>Task Manager (+ NPU)</h3><p>Live CPU, RAM, GPU, Disk, Network &amp; NPU charts with one-click End Task.</p></div></article>
+        <article class="slide-card"><img src="assets/controls.png" alt="Quick Controls & Mixer" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Sliders Tab</span><h3>Quick Controls &amp; Mixer</h3><p>Wi-Fi, Bluetooth, Night Light, display projection, brightness, and per-app audio mixer.</p></div></article>
+        <article class="slide-card"><img src="assets/calendar.png" alt="Calendar & Natural Reminders" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Planning</span><h3>Calendar &amp; Reminders</h3><p>Read-only Google / Outlook / Todoist <code>.ics</code> sync plus natural language reminders.</p></div></article>
+        <article class="slide-card"><img src="assets/shelf.png" alt="Drag & Drop File Shelf" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Workflow</span><h3>Drag &amp; Drop File Shelf</h3><p>Stage files inside the notch and drag them cleanly between apps (Copy or Move).</p></div></article>
+        <article class="slide-card"><img src="assets/clipboard.png" alt="DPAPI Clipboard History" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Privacy</span><h3>Clipboard History (DPAPI)</h3><p>Unlimited encrypted history that respects password manager exclusion flags.</p></div></article>
+        <article class="slide-card"><img src="assets/notes.png" alt="Quick Notes" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Capture</span><h3>Instant Notes &amp; Todo</h3><p>Local markdown-friendly scratchpad and tasks saved strictly on your PC.</p></div></article>
+        <article class="slide-card"><img src="assets/screentime.png" alt="Local Screen Time" loading="lazy" /><div class="bento-meta"><span class="slide-tag">100% Local</span><h3>14-Day Screen Time</h3><p>Private app-usage stats stored locally — zero cloud sync, zero telemetry.</p></div></article>
+        <article class="slide-card"><img src="assets/notifications.png" alt="Mirrored Notifications" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Focus</span><h3>Notification Mirror</h3><p>Mirrors Windows notifications cleanly into the island without nagging popups.</p></div></article>
+        <article class="slide-card"><img src="assets/wallpapers.png" alt="Wallpapers & Glass Themes" loading="lazy" /><div class="bento-meta"><span class="slide-tag">Style</span><h3>Wallpapers &amp; Glass Dock</h3><p>Quick wallpaper switcher paired with our multi-monitor frosted Glass Dock.</p></div></article>
+      </div>
+      <div class="c-dots" id="featDots" aria-label="Gallery pagination"></div>
     </section>
 
     <section id="mcp" class="section split-section">
@@ -335,34 +339,143 @@
       </div>
     </section>
 
-    <section id="compare" class="section">
+    <section id="compare" class="section reveal">
       <div class="section-head">
         <h2>Honest Comparison</h2>
-        <p>Every core feature in FiNotch stays free and MIT open-source.</p>
+        <p>Where FiNotch leads, and where rivals still do things we haven't shipped yet. Slide or hover the 3D cards.</p>
       </div>
-      <div class="table-wrap">
+
+      <div class="carousel-bar">
+        <div class="cmp-filters" role="group" aria-label="Filter comparison focus">
+          <button class="cmp-pill active" data-cmp="all" type="button">All</button>
+          <button class="cmp-pill" data-cmp="speed" type="button">Speed &amp; Native</button>
+          <button class="cmp-pill" data-cmp="ai" type="button">AI &amp; Dev</button>
+          <button class="cmp-pill" data-cmp="daily" type="button">Daily Polish</button>
+          <button class="cmp-pill" data-cmp="price" type="button">Privacy &amp; Price</button>
+        </div>
+        <div class="carousel-controls">
+          <button class="c-arrow" id="cmpPrev" type="button" aria-label="Previous card">←</button>
+          <button class="c-arrow" id="cmpNext" type="button" aria-label="Next card">→</button>
+        </div>
+      </div>
+
+      <div class="slider-track cmp-deck" id="cmpTrack">
+        <article class="cmp-card featured" data-tags="speed ai daily price">
+          <div class="cmp-head">
+            <div><h3>FiNotch</h3><div class="cmp-sub">Pure Rust · Direct2D · MIT</div></div>
+            <span class="cmp-badge">This App</span>
+          </div>
+          <div class="cmp-price">Free<small>forever · no ads · open-source</small></div>
+          <ul class="cmp-list">
+            <li><span class="ok">✓</span><span>3.50 MB EXE · 20.2–27.7 MB idle WS (trimmed)</span></li>
+            <li><span class="ok">✓</span><span>Glass Dock + WM_SETICON &amp; PWA fixes (Free)</span></li>
+            <li><span class="ok">✓</span><span>Ask FiNotch + 6 BYOK providers / 9Router (DPAPI)</span></li>
+            <li><span class="ok">✓</span><span>Local HTTP MCP Server (8 tools, 127.0.0.1)</span></li>
+            <li><span class="ok">✓</span><span>Offline OCR, HEX picker, Converter &amp; TaskMgr+NPU</span></li>
+            <li><span class="ok">✓</span><span>Living Pip + 38 ID prayer cities + 15 languages</span></li>
+            <li><span class="no">○</span><span>Desktop Widgets, Wi-Fi QR Transfer &amp; Game FPS (roadmap)</span></li>
+          </ul>
+          <div class="cmp-note">Best if you want maximum free features, open-source auditing, and AI/MCP integration.</div>
+        </article>
+
+        <article class="cmp-card" data-tags="speed price">
+          <div class="cmp-head">
+            <div><h3>PixelPerch</h3><div class="cmp-sub">Upstream MIT Rust Base</div></div>
+            <span class="cmp-badge">Fork Base</span>
+          </div>
+          <div class="cmp-price">Free<small>MIT open-source</small></div>
+          <ul class="cmp-list">
+            <li><span class="ok">✓</span><span>Clean lightweight Rust + Direct2D engine</span></li>
+            <li><span class="ok">✓</span><span>Glass Dock, Converter &amp; TaskMgr (+NPU)</span></li>
+            <li><span class="no">✕</span><span>No Ask FiNotch / 9Router DPAPI key UI</span></li>
+            <li><span class="no">✕</span><span>No Local MCP Server for AI agents</span></li>
+            <li><span class="no">✕</span><span>No Bahasa Indonesia or Kemenag prayer times</span></li>
+            <li><span class="no">✕</span><span>No drive-scoped Search or living Pip character</span></li>
+          </ul>
+          <div class="cmp-note">Great minimal upstream foundation; FiNotch builds heavily on top of it.</div>
+        </article>
+
+        <article class="cmp-card" data-tags="daily speed">
+          <div class="cmp-head">
+            <div><h3>Aya Notch</h3><div class="cmp-sub">Closed Rust · 9,100+ downloads</div></div>
+            <span class="cmp-badge">Polish Leader</span>
+          </div>
+          <div class="cmp-price">Freemium<small>Pro after 24h trial</small></div>
+          <ul class="cmp-list">
+            <li><span class="ok">✓</span><span>Very polished living eyes + Mode Game FPS overlay</span></li>
+            <li><span class="ok">✓</span><span>Whole-Indonesia kabupaten prayers + Adzan audio</span></li>
+            <li><span class="ok">✓</span><span>Phone Wi-Fi transfer &amp; Camera color reader</span></li>
+            <li><span class="pro">$</span><span>Dock, Widgets, Quick Panel, AI &amp; Screenshots are Pro</span></li>
+            <li><span class="no">✕</span><span>Closed-source · no Local MCP Server</span></li>
+            <li><span class="no">✕</span><span>No TaskMgr (+NPU) or drive-scoped file search</span></li>
+          </ul>
+          <div class="cmp-note">Strongest rival on desktop widgets &amp; daily consumer polish.</div>
+        </article>
+
+        <article class="cmp-card" data-tags="daily price">
+          <div class="cmp-head">
+            <div><h3>Nusa</h3><div class="cmp-sub">Closed Rust · Minimalist</div></div>
+            <span class="cmp-badge">Clean UI</span>
+          </div>
+          <div class="cmp-price">Rp29.900<small>or US$2.99 lifetime Pro</small></div>
+          <ul class="cmp-list">
+            <li><span class="ok">✓</span><span>Super clean UI, Smart OCR &amp; worldwide prayers</span></li>
+            <li><span class="pro">$</span><span>Ask Nusa (Gemini), Translate &amp; Google Calendar are Pro</span></li>
+            <li><span class="pro">$</span><span>Glass/Floating style &amp; Widgets are Pro</span></li>
+            <li><span class="no">✕</span><span>Closed-source · no Glass Dock replacement</span></li>
+            <li><span class="no">✕</span><span>No File Converter, TaskMgr (+NPU), or MCP Server</span></li>
+          </ul>
+          <div class="cmp-note">Great minimalist option if you only want a clean top notch without a dock.</div>
+        </article>
+
+        <article class="cmp-card" data-tags="daily">
+          <div class="cmp-head">
+            <div><h3>Poni</h3><div class="cmp-sub">Closed · Windows Notch</div></div>
+            <span class="cmp-badge">Popular</span>
+          </div>
+          <div class="cmp-price">Free<small>closed-source (~8 MB)</small></div>
+          <ul class="cmp-list">
+            <li><span class="ok">✓</span><span>Glass Dock &amp; Bahasa Indonesia support</span></li>
+            <li><span class="ok">✓</span><span>Music, timer, and clean macOS-inspired feel</span></li>
+            <li><span class="no">✕</span><span>No Ask AI / BYOK DPAPI provider manager</span></li>
+            <li><span class="no">✕</span><span>No Offline OCR, HEX picker, or full Converter</span></li>
+            <li><span class="no">✕</span><span>No Local MCP Server or MIT source access</span></li>
+          </ul>
+          <div class="cmp-note">Popular entry point, lighter toolset compared to FiNotch.</div>
+        </article>
+      </div>
+
+      <div class="table-wrap" style="margin-top:22px">
         <table>
           <thead>
             <tr>
               <th>Feature</th>
-              <th class="hl">FiNotch</th>
-              <th>Poni</th>
+              <th class="hl">FiNotch v1.2</th>
+              <th>PixelPerch</th>
               <th>Aya Notch</th>
               <th>Nusa</th>
+              <th>Poni</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>Open-Source (MIT)</td><td class="hl">✓ Free</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
-            <tr><td>Binary Size</td><td class="hl">3.50 MB</td><td>~8 MB</td><td>~9 MB ZIP</td><td>—</td></tr>
-            <tr><td>Glass Dock (Taskbar Replacement)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td></tr>
-            <tr><td>Offline OCR &amp; HEX Color Picker</td><td class="hl">✓ Free</td><td>—</td><td>Pro (HEX)</td><td>✓ OCR</td></tr>
-            <tr><td>Pomodoro / Stopwatch / Prayer / Water</td><td class="hl">✓ Free</td><td>Partial</td><td>✓ Free</td><td>✓ Free</td></tr>
-            <tr><td>Local MCP Server (AI Agents)</td><td class="hl">✓ Free</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td>File Converter &amp; TaskMgr (+NPU)</td><td class="hl">✓ Free</td><td>Partial</td><td>Pro</td><td>—</td></tr>
-            <tr><td>Bahasa Indonesia</td><td class="hl">✓ 15 langs</td><td>✓</td><td>✓ 9 langs</td><td>✓</td></tr>
+            <tr><td>Open-Source (MIT)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
+            <tr><td>Binary / Package</td><td class="hl">3.50 MB EXE</td><td>~3.1 MB</td><td>~9 MB ZIP</td><td>—</td><td>~8 MB</td></tr>
+            <tr><td>Idle RAM (Working Set)</td><td class="hl">20.2–27.7 MB</td><td>~25–60 MB</td><td>2.8 MB claimed*</td><td>—</td><td>—</td></tr>
+            <tr><td>Living Character in Idle Notch</td><td class="hl">✓ Pip</td><td>—</td><td>✓ Eyes</td><td>—</td><td>—</td></tr>
+            <tr><td>Glass Dock (Taskbar Replacement)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td><td>✓ Free</td></tr>
+            <tr><td>Ask AI + BYOK (9Router / DPAPI)</td><td class="hl">✓ Free</td><td>—</td><td>Pro</td><td>Pro</td><td>—</td></tr>
+            <tr><td>Local MCP Server (AI Agents)</td><td class="hl">✓ Free (8 tools)</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Search Drive Filter (<code>C: D: E:</code>)</td><td class="hl">✓ 164 ms warm</td><td>Global only</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Offline OCR &amp; HEX Color Picker</td><td class="hl">✓ Free</td><td>—</td><td>Pro (HEX)</td><td>✓ OCR</td><td>—</td></tr>
+            <tr><td>File Converter &amp; TaskMgr (+NPU)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td><td>Partial</td></tr>
+            <tr><td>Prayer Times (ID Offline)</td><td class="hl">✓ 38 cities</td><td>—</td><td>✓ All Kab. + Adzan</td><td>✓ Global</td><td>Partial</td></tr>
+            <tr><td>Bahasa Indonesia</td><td class="hl">✓ 15 langs</td><td>—</td><td>✓ 9 langs</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Desktop Glass Widgets</td><td class="hl">Roadmap</td><td>—</td><td>Pro</td><td>Pro</td><td>—</td></tr>
+            <tr><td>Game Mode FPS / Wi-Fi QR Transfer</td><td class="hl">Roadmap</td><td>—</td><td>✓ Free</td><td>—</td><td>—</td></tr>
           </tbody>
         </table>
       </div>
+      <p style="font-size:12px;color:var(--sub);margin:10px 4px 0">*FiNotch RAM measured live via PowerShell <code>Get-Process</code> after 15s <code>SetProcessWorkingSetSize</code> idle trim on Windows 11 x64. Aya's 2.8 MB figure is quoted from their official landing page.</p>
     </section>
 
     <section id="shortcuts" class="section">
