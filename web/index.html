@@ -11,7 +11,6 @@
 </head>
 <body>
   <div id="scrollProgress" aria-hidden="true"></div>
-  <div id="loopVeil" aria-hidden="true"></div>
   <header class="nav" role="banner">
     <a class="nav-brand" href="#top" aria-label="FiNotch home">
       <img src="assets/finotch-icon.png" alt="FiNotch icon" width="28" height="28" />
@@ -548,18 +547,18 @@
     </div>
   </footer>
 
-  <!-- Seamless Bottom-to-Top Loop Portal -->
-  <section class="loop-portal" id="loopPortal" aria-label="Loop back to top">
-    <div class="loop-card">
-      <div class="loop-top">
-        <span class="loop-label">End of page · Smooth loop back to top</span>
-        <div class="loop-actions">
-          <button class="c-arrow" id="loopToggle" type="button" title="Toggle auto-loop" aria-pressed="true" style="width:auto;padding:0 12px;font-size:11.5px;font-weight:600">Auto-loop: On</button>
-          <button class="btn-main" id="loopNowBtn" type="button" style="padding:8px 16px;font-size:12.5px">↑ Back to top</button>
-        </div>
-      </div>
-      <div class="loop-track"><i id="loopBar"></i></div>
-    </div>
+  <!-- True Seamless Infinite Loop: Architectural Seam + 1:1 Hero Portal Clone -->
+  <div class="loop-seam" id="loopSeam" aria-label="Infinite scroll seam">
+    <span class="seam-line"></span>
+    <span class="seam-pill">
+      <span>↻ Keep scrolling · seamless cycle</span>
+      <button id="loopToggle" type="button" aria-pressed="true">Loop: On</button>
+    </span>
+    <span class="seam-line"></span>
+  </div>
+
+  <section class="infinite-clone-wrap" id="infiniteHeroClone" aria-hidden="true">
+    <div class="infinite-clone-inner" id="infiniteCloneInner"></div>
   </section>
 
   <!-- QRIS MODAL -->

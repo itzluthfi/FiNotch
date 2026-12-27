@@ -145,7 +145,7 @@
             </div>
             <form class="fn-input-row" id="fnAskForm"><input class="fn-input" id="fnAskInput" type="text" placeholder="Tanya FiNotch atau ketik perintah…" autocomplete="off" /><button class="fn-btn-w" type="submit">Kirim</button></form>
           </div>
-          <div id="fnAiMcp" style="display:none;flex:1;gap:12px;align-items:stretch">
+          <div id="fnAiMcp" class="fn-mcp-wrap" style="display:none">
             <div class="fn-card" style="flex:1.45"><div class="fn-sub">127.0.0.1:47321/mcp · JSON-RPC 2.0</div><pre style="margin:6px 0 0;font-size:11.5px;color:#eef2f7;font-family:Consolas,monospace;white-space:pre-wrap">{"method":"tools/call","params":{"name":"notch_progress","arguments":{"label":"cargo build --release","percent":100}}}</pre></div>
             <div class="fn-card" style="flex:0.8;align-items:center;justify-content:center;gap:10px;text-align:center"><div class="fn-sub">8 tools untuk Antigravity, Claude Code &amp; Cursor</div><button class="fn-btn-w" id="fnMcpBtn" type="button">Send Live Toast</button></div>
           </div>
@@ -175,7 +175,7 @@
 
         <!-- 5. NOTES & TODO -->
         <div class="fn-pane" data-fnpane="notes" style="display:none;gap:10px">
-          <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:12px;flex:1">
+          <div class="fn-notes-grid">
             <textarea class="fn-note-area" placeholder="Scratchpad tersimpan lokal di PC kamu…">• FiNotch v1.2.0: 3.50 MB Rust
 • Working Set idle trimmed: 20.2 MB
 • Next: Desktop Glass Widgets & Adzan audio</textarea>

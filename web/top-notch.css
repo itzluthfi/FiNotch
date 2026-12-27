@@ -58,7 +58,7 @@
   width: min(820px, calc(100vw - 28px));
   height: 304px;
   border-radius: 0 0 28px 28px;
-  background: linear-gradient(180deg, rgba(28, 30, 38, 0.84) 0%, rgba(46, 48, 58, 0.76) 100%);
+  background: linear-gradient(180deg, rgba(24, 26, 33, 0.90) 0%, rgba(40, 42, 52, 0.85) 100%);
   box-shadow: 0 32px 86px rgba(0, 0, 0, 0.68), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -143,6 +143,8 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 0 0 28px 28px;
   transition: opacity 0.2s ease 0.08s;
 }
 .fn-notch.open .fn-body {
@@ -237,6 +239,11 @@
   display: none;
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 .fn-pane.active {
   display: flex;
@@ -615,8 +622,10 @@
 /* Extra panel styles for full 14-tab parity */
 .fn-cal-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; flex: 1; }
 .fn-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 11px; }
-.fn-cal-days span { padding: 4px 0; border-radius: 7px; color: rgba(245,247,250,0.68); }
+.fn-cal-days span { display: inline-grid; place-items: center; width: 26px; height: 24px; margin: 0 auto; border-radius: 7px; color: rgba(245,247,250,0.68); }
 .fn-cal-days .today { background: #f5f7fa; color: #12141a; font-weight: 800; }
+.fn-notes-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
+.fn-mcp-wrap { display: flex; flex: 1; gap: 12px; align-items: stretch; min-height: 0; }
 .fn-cal-days .hd { font-size: 10px; opacity: 0.5; }
 .fn-tm-sparks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .fn-tm-box { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 8px 9px; }
@@ -651,10 +660,38 @@
 header.nav { top: 46px; }
 main#top { padding-top: 52px; }
 
-@media (max-width: 700px) {
-  .fn-notch { width: 210px; }
-  .fn-notch.open { height: 340px; }
-  .fn-wgrid, .fn-tools-grid, .fn-ctl-grid { grid-template-columns: 1fr 1fr; }
-  .fn-ai-grid { grid-template-columns: repeat(4, 1fr); }
-  .fn-music-ctrl { display: none; }
+@media (max-width: 720px) {
+  .fn-notch { width: 206px; height: 34px; }
+  .fn-closed-bar { height: 34px; padding: 0 11px; font-size: 12px; }
+  .fn-notch.open {
+    width: calc(100vw - 14px);
+    height: min(74dvh, 470px);
+    border-radius: 0 0 22px 22px;
+    background: linear-gradient(180deg, rgba(22, 24, 30, 0.94) 0%, rgba(36, 38, 48, 0.91) 100%);
+  }
+  .fn-notch.open::before, .fn-notch.open::after { display: none; }
+  .fn-body { padding: 10px 14px 14px; border-radius: 0 0 22px 22px; }
+  .fn-head {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .fn-head-right .fn-pip { display: none; }
+  #fnOpenClock { display: none; }
+  .fn-cal-grid,
+  .fn-notes-grid,
+  .fn-wgrid { grid-template-columns: 1fr; }
+  .fn-mcp-wrap { flex-direction: column; }
+  .fn-tools-grid,
+  .fn-ctl-grid,
+  .fn-wall-grid { grid-template-columns: 1fr 1fr; }
+  .fn-tm-sparks { grid-template-columns: repeat(2, 1fr); }
+  .fn-ai-grid { grid-template-columns: repeat(3, 1fr); }
+  .fn-music-top { flex-wrap: wrap; gap: 12px; }
+  .fn-art { width: 62px; height: 62px; }
+  .fn-music-title { font-size: 16.5px; }
+  .fn-music-ctrl { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+  .fn-note-area { min-height: 110px; }
+  .fn-card { padding: 11px 12px; }
+  .fn-row-item { flex-wrap: wrap; gap: 4px; }
 }

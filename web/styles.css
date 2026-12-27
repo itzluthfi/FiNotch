@@ -860,55 +860,105 @@ kbd {
   background: linear-gradient(90deg, rgba(245, 247, 250, 0.35), #ffffff);
   pointer-events: none;
 }
-#loopVeil {
-  position: fixed;
-  inset: 0;
-  z-index: 9997;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(16, 18, 24, 0.88), rgba(8, 9, 13, 0.96));
-  backdrop-filter: blur(10px);
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-}
-#loopVeil.active { opacity: 1; }
-
-/* Seamless Loop Portal */
-.loop-portal {
+/* True Seamless Infinite Hero Clone Portal (zero fade blackout, zero jump!) */
+.loop-seam {
   max-width: 1120px;
-  margin: 0 auto 48px;
+  margin: 28px auto 0;
   padding: 0 20px;
-}
-.loop-card {
-  border-radius: 20px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.035);
-  backdrop-filter: blur(16px);
-  padding: 16px 20px;
-}
-.loop-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 14px;
 }
-.loop-label { font-size: 13px; color: var(--sub); font-weight: 500; }
-.loop-actions { display: flex; align-items: center; gap: 8px; }
-.loop-track {
-  margin-top: 12px;
-  height: 3px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.08);
+.seam-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 247, 250, 0.16), transparent);
+}
+.seam-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.seam-pill button {
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.09);
+  color: #f5f7fa;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seam-pill button:hover { background: rgba(255, 255, 255, 0.18); }
+
+.infinite-clone-wrap {
+  min-height: 100vh;
   overflow: hidden;
+  perspective: 1200px;
 }
-.loop-track i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-  background: #f5f7fa;
-  border-radius: 99px;
+.infinite-clone-wrap.off { display: none; }
+.infinite-clone-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 122px 20px 32px;
+  text-align: center;
+  transform-origin: center top;
+  will-change: transform, opacity, filter;
+}
+.infinite-clone-inner .perf-highlight {
+  margin-top: 40px;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+/* Deep Mobile Responsiveness (390px iPhone & small Androids) */
+@media (max-width: 640px) {
+  .nav {
+    margin: 8px 10px 0;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .nav-brand span { font-size: 14px; }
+  .pill-btn { padding: 6px 10px; font-size: 12px; }
+  .hero { padding: 38px 16px 24px; }
+  .hero h1 { font-size: clamp(32px, 9.5vw, 44px); }
+  .perf-highlight { padding: 18px 16px; }
+  .perf-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .perf-stat-big { text-align: left; }
+  .stage-wrap { padding: 0 12px; }
+  .desktop-stage { min-height: 360px; padding: 16px 10px; overflow: hidden; }
+  .island-closed { max-width: calc(100vw - 56px); font-size: 12px; }
+  .island-open { width: calc(100vw - 44px) !important; max-height: 320px; overflow-y: auto; }
+  .glass-dock {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 10px;
+    gap: 4px;
+    justify-content: flex-start;
+  }
+  .glass-dock::-webkit-scrollbar { display: none; }
+  .d-item { width: 34px; height: 34px; flex-shrink: 0; }
+  .d-tray-wrap { font-size: 10.5px; gap: 5px; flex-shrink: 0; }
+  .section { padding: 54px 16px 0; }
+  .film-meta { flex-direction: column; align-items: flex-start; }
+  .film-actions { width: 100%; }
+  .film-actions .pill-btn { flex: 1; text-align: center; }
+  .slide-card { flex: 0 0 88vw; }
+  .cmp-card { flex: 0 0 86vw; }
+  .footer { margin-top: 56px; padding: 24px 16px 0; flex-direction: column; align-items: flex-start; }
+  .footer-links { width: 100%; }
+  .social-pill { font-size: 12px; padding: 7px 11px; }
+  .loop-seam { padding: 0 14px; gap: 8px; }
+  .seam-pill { font-size: 11px; gap: 6px; padding: 5px 6px 5px 11px; }
+  .infinite-clone-inner { padding: 106px 16px 24px; }
 }
 
 /* QRIS Modal */
