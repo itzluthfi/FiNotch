@@ -2,23 +2,36 @@
 
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
-**Interactive Dynamic Island notch, glass dock, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary. Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+**Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
+*One tiny native Rust binary (`3.49 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.0.0-2BE4EA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-F2F4F8?style=flat-square&labelColor=14161B)](LICENSE)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64%20%2F%20ARM64)-2BE4EA?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.46%20MB-F2F4F8?style=flat-square&labelColor=14161B)
+[![Version](https://img.shields.io/badge/version-1.1.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.1.0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.49%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C213%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.0.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.0.0) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Shortcuts**](#keyboard-shortcuts) · [**Support**](#support-finotch)
+[**Download v1.1.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.1.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
-<img src="docs/pictures/film.webp" width="820" alt="FiNotch opening with music, natural-language reminders, file shelf, and glass dock">
+<img src="docs/pictures/film.webp" width="840" alt="FiNotch v1.1.0 Launch Film — Glass White 3D preview">
 
-<sub>🎬 **Full 40s Launch Film (1080p + Ambient Soundtrack &amp; SFX):** generated via <code>scripts/render_trailer_v2.py</code> → <code>dist/finotch-showcase-v2.mp4</code> (add Gemini TTS via <code>scripts/generate_gemini_tts.py</code>) · 🌐 **Interactive Live Demo:** <a href="web/index.html"><code>web/index.html</code></a> (Vercel-ready)</sub>
+<sub>🎬 **[Play Full 60s Launch Film (`finotch-showcase-v3.mp4`, 1080p · 13.12 MB)](docs/pictures/finotch-showcase-v3.mp4)** — 3D perspective, spring physics, real-time word-by-word subtitles, tactile foley SFX &amp; calm Indonesian female voiceover (`Sulafat`, `1.0x`, 9 exact-synced scenes) · Also attached directly to **[Release v1.1.0](https://github.com/itzluthfi/FiNotch/releases/tag/v1.1.0)**</sub>
 
 </div>
+
+---
+
+## What's New in v1.1.0
+
+- **Transparent Glass White Default Theme** — clean frosted monochrome glass (`rgba(22, 24, 28, 0.43)`) with crisp white accent (`#F5F7FA`) and 1 px frosted **Edge Highlight** *(classic `cyan` remains available in Settings → Appearance)*.
+- **Ask FiNotch (`[Apps | Ask]`)** — inline chat & zero-key local commands inside the AI tab (`timer 10 menit`, `pomodoro`, `volume 40%`, `tugas ...`, `catat ...`, `sholat`, `pengaturan`, `screenshot`, `buka ...`).
+- **BYOK AI Provider & DPAPI Key UI** — configure **`Ollama`**, **`Gemini`**, **`OpenRouter`**, **`Groq`**, **`OpenAI`**, or **`9Router / Custom`** right inside **Settings → AI** using clipboard **Paste key / Paste URL / Paste model**. Keys are encrypted with **Windows DPAPI** in `ai_key.json` (never plaintext in `config.toml`).
+- **Search Drive Filter (`[All | C: | D: | E:]`) + Indonesian Keywords** — scope file search to a specific drive (`SCOPE='file:X:/'`) and search Windows settings in Bahasa Indonesia (`mode gelap`, `resolusi`, `wallpaper`, `hapus aplikasi`, `hemat baterai`, etc.).
+- **One-Click Full Settings from the Notch** — new gear button in the top-left gutter of the expanded notch opens the full resizable/maximizable `FiNotchSettings` window directly.
+- **Live Dock Styling** — `style_preset`, `border`, and `show_dividers` now render live on the Glass Dock.
+- **Trailer v3 Keynote Pipeline** — added [`scripts/render_trailer_v3.py`](scripts/render_trailer_v3.py) (Playwright + CSS 3D + DoF + spring physics + tactile foley) and [`scripts/build_female_tts_video.py`](scripts/build_female_tts_video.py) (Gemini 3.8 Flash TTS `Sulafat`).
 
 ---
 
@@ -26,14 +39,14 @@
 
 | Preview | What You See |
 |---|---|
-| **Music, Lyrics & Focus**<br><img src="docs/pictures/preview-dual.png" width="380" alt="FiNotch Music and Widgets"> | Real Direct2D Music island (wavy seek bar, synced lyrics) + Widgets (Open-Meteo weather, drives, **Pomodoro 25/5/15**, **Stopwatch**, **offline Kemenag RI prayer times**, **Water +250 ml**). |
-| **Unique Power Tools (3D Deck)**<br><img src="docs/pictures/preview-tools.png" width="380" alt="FiNotch Tools, Task Manager, and File Shelf"> | **Offline `Windows.Media.Ocr`**, **HEX/RGB/HSL eyedropper**, local file converter (PDF/Media/Office), **Task Manager (+NPU)**, and drag-and-drop **File Shelf** (Copy/Move). |
-| **Built-in Local MCP Server**<br><img src="docs/pictures/preview-mcp.png" width="380" alt="FiNotch Local MCP Server"> | Live authenticated `127.0.0.1` JSON-RPC 2.0 demo sending `notch_progress` straight to a FiNotch live toast (**8 tools** for Antigravity, Claude Code & Cursor). |
-| **Native Settings & Glass Dock**<br><img src="docs/pictures/preview-settings.png" width="380" alt="FiNotch Settings and Glass Dock"> | Resizable Mica/Acrylic Settings window (`Style preset`, `Edge highlight`, `Dock border`, `MCP toggle`, **In-App QRIS Support**) + **Glass Dock** with live `WM_SETICON` & Edge PWA fixes. |
+| **Search Drive Filter & TaskMgr+NPU**<br><img src="docs/pictures/preview-v3-search.png" width="380" alt="Search Drive Filter and Task Manager NPU"> | Depth-of-field showcase of **Task Manager (+NPU)**, offline `Windows.Media.Ocr`, local converter, and quick Search **`[All \| C: \| D: \| E:]`** filter without Bing/WebView2. |
+| **Ask FiNotch + 9Router / Gemini + MCP**<br><img src="docs/pictures/preview-v3-ask.png" width="380" alt="Ask FiNotch AI Chat and MCP Bridge"> | Inline **`Ask FiNotch`** panel running local commands (`timer 10 menit`), BYOK providers (**Ollama / Gemini / OpenRouter / Groq / OpenAI / 9Router** with DPAPI keys), and **`127.0.0.1:47321/mcp`**. |
+| **Native Full-Size Settings (Glass White)**<br><img src="docs/pictures/preview-v3-settings.png" width="380" alt="FiNotch Glass White Settings"> | 1-click from the top-left notch gear — resizable Mica/Acrylic Settings for **Ask FiNotch**, **DPAPI API key**, **Transparent Glass theme**, **15 languages**, and **Local MCP Server**. |
+| **Real Footprint: 10× Lighter**<br><img src="docs/pictures/preview-v3-proof.png" width="380" alt="FiNotch vs Electron footprint"> | Pure Rust + Direct2D + Windows Composition (**`3.49 MB` binary · `~13.9–25.1 MB` Private RAM idle**) vs typical Electron utilities (`~320 MB RAM · 140+ MB`). |
 
-- **[Full 40s Kinetic Launch Film (1080p, Ambient Music + SFX)](scripts/render_trailer_v2.py)** → `dist/finotch-showcase-v2.mp4` (`11.44 MB`)
-- **[Gemini TTS Narrator Script](scripts/generate_gemini_tts.py)** → drop in `$env:GEMINI_API_KEY` for natural Indonesian voiceover (`gemini-3.8-flash-tts`)
-- **[Interactive Web Sandbox (`web/`)](https://itzluthfi.github.io/FiNotch/)** → auto-deployed via **GitHub Pages** (and Vercel-ready)
+- **[Full 60s Launch Film — `finotch-showcase-v3.mp4` (`13.12 MB`, 1080p)](docs/pictures/finotch-showcase-v3.mp4)**
+- **[Trailer v3 Source Script (`render_trailer_v3.py`)](scripts/render_trailer_v3.py)** · **[VO Generator (`gen_vo_v3.py`)](scripts/gen_vo_v3.py)**
+- **[Interactive Web Landing Page (`web/`)](https://itzluthfi.github.io/FiNotch/)** *(auto-deployed via GitHub Pages; also Vercel-ready)*
 
 ---
 
@@ -43,13 +56,11 @@ Measured directly on **Windows 11 x64** (`finotch.exe` release build with LTO + 
 
 | Metric | Measured Value |
 |---|---|
-| **Release Binary (`finotch.exe`)** | **3.46 MB** *(includes embedded 15-language pack, C1 icon, and QRIS support asset)* |
-| **Private Memory (idle at launch)** | **~23.8 MB** *(returns Direct2D surfaces 15s after closing the island)* |
-| **Working Set (right after launch)** | **~72.8 MB** *(includes Windows DWM/Direct2D/Composition driver caches)* |
-| **Unit & Integration Tests** | **1,212 passed · 0 failed** |
-| **Account / Telemetry / Ads** | **None (0 network calls unless you enable weather, lyrics, or calendar)** |
-
-> *Note: Working set varies by GPU driver, display scaling, and active tabs. On idle with closed island, FiNotch does zero per-frame work.*
+| **Release Binary (`finotch.exe`)** | **3.49 MB** *(includes embedded 15-language pack, C1 icon, and QRIS support asset)* |
+| **Private Memory (idle at launch)** | **13.9 – 25.1 MB** *(returns Direct2D surfaces when closed)* |
+| **Working Set (right after launch)** | **49.5 – 80.5 MB** *(includes Windows DWM/Direct2D/Composition caches)* |
+| **Unit & Integration Tests** | **1,213 passed · 0 failed** *(including 14/14 localized language packs)* |
+| **Account / Telemetry / Ads** | **None (0 network calls unless you enable weather, lyrics, calendar, or BYOK AI)** |
 
 ---
 
@@ -60,17 +71,32 @@ Built on a clean, modular **Rust + Direct2D + Windows.UI.Composition** engine (f
 | | |
 |---|---|
 | **Music & Synced Lyrics**<br>Media controls, seek bar, per-player switcher, and LRCLIB synced lyrics directly on the closed pill.<br><img src="docs/pictures/music.png" width="380" alt="Music"> | **Widgets · Focus Timer · Prayer · Water**<br>Weather, drives, **Countdown / Pomodoro (25-5-15) / Stopwatch**, offline **Kemenag RI prayer times**, and daily **Water Intake (+250 ml)**.<br><img src="docs/pictures/widgets.png" width="380" alt="Widgets"> |
-| **Tools · Offline OCR · Color Picker**<br>Area/window screenshot, file converter (PDF/Audio/Video/Office), **offline `Windows.Media.Ocr`**, and **HEX / RGB / HSL eyedropper**.<br><img src="docs/pictures/tools.png" width="380" alt="Tools"> | **AI Hub & Local MCP Server**<br>Quick launcher, **DPAPI-sealed BYOK OpenAI-compatible client** (Ollama, Gemini, OpenRouter, Groq, OpenAI), local command parser, and opt-in **127.0.0.1 MCP JSON-RPC bridge**.<br><img src="docs/pictures/ai.png" width="380" alt="AI"> |
-| **Search & Quick Calc**<br>Apps, Windows tools, files, recent history, and quick math.<br><img src="docs/pictures/search.png" width="380" alt="Search"> | **Calendar & Natural Reminders**<br>Read-only Google Calendar / Outlook / Todoist `.ics` sync (no OAuth needed) + natural reminders (`call mum 6pm`).<br><img src="docs/pictures/calendar.png" width="380" alt="Calendar"> |
+| **Tools · Offline OCR · Color Picker**<br>Area/window screenshot, file converter (PDF/Audio/Video/Office), **offline `Windows.Media.Ocr`**, and **HEX / RGB / HSL eyedropper**.<br><img src="docs/pictures/tools.png" width="380" alt="Tools"> | **AI Hub · Ask FiNotch · Local MCP**<br>Quick launcher, inline **`[Apps \| Ask]`** chat + local commands, **DPAPI-sealed BYOK client** (Ollama, Gemini, OpenRouter, Groq, OpenAI, 9Router), and opt-in **127.0.0.1 MCP bridge**.<br><img src="docs/pictures/ai.png" width="380" alt="AI"> |
+| **Search, Drive Filter & Quick Calc**<br>Instant apps, Windows tools, files filtered by drive (`[All \| C: \| D: \| E:]`), Indonesian settings keywords, and quick math.<br><img src="docs/pictures/search.png" width="380" alt="Search"> | **Calendar & Natural Reminders**<br>Read-only Google Calendar / Outlook / Todoist `.ics` sync (no OAuth needed) + natural reminders (`call mum 6pm`).<br><img src="docs/pictures/calendar.png" width="380" alt="Calendar"> |
 | **File Shelf & Unlimited Clipboard**<br>Drag-and-drop staging shelf (Copy/Move) + DPAPI-encrypted password-manager-aware clipboard history.<br><img src="docs/pictures/shelf.png" width="380" alt="File shelf"> | **Task Manager (+ NPU) & Screen Time**<br>Live CPU / RAM / GPU / NPU charts, End Task, and strictly local 14-day app usage tracking.<br><img src="docs/pictures/taskmgr.png" width="380" alt="Task Manager"> |
-| **Quick Controls & Notifications**<br>Wi-Fi, Bluetooth, Night Light, per-app volume mixer, display projection, and mirrored Windows notifications.<br><img src="docs/pictures/controls.png" width="380" alt="Quick Controls"> | **Glass Dock (Taskbar Replacement)**<br>Multi-monitor dock with hover zoom, unread badges, jump lists, browser profiles, live **WM_SETICON** icons, Edge/Chrome PWA matching (`_pin_` ↔ `_crx_`), and style presets.<br><img src="docs/pictures/dock.png" width="380" alt="Glass dock"> |
+| **Quick Controls & Notifications**<br>Wi-Fi, Bluetooth, Night Light, per-app volume mixer, display projection, and mirrored Windows notifications.<br><img src="docs/pictures/controls.png" width="380" alt="Quick Controls"> | **Glass Dock (Taskbar Replacement)**<br>Multi-monitor dock with hover zoom, unread badges, jump lists, live **WM_SETICON** icons, Edge/Chrome PWA matching, border & divider toggles, and style presets.<br><img src="docs/pictures/dock.png" width="380" alt="Glass dock"> |
 
 ### Plus
 - **15 Languages** — includes **Bahasa Indonesia (`id`)**, English, Deutsch, Español, Français, हिन्दी, 日本語, 한국어, Português (Brasil), Русский, Türkçe, Tiếng Việt, 简体中文, 繁體中文, and עברית (RTL).
-- **Native Resizable Settings** — full Mica/Acrylic window with live-applying toggles for `Edge highlight`, `Style preset` (`Notch / Glass / Minimal / Windows / Floating`), `Dock border`, `Show dividers`, and `Local MCP server`.
 - **File Preview (Quick Look)** — select any file in Explorer or Desktop and press `Space`.
 - **In-App Support Modal** — renders embedded QRIS directly in memory without opening external viewers.
 - **No Conflict With PixelPerch** — isolated mutex (`Local\FiNotch.Personal.SingleInstance`) and window classes (`FiNotchOverlay`, `FiNotchBar`, `FiNotchSettings`).
+
+---
+
+## Optional: Full Windows "Glass Rice" Stack
+
+FiNotch pairs cleanly with lightweight tools to match the frosted glass aesthetic across the rest of Windows:
+
+```powershell
+# Uniform Mica/Acrylic transparency in File Explorer, Notepad, CMD
+winget install --id MicaForEveryone.MicaForEveryone
+
+# Optional (requires UAC): clean Start Menu, Explorer styler, smoother window animations
+winget install --id RamenSoftware.Windhawk
+```
+
+*(Quick launch tip: register a Start Menu shortcut pointing to `finotch.exe` — or `App Paths\finotch.exe` — to launch from Windows Search or `Win+R → finotch`.)*
 
 ---
 
@@ -112,7 +138,7 @@ Designed to avoid colliding with Windows 11, VS Code, Chrome, or Antigravity:
 | Shortcut | Action |
 |---|---|
 | `Alt + \`` *(configurable)* | Open / close FiNotch |
-| `Alt + Space` *(or `Win + Alt + Space`)* | Search |
+| `Alt + Space` | Search (apps, files by drive, calc, settings) |
 | `Ctrl + Print Screen` | Area / window screenshot |
 | `Space` *(in Explorer / Desktop)* | Quick Look file preview |
 | `Win + 1` – `Win + 9` | Focus pinned dock apps |
@@ -124,31 +150,14 @@ Designed to avoid colliding with Windows 11, VS Code, Chrome, or Antigravity:
 | Feature | FiNotch | PixelPerch | Poni | Aya Notch | Nusa |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Open-Source (MIT)** | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **Native Rust (~3 MB, no WebView)** | ✅ | ✅ | ❌ | ✅ | ✅ |
+| **Native Rust (~3.5 MB, no WebView)** | ✅ | ✅ | ❌ | ✅ | ✅ |
 | **Glass Dock (Free)** | ✅ | ✅ | ✅ | Pro | ❌ |
+| **Ask FiNotch + 9Router / BYOK (DPAPI)** | ✅ | ❌ | ❌ | Pro | Pro |
 | **Offline OCR & HEX Picker** | ✅ | ❌ | ❌ | Pro (HEX) | ✅ (OCR) |
 | **Pomodoro / Stopwatch / Water / Prayer** | ✅ | Timer only | Partial | ✅ | ✅ |
 | **Local MCP Server** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Bahasa Indonesia** | ✅ | ❌ | ✅ | ✅ | ✅ |
 | **File Convert / TaskMgr (+NPU)** | ✅ | ✅ | Partial | Pro | ❌ |
-
----
-
-## Interactive Web Landing Page (Vercel)
-
-A modern, framework-free interactive landing page lives in [`web/`](web/) featuring a **live clickable FiNotch Dynamic Island + Dock simulator**, interactive Pomodoro/Water/Prayer/MCP/Controls tabs, feature gallery, shortcut matrix, and QRIS modal.
-
-Deploy to Vercel in one click:
-- Set **Root Directory** to `web`
-- Framework Preset: **Other** (static HTML/CSS/JS, zero build step)
-
-## Promo Video
-
-Generate the README demo GIF/WebP and shareable MP4 (`dist/film.mp4`) using the built-in script:
-
-```powershell
-python scripts/film.py   # requires Pillow, numpy, and ffmpeg
-```
 
 ---
 

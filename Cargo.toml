@@ -1,10 +1,10 @@
 [package]
 name = "finotch"
-version = "1.0.0"
+version = "1.1.0"
 authors = ["Luthfi Shidqi Habibulloh"]
-description = "FiNotch — Dynamic Island notch, glass dock, and MCP bridge for Windows 10 and 11"
+description = "FiNotch — Dynamic Island notch, glass dock, offline OCR, prayer times, and MCP bridge for Windows 10 and 11"
 license = "MIT"
-repository = "https://github.com/luthfishidqi/FiNotch"
+repository = "https://github.com/itzluthfi/FiNotch"
 edition = "2024"
 
 [dependencies]

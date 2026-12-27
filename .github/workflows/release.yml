@@ -1,4 +1,4 @@
-name: Release v1.0.0 Build
+name: Release Build
 
 on:
   push:
@@ -29,4 +29,5 @@ jobs:
           files: |
             dist/finotch.exe
             dist/FiNotch-portable-x64.zip
+            docs/pictures/finotch-showcase-v3.mp4
           generate_release_notes: true
