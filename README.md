@@ -59,6 +59,7 @@ Measured directly on **Windows 11 x64** (`finotch.exe` release build with LTO + 
 | **Release Binary (`finotch.exe`)** | **3.49 MB** *(includes embedded 15-language pack, C1 icon, and QRIS support asset)* |
 | **Private Memory (idle at launch)** | **13.9 – 25.1 MB** *(returns Direct2D surfaces when closed)* |
 | **Working Set (right after launch)** | **49.5 – 80.5 MB** *(includes Windows DWM/Direct2D/Composition caches)* |
+| **File Search (`SystemIndex` COM, warm)** | **164 ms for 40 files across all indexed drives** *(vs 450–995 ms recursive PowerShell scan on 2 folders; zero Bing/WebView2)* |
 | **Unit & Integration Tests** | **1,213 passed · 0 failed** *(including 14/14 localized language packs)* |
 | **Account / Telemetry / Ads** | **None (0 network calls unless you enable weather, lyrics, calendar, or BYOK AI)** |
 

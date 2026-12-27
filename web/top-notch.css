@@ -1,0 +1,333 @@
+/* Fixed top-edge live FiNotch island with living Pip character */
+.fn-notch-shell {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.fn-notch {
+  position: relative;
+  pointer-events: auto;
+  background: rgba(14, 16, 20, 0.88);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  color: #f5f7fa;
+  border-radius: 0 0 22px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: none;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+  width: 248px;
+  height: 38px;
+  overflow: visible;
+  transition:
+    width 0.42s cubic-bezier(0.22, 1.18, 0.36, 1),
+    height 0.42s cubic-bezier(0.22, 1.18, 0.36, 1),
+    border-radius 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+/* Concave Apple-style hanging shoulders */
+.fn-notch::before,
+.fn-notch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.fn-notch::before {
+  left: -16px;
+  background: radial-gradient(circle at 0 100%, transparent 15.5px, rgba(14, 16, 20, 0.88) 16px);
+}
+.fn-notch::after {
+  right: -16px;
+  background: radial-gradient(circle at 100% 100%, transparent 15.5px, rgba(14, 16, 20, 0.88) 16px);
+}
+
+.fn-notch.open {
+  width: min(650px, calc(100vw - 44px));
+  height: 224px;
+  border-radius: 0 0 26px 26px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.fn-closed-bar {
+  width: 100%;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: transparent;
+  border: none;
+  color: #f5f7fa;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.fn-notch.open .fn-closed-bar {
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* Living FiNotch Pip Character (rounded ears + glass body + moving eyes!) */
+.fn-pip {
+  position: relative;
+  width: 28px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fn-pip svg {
+  width: 28px;
+  height: 22px;
+  overflow: visible;
+}
+.fn-pip .eye {
+  fill: #f5f7fa;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.12s ease, opacity 0.18s ease;
+}
+.fn-pip.blink .eye {
+  transform: scaleY(0.12);
+}
+.fn-pip.sleep .eye {
+  transform: scaleY(0.22) translateY(1px);
+  opacity: 0.6;
+}
+.fn-pip.happy .eye-normal {
+  opacity: 0;
+}
+.fn-pip .eye-happy {
+  opacity: 0;
+  fill: none;
+  stroke: #f5f7fa;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  transition: opacity 0.18s ease;
+}
+.fn-pip.happy .eye-happy {
+  opacity: 1;
+}
+
+.fn-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.fn-eq i {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: #f5f7fa;
+  animation: fnEq 1.05s ease-in-out infinite;
+}
+.fn-eq i:nth-child(2) { animation-delay: 0.18s; }
+.fn-eq i:nth-child(3) { animation-delay: 0.36s; }
+.fn-eq.paused i { animation: none; height: 3px !important; opacity: 0.45; }
+@keyframes fnEq {
+  0%, 100% { height: 3px; }
+  50% { height: 12px; }
+}
+
+.fn-body {
+  opacity: 0;
+  pointer-events: none;
+  padding: 12px 18px 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.22s ease 0.08s;
+}
+.fn-notch.open .fn-body {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fn-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.fn-tabs {
+  display: flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 3px;
+  border-radius: 999px;
+}
+.fn-tab {
+  border: none;
+  background: transparent;
+  color: rgba(235, 240, 248, 0.68);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+.fn-tab.active {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0d0f14;
+}
+.fn-head-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: rgba(235, 240, 248, 0.72);
+}
+.fn-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f5f7fa;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.fn-pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+}
+.fn-pane.active {
+  display: flex;
+  gap: 12px;
+}
+
+.fn-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.fn-home-music { flex: 1.35; }
+.fn-home-info { flex: 1; }
+.fn-home-water { flex: 1; align-items: center; text-align: center; }
+
+.fn-btn-w {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: #f5f7fa;
+  color: #0d0f14;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.fn-btn-w:active { transform: scale(0.94); }
+.fn-btn-g {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f7fa;
+  font-weight: 600;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.fn-ask-wrap {
+  flex-direction: column !important;
+  gap: 8px;
+}
+.fn-ask-reply {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #eef2f7;
+  overflow: auto;
+}
+.fn-input-row {
+  display: flex;
+  gap: 6px;
+}
+.fn-input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: #fff;
+  font-size: 12.5px;
+  outline: none;
+}
+.fn-input:focus {
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.fn-chip-sm {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(240, 244, 250, 0.8);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.fn-chip-sm.on {
+  background: #f5f7fa;
+  color: #0d0f14;
+  font-weight: 700;
+}
+.fn-toast {
+  margin-top: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(18, 20, 26, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f5f7fa;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.22s, transform 0.22s;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.fn-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Keep sticky header clear below the hanging notch */
+header.nav {
+  top: 46px;
+}
+main#top {
+  padding-top: 52px;
+}
+
+@media (max-width: 640px) {
+  .fn-notch { width: 210px; }
+  .fn-pane.active { flex-wrap: wrap; overflow: auto; }
+  .fn-notch.open { height: 290px; }
+}

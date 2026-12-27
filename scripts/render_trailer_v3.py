@@ -255,6 +255,7 @@ def build_html(scenes: list[dict], total_dur: float) -> str:
     ]
     data = {n: img_uri(PICS / n) for n in names}
     data["icon"] = img_uri(BRAND / "finotch-icon.png")
+    data["qris"] = img_uri(ROOT / "res" / "qris.png")
     assets_json = json.dumps(data)
     scenes_json = json.dumps(scenes, ensure_ascii=False)
 
@@ -396,7 +397,7 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
     </div>
   </div>
 
-  <!-- s4: OCR -> TaskMgr+NPU + Search Drive Filter -->
+  <!-- s4: OCR -> TaskMgr+NPU + Search Drive Filter + REAL Measured Benchmark -->
   <div class="scene" id="s4">
     <div id="s4-tools" class="glass-card" style="width:660px;position:absolute;opacity:0">
       <img id="img-tools"><div class="sheen"></div>
@@ -404,8 +405,24 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
     <div id="s4-task" class="glass-card" style="width:760px;position:absolute;opacity:0">
       <img id="img-taskmgr"><div class="sheen"></div>
     </div>
+    <div id="s4-bench" style="position:absolute;top:128px;right:205px;opacity:0;
+      padding:14px 20px;border-radius:16px;background:rgba(16,18,24,.88);
+      border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);
+      box-shadow:0 24px 60px rgba(0,0,0,.7);text-align:left;width:300px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:rgba(240,244,248,.6);text-transform:uppercase;margin-bottom:6px">Measured on Windows 11</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+        <span style="font-size:14px;font-weight:600;color:#fff">FiNotch (Rust COM)</span>
+        <span style="font-size:20px;font-weight:800;color:#fff">164 ms</span>
+      </div>
+      <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.1);margin-bottom:9px"><div style="width:28%;height:100%;border-radius:99px;background:#f5f7fa"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;opacity:.68">
+        <span style="font-size:13px">Windows Scan (2 folders)</span>
+        <span style="font-size:15px;font-weight:700">450–995 ms</span>
+      </div>
+      <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.1)"><div style="width:94%;height:100%;border-radius:99px;background:rgba(255,255,255,.35)"></div></div>
+    </div>
     <div id="s4-search" class="drive-bar" style="position:absolute;bottom:228px;opacity:0">
-      <span style="font-size:17px;color:rgba(240,244,248,.68);padding:0 12px">Alt+Space · Search</span>
+      <span style="font-size:17px;color:rgba(240,244,248,.68);padding:0 12px">Alt+Space · Search (No Bing)</span>
       <span class="d-chip" id="dc-all">All</span>
       <span class="d-chip" id="dc-c">C:</span>
       <span class="d-chip" id="dc-d">D:</span>
@@ -481,19 +498,29 @@ border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between
     </div>
   </div>
 
-  <!-- s7b: Iconic Outro CTA -->
+  <!-- s7b: Iconic Outro CTA + Star on GitHub + QRIS Support -->
   <div class="scene" id="s7b">
-    <div id="s7-outro" style="text-align:center">
-      <img id="icon7" style="width:124px;height:124px;border-radius:30px;margin-bottom:24px;
-        box-shadow:0 28px 80px rgba(0,0,0,.78),0 0 0 1px rgba(255,255,255,.22)">
-      <div style="font-size:96px;font-weight:800;letter-spacing:-3.5px;line-height:1">
-        <span style="font-weight:200;color:rgba(245,247,250,.85)">Fi</span>Notch<span style="opacity:.4">.</span>
+    <div id="s7-outro" style="display:flex;align-items:center;justify-content:center;gap:64px">
+      <div style="text-align:center">
+        <img id="icon7" style="width:116px;height:116px;border-radius:28px;margin-bottom:20px;
+          box-shadow:0 28px 80px rgba(0,0,0,.78),0 0 0 1px rgba(255,255,255,.22)">
+        <div style="font-size:90px;font-weight:800;letter-spacing:-3.5px;line-height:1">
+          <span style="font-weight:200;color:rgba(245,247,250,.85)">Fi</span>Notch<span style="opacity:.4">.</span>
+        </div>
+        <div style="font-size:24px;color:rgba(225,230,240,.82);margin-top:14px">github.com/itzluthfi/FiNotch</div>
+        <div class="pill-row" style="margin-top:20px">
+          <span class="chip" style="background:rgba(255,255,255,.94);color:#0d0f14;font-weight:700">★ Star on GitHub</span>
+          <span class="chip">@itzluthfi</span>
+          <span class="chip">Free &amp; MIT</span>
+        </div>
+        <div style="font-size:16px;color:rgba(220,226,236,.6);margin-top:16px">TikTok · Instagram · GitHub</div>
       </div>
-      <div style="font-size:26px;color:rgba(225,230,240,.78);margin-top:16px">github.com/itzluthfi/FiNotch</div>
-      <div class="pill-row">
-        <span class="chip">@itzluthfi</span>
-        <span class="chip">TikTok · Instagram · GitHub</span>
-        <span class="chip">Free &amp; MIT Forever</span>
+      <div style="padding:20px 22px;border-radius:24px;background:rgba(255,255,255,.06);
+        border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(22px);
+        box-shadow:0 36px 90px rgba(0,0,0,.72);text-align:center">
+        <img id="img-qris" style="width:186px;height:auto;border-radius:14px;display:block;margin:0 auto 12px;background:#fff;padding:6px">
+        <div style="font-size:15px;font-weight:700;color:#fff">Support via QRIS</div>
+        <div style="font-size:12px;color:rgba(220,226,236,.62);margin-top:3px">GoPay · OVO · DANA · ShopeePay</div>
       </div>
     </div>
   </div>
@@ -522,6 +549,7 @@ for (const k of ['desktop','shelf','dock','music','widgets','tools','taskmgr','a
   if (el) el.src = A[k + '.png'];
 }}
 ['icon0','icon6','icon7'].forEach(id => document.getElementById(id).src = A.icon);
+document.getElementById('img-qris').src = A.qris;
 const MONTAGE = ['calendar.png','clipboard.png','notes.png','screentime.png','controls.png','wallpapers.png'];
 
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -570,18 +598,21 @@ window.__seek = function(t) {{
   const h0 = spring(norm(t, 0.0, 1.15));
   $('s0-hero').style.transform = `translateY(${{lerp(18, 0, h0).toFixed(1)}}px) scale(${{lerp(0.95, 1.0, h0).toFixed(3)}})`;
 
-  // s1 3D Tilt-to-Flat Desktop Reveal
+  // s1 3D Tilt-to-Flat Desktop Reveal + subtle macro zoom toward notch
   const s1 = byId.s1; showScene(s1, t);
-  const p1 = easeOut(norm(t, s1.s, s1.s + 2.0));
-  const d1 = clamp(t - s1.s, 0, s1.dur) * 0.008;
-  $('s1-card').style.transform = `rotateX(${{lerp(18, 0, p1).toFixed(2)}}deg) rotateY(${{lerp(-14, 2, p1).toFixed(2)}}deg) scale(${{(lerp(0.86, 0.98, p1) + d1).toFixed(3)}})`;
+  const p1 = easeOut(norm(t, s1.s, s1.s + 1.9));
+  const zm1 = easeInOut(norm(t, s1.s + 2.2, s1.e - 0.3));
+  $('s1-card').style.transform = `translateY(${{lerp(0, 28, zm1).toFixed(1)}}px) rotateX(${{lerp(18, 0, p1).toFixed(2)}}deg) rotateY(${{lerp(-14, 2, p1).toFixed(2)}}deg) scale(${{lerp(0.86, 1.0, p1) + 0.08 * zm1}})`;
 
-  // s2 Z-Stack Shelf + Dock
+  // s2 Z-Stack Shelf + Dock macro focus glide
   const s2 = byId.s2; showScene(s2, t);
-  const p2 = spring(norm(t, s2.s, s2.s + 1.4));
+  const p2 = spring(norm(t, s2.s, s2.s + 1.3));
   const pan2 = norm(t, s2.s, s2.e);
-  $('s2-shelf').style.transform = `translate3d(${{lerp(-40, 18, pan2).toFixed(1)}}px, ${{lerp(40, -110, p2).toFixed(1)}}px, 40px) rotateX(${{lerp(14, 4, p2).toFixed(2)}}deg) rotateY(${{lerp(10, -4, p2).toFixed(2)}}deg) scale(${{lerp(0.88, 1.02, p2).toFixed(3)}})`;
-  $('s2-dock').style.transform = `translate3d(${{lerp(35, -18, pan2).toFixed(1)}}px, ${{lerp(90, 0, p2).toFixed(1)}}px, 90px) scale(${{lerp(0.88, 1.02, p2).toFixed(3)}})`;
+  const focusDock = easeInOut(norm(t, s2.s + s2.dur * 0.52, s2.s + s2.dur * 0.85));
+  $('s2-shelf').style.filter = `blur(${{(focusDock * 4.5).toFixed(1)}}px)`;
+  $('s2-shelf').style.opacity = lerp(1, 0.55, focusDock).toFixed(3);
+  $('s2-shelf').style.transform = `translate3d(${{lerp(-40, 18, pan2).toFixed(1)}}px, ${{lerp(40, -118, p2).toFixed(1)}}px, 40px) rotateX(${{lerp(14, 3, p2).toFixed(2)}}deg) rotateY(${{lerp(10, -3, p2).toFixed(2)}}deg) scale(${{lerp(0.90, 1.08, p2 * (1 - focusDock*0.6)).toFixed(3)}})`;
+  $('s2-dock').style.transform = `translate3d(${{lerp(35, -18, pan2).toFixed(1)}}px, ${{lerp(90, -14, p2) - 24 * focusDock}}px, 90px) scale(${{(lerp(0.88, 1.02, p2) + 0.14 * focusDock).toFixed(3)}})`;
 
   // s3 Rapid 6-Panel Montage -> Split Music & Widgets
   const s3 = byId.s3; showScene(s3, t);
@@ -613,18 +644,23 @@ window.__seek = function(t) {{
   $('s4-task').style.opacity = norm(t, s4.s + 0.25, s4.s + 1.1).toFixed(3);
   $('s4-task').style.transform = `translateX(${{lerp(360, 120, fTask).toFixed(1)}}px) translateY(-65px) rotateY(${{lerp(-11, 0, fTask).toFixed(2)}}deg) scale(${{lerp(0.9, 1.03, fTask).toFixed(3)}})`;
   const sb = spring(norm(t, s4.s + s4.dur * 0.42, s4.s + s4.dur * 0.54));
+  const zmS = easeInOut(norm(t, s4.s + s4.dur * 0.58, s4.s + s4.dur * 0.88));
   $('s4-search').style.opacity = sb.toFixed(3);
-  $('s4-search').style.transform = `translateY(${{lerp(30, 0, sb).toFixed(1)}}px)`;
+  $('s4-search').style.transform = `translateY(${{lerp(30, 0, sb).toFixed(1)}}px) scale(${{(1 + 0.08 * zmS).toFixed(3)}})`;
+  const bn = spring(norm(t, s4.s + s4.dur * 0.46, s4.s + s4.dur * 0.60));
+  $('s4-bench').style.opacity = bn.toFixed(3);
+  $('s4-bench').style.transform = `translateY(${{lerp(24, 0, bn).toFixed(1)}}px) scale(${{lerp(0.92, 1.0, bn).toFixed(3)}})`;
   const clickE = s4.s + s4.dur * 0.58;
   $('dc-all').className = 'd-chip' + (t < clickE ? ' on' : '');
   $('dc-e').className = 'd-chip' + (t >= clickE ? ' on' : '');
 
-  // s5 Ask FiNotch + Gemini/9Router + Local MCP
+  // s5 Ask FiNotch + Gemini/9Router + Local MCP + macro push-in
   const s5 = byId.s5; showScene(s5, t);
   const p5 = spring(norm(t, s5.s, s5.s + 1.1));
-  $('s5-ask').style.transform = `translateY(${{lerp(36, -34, p5).toFixed(1)}}px) rotateY(${{lerp(12, 4, p5).toFixed(2)}}deg)`;
-  $('s5-ai').style.transform = `translateY(${{lerp(60, -34, p5).toFixed(1)}}px) rotateY(${{lerp(-18, -10, p5).toFixed(2)}}deg) scale(0.92)`;
-  $('s5-ai').style.filter = 'blur(1.5px)';
+  const zm5 = easeInOut(norm(t, s5.s + s5.dur * 0.40, s5.s + s5.dur * 0.86));
+  $('s5-ask').style.transform = `translate(${{(36 * zm5).toFixed(1)}}px, ${{lerp(36, -34, p5).toFixed(1)}}px) rotateY(${{lerp(12, 2, p5).toFixed(2)}}deg) scale(${{(1 + 0.09 * zm5).toFixed(3)}})`;
+  $('s5-ai').style.transform = `translateY(${{lerp(60, -34, p5).toFixed(1)}}px) rotateY(${{lerp(-18, -10, p5).toFixed(2)}}deg) scale(${{(0.92 - 0.06 * zm5).toFixed(3)}})`;
+  $('s5-ai').style.filter = `blur(${{(1.5 + 3.5 * zm5).toFixed(1)}}px)`;
   const cmd = 'timer 10 menit';
   const type0 = s5.s + s5.dur * 0.25, type1 = type0 + 0.85;
   const typedLen = Math.floor(clamp((t - type0) / (type1 - type0), 0, 1) * cmd.length);
@@ -632,10 +668,11 @@ window.__seek = function(t) {{
   $('u-msg').style.opacity = norm(t, type1 + 0.25, type1 + 0.5).toFixed(3);
   $('a-msg').style.opacity = norm(t, type1 + 0.65, type1 + 0.95).toFixed(3);
 
-  // s6 Settings
+  // s6 Settings macro zoom on controls
   const s6 = byId.s6; showScene(s6, t);
-  const p6 = spring(norm(t, s6.s, s6.s + 1.3));
-  $('s6-win').style.transform = `translateY(${{lerp(30, -32, p6).toFixed(1)}}px) rotateX(${{lerp(14, 0, p6).toFixed(2)}}deg) rotateY(${{lerp(-10, 0, p6).toFixed(2)}}deg) scale(${{lerp(0.9, 1.0, p6).toFixed(3)}})`;
+  const p6 = spring(norm(t, s6.s, s6.s + 1.2));
+  const zm6 = easeInOut(norm(t, s6.s + s6.dur * 0.42, s6.s + s6.dur * 0.88));
+  $('s6-win').style.transform = `translateY(${{lerp(30, -32, p6).toFixed(1)}}px) rotateX(${{lerp(14, 0, p6).toFixed(2)}}deg) rotateY(${{lerp(-10, 0, p6).toFixed(2)}}deg) scale(${{(lerp(0.9, 1.0, p6) + 0.08 * zm6).toFixed(3)}})`;
 
   // s7a 10x Lighter Proof (dedicated narration!)
   const s7a = byId.s7a; showScene(s7a, t);
