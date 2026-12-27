@@ -128,6 +128,7 @@ enum Hit {
     AiPasteEndpoint,
     AiPasteModel,
     AiTest,
+    McpCopy,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -186,9 +187,22 @@ struct View {
 
 /// Opens the Settings window, or brings it forward if it is already open.
 pub fn open(dev: &RenderDevice) {
+    open_page(dev, None);
+}
+
+/// Opens the Settings window straight to a specific page (e.g. `"AI"`).
+pub fn open_page(dev: &RenderDevice, page_title: Option<&str>) {
     let open = OPEN.with(|o| o.get());
     if open != 0 {
         let h = HWND(open as *mut _);
+        if let Some(title) = page_title
+            && let Some(w) = state(h)
+            && let Some(idx) = w.view.pages.iter().position(|p| p.title == title)
+        {
+            w.view.page = idx;
+            w.view.scroll = 0.0;
+            w.redraw();
+        }
         unsafe {
             if IsIconic(h).as_bool() {
                 let _ = ShowWindow(h, SW_RESTORE);
@@ -199,6 +213,15 @@ pub fn open(dev: &RenderDevice) {
     }
     if let Err(e) = create(dev) {
         log::debug(&format!("settings window failed: {e}"));
+        return;
+    }
+    if let Some(title) = page_title
+        && let Some(w) = state(HWND(OPEN.get() as *mut _))
+        && let Some(idx) = w.view.pages.iter().position(|p| p.title == title)
+    {
+        w.view.page = idx;
+        w.view.scroll = 0.0;
+        w.redraw();
     }
 }
 
@@ -737,6 +760,13 @@ impl Win {
                     Err(_) => k!("Connection failed."),
                 });
             }
+            Hit::McpCopy => {
+                let port = self.view.cfg.mcp.port;
+                let token = crate::mcp::ensure_token(port);
+                let json = crate::mcp::client_config_json(port, &token);
+                crate::tools::ocr::copy_to_clipboard(&json);
+                self.view.apps_said = Some(k!("MCP JSON copied."));
+            }
         }
         self.redraw();
     }
@@ -1126,16 +1156,31 @@ impl View {
                     (tr("Paste URL"), Hit::AiPasteEndpoint),
                     (tr("Paste model"), Hit::AiPasteModel),
                     (tr("Test"), Hit::AiTest),
+                    (tr("Copy MCP"), Hit::McpCopy),
                 ] {
                     let bw = p.text_width(label, &btn_st).ceil() + 22.0;
+                    if bx + bw > r.x + r.w - INSET {
+                        bx = r.x + INSET;
+                        y += 34.0;
+                    }
                     let br = RectF { x: bx, y, w: bw, h: 28.0 };
                     p.round_rect(br, 8.0, faint(0x16));
                     p.text(label, br, &btn_st);
                     hits.push((br, hit));
                     bx += bw + 8.0;
                 }
+                let mcp_line = format!(
+                    "MCP: http://127.0.0.1:{}/mcp  ·  {}",
+                    self.cfg.mcp.port,
+                    if self.cfg.mcp.enabled { tr("On") } else { tr("Off") }
+                );
+                p.text(
+                    &mcp_line,
+                    RectF { x: r.x + INSET, y: y + 34.0, w: r.w - 2.0 * INSET, h: 16.0 },
+                    &TextStyle { size: 10.5, color: faint(0x98), ellipsis: true, ..TextStyle::default() },
+                );
                 if let Some(msg) = self.apps_said {
-                    p.text(tr(msg), RectF { x: r.x + INSET, y: y + 32.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: p.theme.accent, ..TextStyle::default() });
+                    p.text(tr(msg), RectF { x: r.x + INSET, y: y + 52.0, w: r.w - 2.0 * INSET, h: 16.0 }, &TextStyle { size: 11.0, color: p.theme.accent, ..TextStyle::default() });
                 }
             }
         }
@@ -1277,15 +1322,11 @@ fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph
     p.text(name, RectF { x: r.x + 44.0, w: r.w - 50.0, ..r }, &st);
 }
 
-/// The app's name over "Settings", beside FiNotch's smoked-glass Pip icon.
+/// The app's name over "Settings", beside FiNotch's horned smoked-glass Pip icon.
 fn draw_brand(p: &mut Painter) {
-    let accent = p.theme.accent;
     let badge = RectF { x: 18.0, y: 24.0, w: 30.0, h: 30.0 };
-    p.round_rect(badge, 8.0, Rgba(0x26, 0x29, 0x30, 0xEC));
-    p.round_rect_stroke(badge, 8.0, 1.0, Rgba(0xFF, 0xFF, 0xFF, 0x3A));
-    p.round_rect(RectF { x: 25.0, y: 31.0, w: 4.5, h: 9.0 }, 2.25, WHITE);
-    p.round_rect(RectF { x: 36.5, y: 31.0, w: 4.5, h: 9.0 }, 2.25, WHITE);
-    p.circle(33.0, 46.5, 2.0, accent);
+    let theme = p.theme.clone();
+    crate::ui::pip::draw_pip_badge(p, badge, &theme);
     let title = TextStyle { size: 14.5, weight: 600, color: ink(), ..TextStyle::default() };
     p.text("FiNotch", RectF { x: 58.0, y: 21.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
@@ -1363,7 +1404,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
-        Control::AiChat => 206.0,
+        Control::AiChat => 248.0,
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,

@@ -17,6 +17,7 @@ use crate::ui::brand::Brands;
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::pip::{PipMood, draw_pip};
 use crate::window::tray::TrayCommand;
 
 const HEADER_H: f32 = 24.0;
@@ -125,6 +126,14 @@ pub struct AiPanel {
     history: Vec<ChatMessage>,
     busy: bool,
     seq: u64,
+    pip_mood: PipMood,
+    pip_mood_until: Option<Instant>,
+    pip_phase_at: Instant,
+    pip_phase: u8,
+    provider_label: String,
+    needs_key: bool,
+    has_key: bool,
+    mcp_on: bool,
 }
 
 impl Default for AiPanel {
@@ -143,6 +152,14 @@ impl Default for AiPanel {
             history: Vec::new(),
             busy: false,
             seq: 0,
+            pip_mood: PipMood::Idle,
+            pip_mood_until: None,
+            pip_phase_at: Instant::now(),
+            pip_phase: 0,
+            provider_label: "Gemini".into(),
+            needs_key: true,
+            has_key: false,
+            mcp_on: false,
         }
     }
 }
@@ -316,11 +333,57 @@ impl AiPanel {
         p.text(&item.name, RectF { y: y + logo_size + SPACE, h: LABEL_H, ..rect }, &name);
     }
 
+    fn sync_status(&mut self, cfg: &crate::config::Config) {
+        let preset = chat::PRESETS.iter().find(|p| p.id == cfg.ai.chat.preset);
+        self.provider_label = match preset {
+            Some(p) if p.id == "custom" => "9Router".into(),
+            Some(p) => p.name.into(),
+            None => "Custom".into(),
+        };
+        self.needs_key = preset.is_none_or(|p| p.needs_key);
+        self.has_key = chat::load_key().is_some();
+        self.mcp_on = cfg.mcp.enabled;
+    }
+
+    fn set_mood(&mut self, mood: PipMood, ms: u64) {
+        self.pip_mood = mood;
+        self.pip_mood_until = Some(Instant::now() + std::time::Duration::from_millis(ms));
+        self.pip_phase_at = Instant::now();
+    }
+
+    fn current_mood(&mut self) -> PipMood {
+        if self.busy {
+            let now = Instant::now();
+            if now.duration_since(self.pip_phase_at).as_millis() >= 260 {
+                self.pip_phase = self.pip_phase.wrapping_add(1) % 4;
+                self.pip_phase_at = now;
+            }
+            return PipMood::Thinking(self.pip_phase);
+        }
+        if let Some(until) = self.pip_mood_until {
+            if Instant::now() < until {
+                return self.pip_mood;
+            }
+            self.pip_mood_until = None;
+            self.pip_mood = PipMood::Idle;
+        }
+        if !self.field.text.trim().is_empty() && self.field.active() {
+            return PipMood::Listening;
+        }
+        // Subtle periodic idle blink using wall-clock slice (zero extra timers when quiet).
+        let elapsed_ms = self.pip_phase_at.elapsed().as_millis();
+        if (elapsed_ms % 4200) > 4040 {
+            PipMood::Blink
+        } else {
+            PipMood::Idle
+        }
+    }
+
     fn draw_mode_bar(&self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) -> RectF {
         let theme = p.theme.clone();
         let faint = |c: Rgba, a: u8| Rgba(c.0, c.1, c.2, a);
         let top = RectF { h: HEADER_H, ..area };
-        let pill_w = 54.0;
+        let pill_w = 58.0;
         let gap = 4.0;
         for (i, (is_chat, label)) in [(false, tr("Apps")), (true, tr("Ask"))].into_iter().enumerate() {
             let r = RectF { x: top.x + i as f32 * (pill_w + gap), y: top.y, w: pill_w, h: HEADER_H };
@@ -339,8 +402,33 @@ impl AiPanel {
             );
             hits.push(HitRegion { rect: r, action: Action::AiTab(is_chat), drag: false });
         }
+
+        // Right-aligned quick AI / MCP setup button (opens Settings → AI directly).
+        let mut rx = top.x + top.w;
+        let missing_key = self.needs_key && !self.has_key;
+        let setup_label = if missing_key {
+            format!("{} · {}", self.provider_label, tr("Set key"))
+        } else if self.mcp_on {
+            format!("{} · MCP", self.provider_label)
+        } else {
+            self.provider_label.clone()
+        };
+        let setup_st = TextStyle { size: 10.5, weight: 600, color: if missing_key { theme.accent } else { theme.subtext }, ..TextStyle::default() };
+        let setup_w = (p.text_width(&setup_label, &setup_st).ceil() + 30.0).min(176.0);
+        rx -= setup_w;
+        let setup_r = RectF { x: rx, y: top.y, w: setup_w, h: HEADER_H };
+        p.round_rect(setup_r, 8.0, if missing_key { faint(theme.accent, 0x22) } else { faint(theme.text, 0x10) });
+        p.icon('\u{E713}', RectF { x: setup_r.x + 6.0, y: setup_r.y, w: 14.0, h: setup_r.h }, 11.0, if missing_key { theme.accent } else { theme.subtext });
+        p.text(
+            &setup_label,
+            RectF { x: setup_r.x + 22.0, y: setup_r.y, w: setup_r.w - 28.0, h: setup_r.h },
+            &TextStyle { ellipsis: true, ..setup_st },
+        );
+        hits.push(HitRegion { rect: setup_r, action: Action::AiSetup, drag: false });
+
         if self.chat_mode && !self.history.is_empty() {
-            let clr = RectF { x: top.x + top.w - 48.0, y: top.y, w: 48.0, h: HEADER_H };
+            let clr_w = 48.0;
+            let clr = RectF { x: rx - clr_w - 6.0, y: top.y, w: clr_w, h: HEADER_H };
             p.round_rect(clr, 8.0, faint(theme.text, 0x10));
             p.text(tr("Clear"), clr, &TextStyle { size: 11.0, weight: 500, color: theme.subtext, align: Align::Center, ..TextStyle::default() });
             hits.push(HitRegion { rect: clr, action: Action::AiClear, drag: false });
@@ -351,19 +439,41 @@ impl AiPanel {
     fn draw_chat(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let faint = |c: Rgba, a: u8| Rgba(c.0, c.1, c.2, a);
+        let mood = self.current_mood();
         let input_r = RectF { x: area.x, y: area.y + area.h - INPUT_H, w: area.w, h: INPUT_H };
         let feed_h = (area.h - INPUT_H - 8.0).max(0.0);
         let feed = RectF { x: area.x, y: area.y, w: area.w, h: feed_h };
 
         if self.history.is_empty() {
             let st = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
-            let mid = feed.y + feed.h / 2.0 - 18.0;
-            p.text(tr("Ask FiNotch anything, or run a quick command"), RectF { y: mid, h: 18.0, ..feed }, &st);
+            let missing_key = self.needs_key && !self.has_key;
+            let pip_s = 2.05;
+            let bob = match mood {
+                PipMood::Happy => -2.5,
+                PipMood::Listening => -1.0,
+                _ => 0.0,
+            };
+            let block_h = 31.0 + 38.0 + if missing_key { 28.0 } else { 0.0 };
+            let top_y = feed.y + ((feed.h - block_h) / 2.0).max(2.0);
+            let px = feed.x + (feed.w - 18.0 * pip_s) / 2.0;
+            draw_pip(p, px, top_y + bob, pip_s, mood, &theme, self.busy || matches!(mood, PipMood::Happy | PipMood::Listening));
+            let text_y = top_y + 36.0;
+            p.text(tr("Ask FiNotch anything, or run a quick command"), RectF { y: text_y, h: 18.0, ..feed }, &st);
             p.text(
-                "timer 10m · volume 40% · tugas ... · catat ... · sholat · pengaturan",
-                RectF { y: mid + 20.0, h: 18.0, ..feed },
+                "timer 10m · volume 40% · tugas ... · catat ... · tr:en ... · sholat",
+                RectF { y: text_y + 19.0, h: 16.0, ..feed },
                 &TextStyle { size: 10.5, ..st },
             );
+            if missing_key {
+                let cta = tr("Setup Gemini / 9Router / API key");
+                let cta_st = TextStyle { size: 10.5, weight: 600, color: theme.accent, align: Align::Center, ..TextStyle::default() };
+                let cw = (p.text_width(cta, &cta_st).ceil() + 26.0).min(feed.w - 20.0);
+                let cr = RectF { x: feed.x + (feed.w - cw) / 2.0, y: text_y + 40.0, w: cw, h: 22.0 };
+                p.round_rect(cr, 11.0, faint(theme.accent, 0x20));
+                p.round_rect_stroke(cr, 11.0, 1.0, faint(theme.accent, 0x45));
+                p.text(cta, cr, &cta_st);
+                hits.push(HitRegion { rect: cr, action: Action::AiSetup, drag: false });
+            }
         } else {
             p.push_clip(feed);
             let mut y = feed.y + feed.h;
@@ -395,8 +505,13 @@ impl AiPanel {
             p.pop_clip();
         }
 
+        // Compact live horned Pip beside the input box when chatting.
         let send_w = 54.0;
-        let field_r = RectF { w: input_r.w - send_w - 6.0, ..input_r };
+        let left_pip = if self.history.is_empty() { 0.0 } else { 26.0 };
+        if left_pip > 0.0 {
+            draw_pip(p, input_r.x + 2.0, input_r.y + (input_r.h - 15.0 * 1.1) / 2.0, 1.1, mood, &theme, self.busy || matches!(mood, PipMood::Happy | PipMood::Listening));
+        }
+        let field_r = RectF { x: input_r.x + left_pip, w: input_r.w - send_w - 6.0 - left_pip, ..input_r };
         p.round_rect(field_r, INPUT_H / 2.0, faint(theme.text, if self.field.active() { 0x20 } else { 0x14 }));
         self.field.draw(
             p,
@@ -476,11 +591,14 @@ impl AiPanel {
         if let Some(cmd) = commands::parse(&prompt) {
             let reply = self.run_local_command(cmd, ctx);
             self.history.push(ChatMessage::assistant(reply));
+            self.set_mood(PipMood::Happy, 2400);
+            crate::app::trigger_pip_happy(2400);
             return;
         }
 
         if !ctx.cfg.ai.chat.enabled {
             self.history.push(ChatMessage::assistant("Inline AI chat is turned off in Settings."));
+            self.set_mood(PipMood::Alert, 2400);
             return;
         }
 
@@ -538,6 +656,7 @@ impl Panel for AiPanel {
 
     fn on_open(&mut self, ctx: &mut Ctx) {
         self.tiles = tiles(&ctx.cfg.ai);
+        self.sync_status(&ctx.cfg);
         self.drag = None;
         self.reset_motion();
         if self.tiles.iter().any(|item| matches!(item.face, Face::App(_))) {
@@ -552,7 +671,13 @@ impl Panel for AiPanel {
     }
 
     fn tick_ms(&self) -> Option<u32> {
-        self.animating.then_some(FRAME_MS)
+        if self.animating {
+            Some(FRAME_MS)
+        } else if self.chat_mode && (self.busy || self.pip_mood_until.is_some()) {
+            Some(220)
+        } else {
+            None
+        }
     }
 
     fn holds_open(&self) -> bool {
@@ -704,6 +829,7 @@ impl Panel for AiPanel {
             }
             Action::AiTab(chat) => {
                 self.chat_mode = *chat;
+                self.sync_status(&ctx.cfg);
                 self.drag = None;
                 self.floating = None;
                 if *chat {
@@ -757,8 +883,16 @@ impl Panel for AiPanel {
         }
         self.busy = false;
         let text = match answer {
-            Ok(reply) => reply.clone(),
-            Err(err) => format!("AI error: {err}"),
+            Ok(reply) => {
+                self.set_mood(PipMood::Happy, 3200);
+                crate::app::trigger_pip_happy(3200);
+                reply.clone()
+            }
+            Err(err) => {
+                self.set_mood(PipMood::Alert, 3200);
+                crate::app::trigger_pip_alert(3200);
+                format!("AI error: {err}")
+            }
         };
         self.history.push(ChatMessage::assistant(text));
         true

@@ -563,6 +563,9 @@ impl Bar {
     /// edge while the dock is tucked away, and unseen while it is gone.
     fn set_window(&mut self, r: RectI) -> Result<()> {
         let place = self.hiding.place();
+        if place != Place::Out {
+            self.visual.set_dock_acrylic(false);
+        }
         let r = if place == Place::Tucked { hide::strip_rect(r, self.monitor.rect, STRIP_PX, self.side) } else { r };
         self.rect = r;
         let show = if place == Place::Gone { SWP_HIDEWINDOW } else { SWP_SHOWWINDOW };
@@ -579,8 +582,14 @@ impl Bar {
 
     /// Lets the window take the pointer on `dock` only (or on all of it).
     fn clip(&mut self, dock: Option<RectI>) {
+        let allow_acrylic = dock.is_some() && self.hiding.place() == Place::Out && !self.tucking;
         if self.clipped == dock {
+            self.visual.set_dock_acrylic(allow_acrylic);
             return;
+        }
+        if !allow_acrylic {
+            // Turn off OS Acrylic BEFORE expanding the region so no unclipped dark rectangle ever flashes.
+            self.visual.set_dock_acrylic(false);
         }
         self.clipped = dock;
         unsafe {
@@ -599,6 +608,9 @@ impl Bar {
             if SetWindowRgn(self.hwnd, region, true) == 0 {
                 log::debug("taskbar region failed");
             }
+        }
+        if allow_acrylic {
+            self.visual.set_dock_acrylic(true);
         }
     }
 
@@ -680,11 +692,12 @@ impl Bar {
     /// Off to where `hiding` says, coming from `was`.
     pub fn put_away(&mut self, was: Place) -> Result<()> {
         self.lens = Lens::default();
+        let slides = was == Place::Out && self.hiding.place() == Place::Tucked;
+        self.tucking = slides;
+        self.visual.set_dock_acrylic(false);
         if let Some(rest) = self.rest.filter(|r| self.dock.is_some_and(|d| d != *r)) {
             self.jump_to(rest)?;
         }
-        let slides = was == Place::Out && self.hiding.place() == Place::Tucked;
-        self.tucking = slides;
         self.visual.slide(self.way_out(), 0.0, slides)?;
         match self.dock {
             Some(d) if !slides => self.set_window(d),
@@ -698,7 +711,9 @@ impl Bar {
         self.shrinking = false;
         self.set_window(dock)?;
         let (r, sh) = (self.radius_px(), self.shoulder_px());
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, self.hang, sh, false)
+        self.visual.set_shape(size_of_rect(dock), ZERO, r, self.hang, sh, false)?;
+        self.clip(Some(dock));
+        Ok(())
     }
 
     /// Springs the dock to `dock` (see the module notes).

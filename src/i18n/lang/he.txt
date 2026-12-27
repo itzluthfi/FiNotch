@@ -812,3 +812,7 @@ Test	Test
 Connection OK.	Connection OK.
 Connection failed.	Connection failed.
 Floating Pet	Floating Pet
+Copy MCP	Copy MCP
+MCP JSON copied.	MCP JSON copied.
+Set key	Set key
+Setup Gemini / 9Router / API key	Setup Gemini / 9Router / API key

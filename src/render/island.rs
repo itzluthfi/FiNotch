@@ -65,6 +65,7 @@ pub struct IslandVisual {
     bars_on: bool,
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
+    dock_acrylic_tint: Option<Rgba>,
     shoulders: Shoulders,
     /// `at`: where the content's corner is in the window. The content stays
     /// there while the island's offset springs.
@@ -265,6 +266,7 @@ impl IslandVisual {
             bars_on: false,
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
+            dock_acrylic_tint: None,
             shoulders,
             anchor,
             content_from_island: false,
@@ -338,8 +340,9 @@ impl IslandVisual {
         let c = &self.dev_compositor;
         match t.backdrop {
             Backdrop::Glass if super::transparency_enabled() => {
-                super::apply_acrylic_blur(self.hwnd, Some(t.tint));
+                self.dock_acrylic_tint = Some(t.tint);
                 // Keep the composition backdrop transparent so the OS Acrylic blur shows straight through.
+                // Actual OS Acrylic policy is toggled by `set_dock_acrylic` strictly while clipped to the dock body.
                 let sheen = Rgba(0xFF, 0xFF, 0xFF, 0x0A);
                 let sheen_brush: CompositionBrush = c.CreateColorBrushWithColor(color(sheen))?.cast()?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
@@ -347,11 +350,19 @@ impl IslandVisual {
                 self.shoulders.set_brushes(&sheen_brush, None)?;
             }
             _ => {
+                self.dock_acrylic_tint = None;
                 super::apply_acrylic_blur(self.hwnd, None);
                 self.set_theme(t)?;
             }
         }
         Ok(())
+    }
+
+    /// Toggles the dock window's OS Acrylic blur policy. Must only be turned on
+    /// while the HWND is clipped tightly to the rounded dock body (`Place::Out`),
+    /// otherwise Windows paints an unclipped dark rectangle across the whole buffer.
+    pub fn set_dock_acrylic(&self, on: bool) {
+        super::apply_acrylic_blur(self.hwnd, if on { self.dock_acrylic_tint } else { None });
     }
 
     /// Shows or hides the whole island (fullscreen apps, tray "Pause").

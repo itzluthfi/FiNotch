@@ -34,6 +34,8 @@ pub enum Action {
     AiFocus,
     AiSend,
     AiClear,
+    /// Jump straight to Settings → AI (Gemini / 9Router / OpenAI-compatible / MCP).
+    AiSetup,
     /// One of the places the empty Music tab offers.
     Listen(usize),
     /// The music panel's volume bar (a drag region).

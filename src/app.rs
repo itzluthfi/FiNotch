@@ -103,15 +103,50 @@ const TIMER_PIP: usize = 20;
 const TIMER_PIP_OPEN: usize = 21;
 const PIP_INTERVAL_MS: u32 = 4200;
 const PIP_BLINK_MS: u32 = 150;
+const PIP_THINK_MS: u32 = 280;
+const PIP_SLEEP_AFTER_MS: u64 = 5 * 60 * 1000;
 static PIP_BLINK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static PIP_HAPPY_UNTIL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PIP_ALERT_UNTIL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PIP_LAST_ACTIVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PIP_THINK_PHASE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 static PIP_WORKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn pip_now_ms() -> u64 {
     unsafe { windows::Win32::System::SystemInformation::GetTickCount64() }
 }
-fn trigger_pip_happy(duration_ms: u64) {
-    PIP_HAPPY_UNTIL_MS.store(pip_now_ms().saturating_add(duration_ms), std::sync::atomic::Ordering::Relaxed);
+fn touch_pip_active() {
+    PIP_LAST_ACTIVE_MS.store(pip_now_ms(), std::sync::atomic::Ordering::Relaxed);
+}
+pub(crate) fn trigger_pip_happy(duration_ms: u64) {
+    let now = pip_now_ms();
+    PIP_LAST_ACTIVE_MS.store(now, std::sync::atomic::Ordering::Relaxed);
+    PIP_HAPPY_UNTIL_MS.store(now.saturating_add(duration_ms), std::sync::atomic::Ordering::Relaxed);
+}
+pub(crate) fn trigger_pip_alert(duration_ms: u64) {
+    let now = pip_now_ms();
+    PIP_LAST_ACTIVE_MS.store(now, std::sync::atomic::Ordering::Relaxed);
+    PIP_ALERT_UNTIL_MS.store(now.saturating_add(duration_ms), std::sync::atomic::Ordering::Relaxed);
+}
+fn current_pip_mood() -> crate::ui::pip::PipMood {
+    use std::sync::atomic::Ordering::Relaxed;
+    let now = pip_now_ms();
+    if PIP_WORKING.load(Relaxed) {
+        crate::ui::pip::PipMood::Thinking(PIP_THINK_PHASE.load(Relaxed))
+    } else if now < PIP_ALERT_UNTIL_MS.load(Relaxed) {
+        crate::ui::pip::PipMood::Alert
+    } else if now < PIP_HAPPY_UNTIL_MS.load(Relaxed) {
+        crate::ui::pip::PipMood::Happy
+    } else if PIP_BLINK.load(Relaxed) {
+        crate::ui::pip::PipMood::Blink
+    } else {
+        let last = PIP_LAST_ACTIVE_MS.load(Relaxed);
+        if last != 0 && now.saturating_sub(last) >= PIP_SLEEP_AFTER_MS {
+            crate::ui::pip::PipMood::Sleepy
+        } else {
+            crate::ui::pip::PipMood::Idle
+        }
+    }
 }
 /// How long after it closes (and after the start).
 const REST_MS: u32 = 15_000;
@@ -390,55 +425,14 @@ fn draw_indicator(p: &mut Painter, ind: &crate::panels::StripIndicator, slot: Re
 /// The closed island with nothing going on: the time, the day (or what is
 /// left of a running timer), and a dot for unread notifications.
 fn draw_pip_companion(p: &mut Painter, x: f32, y: f32, s: f32, theme: &crate::config::Theme, is_counting: bool) {
-    // Full glass-eared FiNotch Pip silhouette (18×15 DIP at 1× scale).
-    let pts = [
-        windows::Foundation::Numerics::Vector2 { x: x + 2.8 * s, y: y + 5.2 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 4.8 * s, y: y + 0.9 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 7.6 * s, y: y + 4.2 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 10.4 * s, y: y + 4.2 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 13.2 * s, y: y + 0.9 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 15.2 * s, y: y + 5.2 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 17.2 * s, y: y + 9.2 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 15.8 * s, y: y + 13.8 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 9.0 * s, y: y + 14.8 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 2.2 * s, y: y + 13.8 * s },
-        windows::Foundation::Numerics::Vector2 { x: x + 0.8 * s, y: y + 9.2 * s },
-    ];
-    let fill = crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x22);
-    let rim = crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x72);
-    p.fill_polygon(&pts, fill);
-    let mut loop_pts = pts.to_vec();
-    loop_pts.push(pts[0]);
-    p.stroke(&loop_pts, 0.95 * s, rim);
-
-    let happy = pip_now_ms() < PIP_HAPPY_UNTIL_MS.load(std::sync::atomic::Ordering::Relaxed);
+    let mood = current_pip_mood();
+    let bob = match mood {
+        crate::ui::pip::PipMood::Happy => -1.0 * s,
+        crate::ui::pip::PipMood::Sleepy => 0.5 * s,
+        _ => 0.0,
+    };
     let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
-    let blink = PIP_BLINK.load(std::sync::atomic::Ordering::Relaxed);
-    let eye_c = if working || is_counting { theme.accent } else { theme.text };
-
-    if happy {
-        // Expressive `^ ^` smile on timer/water/AI/MCP success!
-        let left_arc = [
-            windows::Foundation::Numerics::Vector2 { x: x + 4.8 * s, y: y + 9.8 * s },
-            windows::Foundation::Numerics::Vector2 { x: x + 6.4 * s, y: y + 7.2 * s },
-            windows::Foundation::Numerics::Vector2 { x: x + 8.0 * s, y: y + 9.8 * s },
-        ];
-        let right_arc = [
-            windows::Foundation::Numerics::Vector2 { x: x + 10.0 * s, y: y + 9.8 * s },
-            windows::Foundation::Numerics::Vector2 { x: x + 11.6 * s, y: y + 7.2 * s },
-            windows::Foundation::Numerics::Vector2 { x: x + 13.2 * s, y: y + 9.8 * s },
-        ];
-        p.stroke(&left_arc, 1.35 * s, eye_c);
-        p.stroke(&right_arc, 1.35 * s, eye_c);
-    } else {
-        let eye_h = if blink { 1.15 * s } else { 4.3 * s };
-        let eye_y = y + 6.8 * s + (4.3 * s - eye_h) / 2.0;
-        let eye_w = 2.1 * s;
-        p.round_rect(RectF { x: x + 5.2 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
-        p.round_rect(RectF { x: x + 10.7 * s, y: eye_y, w: eye_w, h: eye_h }, eye_w / 2.0, eye_c);
-    }
-    let bar_c = if is_counting || working { theme.accent } else { crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x8C) };
-    p.round_rect(RectF { x: x + 7.1 * s, y: y + 12.1 * s, w: 3.8 * s, h: 1.1 * s }, 0.55 * s, bar_c);
+    crate::ui::pip::draw_pip(p, x, y + bob, s, mood, theme, is_counting || working);
 }
 
 fn draw_idle(
@@ -467,24 +461,27 @@ fn draw_idle(
     };
     let width = |p: &mut Painter, s: &str, st: &TextStyle| p.text_width(s, st).ceil() + 1.0;
     let (tw, dw) = (width(p, &time, &bold), if day.is_empty() { 0.0 } else { width(p, &day, &soft) });
-    // Longer words in some languages: smaller, then without the day (#47).
-    let (k, show_day) = idle_fit_scaled(area.w, tw, dw, mark, base_gap, base_pad);
     let happy = pip_now_ms() < PIP_HAPPY_UNTIL_MS.load(std::sync::atomic::Ordering::Relaxed);
     let pip_allowed = match pip_mode {
         crate::config::PipMode::Off | crate::config::PipMode::Floating => false,
         crate::config::PipMode::InNotch => true,
         crate::config::PipMode::Smart => !in_music || happy,
     };
-    let show_pip = pip_allowed && area.w >= 136.0 * scale && show_day && (tw + dw + mark + 24.0 * scale + base_gap * k * 2.0) <= (area.w - 2.0 * base_pad);
-    let pip_w = if show_pip { 18.0 * scale + 5.5 * scale } else { 0.0 };
+    // Always keep horned Pip visible inside the idle notch whenever mode allows
+    // and there is basic room — shrink text slightly instead of hiding Pip.
+    let show_pip = pip_allowed && area.w >= 104.0 * scale;
+    let pip_scale = if show_pip { scale * 0.96 } else { scale };
+    let pip_w = if show_pip { 18.0 * pip_scale + 5.5 * scale } else { 0.0 };
+    let fit_w = (area.w - pip_w).max(60.0 * scale);
+    let (k, show_day) = idle_fit_scaled(fit_w, tw, dw, mark, base_gap, base_pad);
     let (bold, soft) = (TextStyle { size: base_text * k, ..bold }, TextStyle { size: base_text * k, ..soft });
     let tw = width(p, &time, &bold);
     let (gap, dw) = if show_day { (base_gap * k, width(p, &day, &soft)) } else { (0.0, 0.0) };
     let total_w = pip_w + tw + gap + dw + mark;
     let mut x = area.x + ((area.w - total_w) / 2.0).max(base_pad);
     if show_pip {
-        let py = area.y + (area.h - 15.0 * scale) / 2.0;
-        draw_pip_companion(p, x, py, scale, theme, is_counting);
+        let py = area.y + (area.h - 15.0 * pip_scale) / 2.0;
+        draw_pip_companion(p, x, py, pip_scale, theme, is_counting);
         x += pip_w;
     }
     p.text(&time, RectF { x, y: area.y, w: tw, h: area.h }, &bold);
@@ -1469,7 +1466,8 @@ impl App {
             if self.shows_clock() {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
-                SetTimer(Some(self.hwnd()), TIMER_PIP, PIP_INTERVAL_MS, None);
+                let working = PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed);
+                SetTimer(Some(self.hwnd()), TIMER_PIP, if working { PIP_THINK_MS } else { PIP_INTERVAL_MS }, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
                 let _ = KillTimer(Some(self.hwnd()), TIMER_PIP);
@@ -1786,6 +1784,10 @@ impl App {
                 self.open_settings();
                 false
             }
+            Action::AiSetup => {
+                crate::settings::window::open_page(&self.dev, Some("AI"));
+                false
+            }
             #[allow(unreachable_patterns)]
             a => self.with_active(|p, ctx| p.on_action(a, ctx)),
         };
@@ -1914,6 +1916,10 @@ impl App {
             }
             McpCommand::Progress { label, percent, done, .. } => {
                 PIP_WORKING.store(!done, std::sync::atomic::Ordering::Relaxed);
+                touch_pip_active();
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_PIP, if !done { PIP_THINK_MS } else { PIP_INTERVAL_MS }, None);
+                }
                 if done {
                     trigger_pip_happy(2400);
                     crate::pet::set_state(crate::pet::PetState::Review, 2400);
@@ -1933,6 +1939,10 @@ impl App {
             }
             McpCommand::ClearProgress { .. } => {
                 PIP_WORKING.store(false, std::sync::atomic::Ordering::Relaxed);
+                touch_pip_active();
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_PIP, PIP_INTERVAL_MS, None);
+                }
                 crate::pet::set_state(crate::pet::PetState::Idle, 0);
             }
             McpCommand::TodoAdd { text } => {
@@ -2628,10 +2638,16 @@ impl App {
             }
             WM_TIMER if wparam.0 == TIMER_PIP => {
                 if self.size == SizeClass::Idle && !self.paused && self.presence != Presence::Hidden {
-                    PIP_BLINK.store(true, std::sync::atomic::Ordering::Relaxed);
-                    self.redraw();
-                    unsafe {
-                        SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                    if PIP_WORKING.load(std::sync::atomic::Ordering::Relaxed) {
+                        let next = PIP_THINK_PHASE.load(std::sync::atomic::Ordering::Relaxed).wrapping_add(1) % 4;
+                        PIP_THINK_PHASE.store(next, std::sync::atomic::Ordering::Relaxed);
+                        self.redraw();
+                    } else {
+                        PIP_BLINK.store(true, std::sync::atomic::Ordering::Relaxed);
+                        self.redraw();
+                        unsafe {
+                            SetTimer(Some(self.hwnd()), TIMER_PIP_OPEN, PIP_BLINK_MS, None);
+                        }
                     }
                 }
                 Some(LRESULT(0))

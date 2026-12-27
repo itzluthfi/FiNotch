@@ -85,8 +85,8 @@ impl SizeClass {
 /// Popup sizes, never wider than the open island.
 const LEVEL_SIZE: (f32, f32) = (230.0, 38.0);
 const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
-/// The idle island's body, without shoulders.
-const IDLE_WIDTH: f32 = 148.0;
+/// The idle island's body, without shoulders (sized to fit horned Pip + clock + short date).
+const IDLE_WIDTH: f32 = 176.0;
 const IDLE_HEIGHT: f32 = 30.0;
 /// What the song's title and artist add to the closed island.
 pub const MUSIC_TITLE_W: f32 = 150.0;
@@ -259,8 +259,8 @@ mod tests {
     #[test]
     fn the_idle_island_is_never_larger_than_the_closed_one() {
         let floating = IslandCfg { shape: Shape::Floating, ..IslandCfg::default() };
-        assert_eq!(island_size_dip(&floating, SizeClass::Idle), (148.0, 30.0));
-        assert_eq!(island_size_dip(&IslandCfg::default(), SizeClass::Idle), (172.0, 30.0));
+        assert_eq!(island_size_dip(&floating, SizeClass::Idle), (176.0, 30.0));
+        assert_eq!(island_size_dip(&IslandCfg::default(), SizeClass::Idle), (200.0, 30.0));
         let small = IslandCfg { collapsed_w: 140.0, collapsed_h: 26.0, ..floating };
         assert_eq!(island_size_dip(&small, SizeClass::Idle), (140.0, 26.0));
     }
@@ -270,21 +270,21 @@ mod tests {
         let base = IslandCfg { shape: Shape::Floating, ..IslandCfg::default() };
         // Default 100% and values below 100% clamp to 1.0 and keep default identity.
         assert_eq!(IslandCfg { clock_size: 50.0, ..base.clone() }.clock_scale(), 1.0);
-        assert_eq!(island_size_dip(&IslandCfg { clock_size: 50.0, ..base.clone() }, SizeClass::Idle), (148.0, 30.0));
+        assert_eq!(island_size_dip(&IslandCfg { clock_size: 50.0, ..base.clone() }, SizeClass::Idle), (176.0, 30.0));
         // 125% and 150% grow past default collapsed_w/collapsed_h without clipping.
         let s125 = IslandCfg { clock_size: 125.0, ..base.clone() };
-        assert_eq!(island_size_dip(&s125, SizeClass::Idle), (185.0, 37.5));
+        assert_eq!(island_size_dip(&s125, SizeClass::Idle), (220.0, 37.5));
         assert!(island_size_dip(&s125, SizeClass::Idle).1 > s125.collapsed_h);
         let s150 = IslandCfg { clock_size: 150.0, ..base.clone() };
-        assert_eq!(island_size_dip(&s150, SizeClass::Idle), (222.0, 45.0));
+        assert_eq!(island_size_dip(&s150, SizeClass::Idle), (264.0, 45.0));
         assert!(island_size_dip(&s150, SizeClass::Idle).0 > s150.collapsed_w);
         assert!(island_size_dip(&s150, SizeClass::Idle).1 > s150.collapsed_h);
         // Values above 150% clamp to 1.5.
         assert_eq!(IslandCfg { clock_size: 250.0, ..base.clone() }.clock_scale(), 1.5);
-        assert_eq!(island_size_dip(&IslandCfg { clock_size: 250.0, ..base }, SizeClass::Idle), (222.0, 45.0));
+        assert_eq!(island_size_dip(&IslandCfg { clock_size: 250.0, ..base }, SizeClass::Idle), (264.0, 45.0));
         // Hanging shape keeps both shoulders on top of the scaled body.
         let hang150 = IslandCfg { shape: Shape::Hanging, clock_size: 150.0, ..IslandCfg::default() };
-        assert_eq!(island_size_dip(&hang150, SizeClass::Idle), (222.0 + 2.0 * SHOULDER_DIP, 45.0));
+        assert_eq!(island_size_dip(&hang150, SizeClass::Idle), (264.0 + 2.0 * SHOULDER_DIP, 45.0));
     }
 
     #[test]

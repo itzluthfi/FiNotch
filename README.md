@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.53 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.54 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.4.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.0)
+[![Version](https://img.shields.io/badge/version-1.4.1-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.53%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C217%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.54%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C219%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.4.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v1.4.1**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.4.1) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,14 @@
 
 ---
 
-## What's New in v1.4.0
+## What's New in v1.4.1
+
+- **Shared Horned `Pip` Companion (`src/ui/pip.rs`)** — one consistent horned smoked-glass mascot matching `res/finotch.ico` and the web landing page, used across the **idle top notch**, **Settings sidebar badge**, and **`Ask FiNotch` (`Tanya`)**.
+- **Always-Visible Idle Notch `Pip` + Rich Expressions** — widened default `IDLE_WIDTH` (`148 → 176` DIP) so `Pip` stays visible alongside `HH:MM DD/MM/YYYY`, with **Blink**, **Happy `^ ^`**, **Thinking** (scanning accent eyes), **Alert**, and **Sleepy `- -`** moods.
+- **Taskbar Ghost Black Box Fix** — disabled OS `ACCENT_ENABLE_ACRYLICBLURBEHIND` before removing `SetWindowRgn` clip and immediately on `put_away()` / `Place::Tucked` / `Place::Gone`, plus restored `clip(Some(dock))` in `jump_to()`. Zero lingering dark rectangles during hide/swell transitions.
+- **`Ask FiNotch` (`Tanya`) Companion & 1-Click `Setup AI`** — live expressive `Pip` in welcome & chat input views, quick provider/status pill (`Gemini · Atur kunci` / `9Router · MCP`) opening **Settings → AI** directly, automatic OpenAI-compatible base URL normalization (`http://host:port` → `/v1/chat/completions`), and a **`Copy MCP`** JSON button inside Settings.
+
+## Earlier Highlights (v1.4.0)
 
 - **Hybrid Floating `Pip` Companion (`+9.7 KB` EXE · `0 MB` Extra Idle RAM!)** — added [`src/pet/mod.rs`](src/pet/mod.rs) with a **lazy-loaded** borderless layered companion window (only allocated when **Settings → Appearance → Pip companion → `Floating Pet`** is enabled; default stays `Smart` with **0 windows, 0 timers, and 0 extra RAM**).
 - **9-State Codex / `petdex.dev` Engine (MIT)** — adapted from [`crafter-station/petdex`](https://github.com/crafter-station/petdex) (`Idle`, `RunningRight`, `RunningLeft`, `Waving`, `Jumping`, `Failed`, `Waiting`, `Running`, `Review`), wired directly to FiNotch's **Local MCP Server** (`notch_progress`, `notch_notify`, `timer_start`).

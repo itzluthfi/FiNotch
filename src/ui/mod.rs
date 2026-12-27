@@ -10,4 +10,5 @@ pub mod tabs;
 pub mod textbox;
 pub mod brand;
 pub mod curves;
+pub mod pip;
 pub mod touch;

@@ -120,6 +120,7 @@ Convert files
 Converted
 Copied, and kept in the Tools tab
 Copy
+Copy MCP
 Copy screenshots
 Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.
@@ -313,6 +314,7 @@ Looking… Windows may ask for your location first
 Lower shows more of what is behind the island and the dock
 Lyrics and colours while something plays
 Lyrics on closed island
+MCP JSON copied.
 Magnifier
 Main screen
 Make it…
@@ -527,12 +529,14 @@ Search the web for “{}”
 Second screen only
 Secured
 Send
+Set key
 Set up
 Setting up
 Settings
 Settings and clipboard history live here
 Settings error
 Settings, notes, tasks and reminders in one file
+Setup Gemini / 9Router / API key
 Shape
 Show Windows taskbar
 Show Windows' taskbar

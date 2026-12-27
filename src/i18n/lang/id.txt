@@ -804,3 +804,7 @@ Test	Uji
 Connection OK.	Koneksi OK.
 Connection failed.	Koneksi gagal.
 Floating Pet	Pet melayang
+Copy MCP	Salin MCP
+MCP JSON copied.	JSON MCP disalin.
+Set key	Atur kunci
+Setup Gemini / 9Router / API key	Atur Gemini / 9Router / API key

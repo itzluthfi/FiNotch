@@ -134,7 +134,26 @@ pub fn extract_reply(raw: &str) -> Result<String, String> {
         .ok_or_else(|| "Empty reply from AI provider".to_string())
 }
 
+/// Accepts full chat-completions URLs or OpenAI-compatible base URLs (e.g. self-hosted 9Router).
+pub fn normalize_endpoint(endpoint: &str) -> String {
+    let s = endpoint.trim().trim_end_matches('/');
+    if s.is_empty() {
+        return String::new();
+    }
+    if s.ends_with("/chat/completions") {
+        s.to_string()
+    } else if s.ends_with("/v1") || s.ends_with("/openai") || s.ends_with("/api/v1") {
+        format!("{s}/chat/completions")
+    } else {
+        format!("{s}/v1/chat/completions")
+    }
+}
+
 pub fn send(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[ChatMessage]) -> Result<String, String> {
+    let url = normalize_endpoint(endpoint);
+    if url.is_empty() {
+        return Err("AI endpoint URL is empty. Set it in Settings → AI.".into());
+    }
     let net = Net::new().map_err(|e| e.to_string())?;
     let body = build_payload(model, messages, "Answer concisely for a compact desktop notch panel.");
     let mut headers = Vec::new();
@@ -143,7 +162,7 @@ pub fn send(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[Chat
         auth_header = format!("Bearer {key}");
         headers.push(("Authorization", auth_header.as_str()));
     }
-    let raw = net.post_json(endpoint, &body, &headers).map_err(|e| e.to_string())?;
+    let raw = net.post_json(&url, &body, &headers).map_err(|e| e.to_string())?;
     extract_reply(&raw)
 }
 
@@ -206,5 +225,16 @@ mod tests {
         assert_eq!(parse_translate("tr:ja terima kasih"), Some(("Japanese", "terima kasih")));
         assert_eq!(parse_translate("tr:xx hello"), None);
         assert_eq!(parse_translate("tr:en   "), None);
+    }
+
+    #[test]
+    fn normalizes_openai_compatible_base_urls() {
+        assert_eq!(normalize_endpoint("http://127.0.0.1:20128"), "http://127.0.0.1:20128/v1/chat/completions");
+        assert_eq!(normalize_endpoint("https://router.example.com/v1/"), "https://router.example.com/v1/chat/completions");
+        assert_eq!(
+            normalize_endpoint("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"),
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        );
+        assert_eq!(normalize_endpoint("https://openrouter.ai/api/v1"), "https://openrouter.ai/api/v1/chat/completions");
     }
 }
