@@ -222,7 +222,7 @@ pub fn open_page(dev: &RenderDevice, page_title: Option<&str>) {
         {
             w.view.page = idx;
             w.view.scroll = 0.0;
-            if title == "Cursor Cat" {
+            if title == "Cursor Pet" {
                 w.ensure_pet_thumbs();
             }
             w.redraw();

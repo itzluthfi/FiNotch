@@ -299,7 +299,7 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(
-                    k!("Cat companion"),
+                    k!("Companion pet"),
                     k!("Smart hides during music and focus"),
                     Control::Choice {
                         table: "island",
@@ -307,7 +307,7 @@ pub fn pages() -> Vec<Page> {
                         options: &[
                             ("smart", k!("Smart")),
                             ("in_notch", k!("In notch")),
-                            ("floating", k!("Floating Cat")),
+                            ("floating", k!("Floating Pet")),
                             ("off", k!("Off")),
                         ],
                         get: |c| match c.island.pip_mode {
@@ -688,21 +688,21 @@ pub fn pages() -> Vec<Page> {
             ],
         },
         Page {
-            title: k!("Cursor Cat"),
+            title: k!("Cursor Pet"),
             glyph: '\u{E8B0}',
             subtitle: k!("Floating glass cat pet, behavior, coats & custom skins"),
             colour: Rgba(0xE8, 0x8F, 0x4C, 0xFF),
             rows: vec![
                 row(
-                    k!("Cat companion"),
-                    k!("In notch, Floating Cat on desktop, or Off"),
+                    k!("Companion pet"),
+                    k!("In notch, Floating Pet on desktop, or Off"),
                     Control::Choice {
                         table: "island",
                         key: "pip_mode",
                         options: &[
                             ("smart", k!("Smart")),
                             ("in_notch", k!("In notch")),
-                            ("floating", k!("Floating Cat")),
+                            ("floating", k!("Floating Pet")),
                             ("off", k!("Off")),
                         ],
                         get: |c| match c.island.pip_mode {
@@ -714,7 +714,7 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(
-                    k!("Floating cat mode"),
+                    k!("Floating pet mode"),
                     k!("Follow cursor, roam the edge, stay put, or sleep"),
                     Control::Choice {
                         table: "island",

@@ -812,8 +812,8 @@ CPU · RAM	CPU · RAM
 Clock · Prayer	Clock · Prayer
 Clock · Battery	Clock · Battery
 Time only	Time only
-Cat companion	Cat companion
-Floating Cat	Floating Cat
+Companion pet	Companion pet
+Floating Pet	Floating Pet
 Independent colour for the taskbar only (or #RRGGBBAA in config.toml)	Independent colour for the taskbar only (or #RRGGBBAA in config.toml)
 Same as island	Same as island
 Clear glass	Clear glass
@@ -821,10 +821,10 @@ Dark glass	Dark glass
 Light glass	Light glass
 Solid black	Solid black
 Plum	Plum
-Cursor Cat	Cursor Cat
+Cursor Pet	Cursor Pet
 Floating glass cat pet, behavior, coats & custom skins	Floating glass cat pet, behavior, coats & custom skins
-In notch, Floating Cat on desktop, or Off	In notch, Floating Cat on desktop, or Off
-Floating cat mode	Floating cat mode
+In notch, Floating Pet on desktop, or Off	In notch, Floating Pet on desktop, or Off
+Floating pet mode	Floating pet mode
 Follow cursor, roam the edge, stay put, or sleep	Follow cursor, roam the edge, stay put, or sleep
 Follow cursor	Follow cursor
 Roam	Roam

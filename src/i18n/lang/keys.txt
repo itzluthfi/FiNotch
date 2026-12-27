@@ -70,7 +70,6 @@ Can't be read
 Cancel
 Caps Lock
 Cast
-Cat companion
 Centred
 Change
 Changing…
@@ -117,6 +116,7 @@ Cloudy
 Color filters
 Colors
 Colours of the island
+Companion pet
 Connect
 Connected
 Connected, secured
@@ -142,7 +142,7 @@ Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
-Cursor Cat
+Cursor Pet
 DISK
 Daily
 Dark glass
@@ -202,9 +202,9 @@ Find “Calendar Subscription URL” (or a project's “Project calendar feed”
 Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
-Floating Cat
-Floating cat mode
+Floating Pet
 Floating glass cat pet, behavior, coats & custom skins
+Floating pet mode
 Floating shape only
 Fog
 Folder
@@ -268,7 +268,7 @@ Idle bar format
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In notch
-In notch, Floating Cat on desktop, or Off
+In notch, Floating Pet on desktop, or Off
 In {} days
 Independent colour for the taskbar only (or #RRGGBBAA in config.toml)
 Inline chat & quick commands inside the AI tab

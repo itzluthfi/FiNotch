@@ -805,8 +805,8 @@ CPU · RAM	CPU · RAM
 Clock · Prayer	Jam · Sholat
 Clock · Battery	Jam · Baterai
 Time only	Jam saja
-Cat companion	Kucing pendamping
-Floating Cat	Kucing melayang
+Companion pet	Hewan pendamping
+Floating Pet	Peliharaan melayang
 Independent colour for the taskbar only (or #RRGGBBAA in config.toml)	Warna khusus taskbar saja (atau #RRGGBBAA di config.toml)
 Same as island	Ikuti island atas
 Clear glass	Kaca bening
@@ -814,10 +814,10 @@ Dark glass	Kaca gelap
 Light glass	Kaca putih
 Solid black	Hitam pekat
 Plum	Plum
-Cursor Cat	Kucing Kursor
+Cursor Pet	Kursor Peliharaan
 Floating glass cat pet, behavior, coats & custom skins	Kucing kaca melayang, mode gerak, warna bulu & skin kustom
-In notch, Floating Cat on desktop, or Off	Di notch, Kucing melayang di desktop, atau Mati
-Floating cat mode	Mode kucing melayang
+In notch, Floating Pet on desktop, or Off	Di notch, Peliharaan melayang di desktop, atau Mati
+Floating pet mode	Mode peliharaan melayang
 Follow cursor, roam the edge, stay put, or sleep	Ikuti kursor, jalan-jalan, diam, atau tidur
 Follow cursor	Ikuti kursor
 Roam	Jalan-jalan
