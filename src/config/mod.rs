@@ -232,12 +232,18 @@ pub struct IslandCfg {
     /// Floating Cursor Cat coat (`glass`, `black`, `white`, `orange`, `tuxedo`).
     #[serde(default = "default_pet_coat")]
     pub pet_coat: String,
+    /// Filee-style radial donut converter theme (`glass`, `light`, `dark`).
+    #[serde(default = "default_donut_theme")]
+    pub donut_theme: String,
 }
 
 fn default_pet_behavior() -> String {
     "follow".into()
 }
 fn default_pet_coat() -> String {
+    "glass".into()
+}
+fn default_donut_theme() -> String {
     "glass".into()
 }
 
@@ -286,6 +292,7 @@ impl Default for IslandCfg {
             idle_template: String::new(),
             pet_behavior: default_pet_behavior(),
             pet_coat: default_pet_coat(),
+            donut_theme: default_donut_theme(),
         }
     }
 }

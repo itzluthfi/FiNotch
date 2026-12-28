@@ -23,9 +23,10 @@ use crate::{log, monitors};
 pub(super) const TIMER_EDGE: usize = 3;
 /// Looks whether the pointer has left a dock that is out over a window.
 pub(super) const TIMER_AWAY: usize = 4;
-/// How long the pointer must push before the dock comes (a pointer only
-/// passing along the edge doesn't call it).
-const EDGE_MS: u32 = 120;
+/// How long the pointer must push before the dock comes (snappy reveal while
+/// still filtering accidental 1-frame flyovers).
+const EDGE_MS: u32 = 35;
+const EDGE_FORGIVE_PX: i32 = 12;
 const AWAY_MS: u32 = 250;
 
 /// The desktop (there are small helper windows of its class too).
@@ -247,13 +248,21 @@ impl Host {
         }
     }
 
-    /// Still pushing after a moment: the dock comes.
+    /// Still pushing after a moment: the dock comes (with a forgiving margin so
+    /// a tiny hand bounce off the edge doesn't cancel the reveal).
     pub(super) fn on_edge_timer(&mut self, i: usize) {
         unsafe {
             let _ = KillTimer(Some(self.bars[i].hwnd), TIMER_EDGE);
         }
         self.bars[i].edge_touched = false;
-        if pointer_in(self.bars[i].strip()) {
+        let s = self.bars[i].strip();
+        let near = RectI {
+            left: s.left - EDGE_FORGIVE_PX,
+            top: s.top - EDGE_FORGIVE_PX,
+            right: s.right + EDGE_FORGIVE_PX,
+            bottom: s.bottom + EDGE_FORGIVE_PX,
+        };
+        if pointer_in(near) {
             self.call_out(i);
         }
     }

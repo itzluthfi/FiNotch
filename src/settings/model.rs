@@ -321,6 +321,20 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ),
+                row(
+                    "Donut theme",
+                    "Glass, Light (Filee), or Dark — press Tab while dragging to cycle",
+                    Control::Choice {
+                        table: "island",
+                        key: "donut_theme",
+                        options: &[("glass", "Glass"), ("light", "Light"), ("dark", "Dark")],
+                        get: |c| match c.island.donut_theme.trim().to_ascii_lowercase().as_str() {
+                            "light" => "light",
+                            "dark" => "dark",
+                            _ => "glass",
+                        },
+                    },
+                ),
             ],
         },
         Page {
@@ -717,6 +731,20 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(
+                    "Donut theme",
+                    "Glass, Light (Filee), or Dark — press Tab while dragging to cycle",
+                    Control::Choice {
+                        table: "island",
+                        key: "donut_theme",
+                        options: &[("glass", "Glass"), ("light", "Light"), ("dark", "Dark")],
+                        get: |c| match c.island.donut_theme.trim().to_ascii_lowercase().as_str() {
+                            "light" => "light",
+                            "dark" => "dark",
+                            _ => "glass",
+                        },
+                    },
+                ),
+                row(
                     k!("Floating pet mode"),
                     k!("Follow cursor, roam the edge, stay put, or sleep"),
                     Control::Choice {
@@ -949,7 +977,7 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..14]);
         // The theme cards stand alone; sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..16]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..17]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

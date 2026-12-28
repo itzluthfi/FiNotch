@@ -50,7 +50,7 @@ const DOCK_RADIUS: f32 = 14.0;
 const SHOULDER: f32 = 10.0;
 
 /// How much of a tucked dock's window stays on the screen's edge (px).
-const STRIP_PX: i32 = 2;
+const STRIP_PX: i32 = 6;
 
 /// `dip` moved to the nearest whole number of pixels at `scale`: two glass
 /// pieces that meet there share no half-covered row (a dark seam).
@@ -573,7 +573,9 @@ impl Bar {
         // bringing the windows back (Win+D), and one it puts behind a dock
         // that has come in front of another topmost window would stay on top
         // of everything (#194). `raise` follows once they have settled.
-        let order = if self.is_topmost() { SWP_NOZORDER } else { SET_WINDOW_POS_FLAGS(0) };
+        // Tucked edge strips always re-assert HWND_TOPMOST so maximised windows
+        // never bury the reveal zone (#194 + auto-hide sensitivity fix).
+        let order = if place != Place::Tucked && self.is_topmost() { SWP_NOZORDER } else { SET_WINDOW_POS_FLAGS(0) };
         unsafe { SetWindowPos(self.hwnd, Some(HWND_TOPMOST), r.left, r.top, r.width(), r.height(), SWP_NOACTIVATE | show | order)? };
         self.moved = true;
         self.clip(None);

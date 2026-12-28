@@ -145,6 +145,10 @@ fn hicon_pixels(icon: HICON, px: i32) -> Result<Vec<u8>> {
     }
 }
 
+fn is_explorer_exe(exe: &str) -> bool {
+    exe.rsplit(['\\', '/']).next().is_some_and(|n| n.eq_ignore_ascii_case("explorer.exe"))
+}
+
 /// Whether `icon` is another picture than the one inside program `exe`
 /// and than Windows' plain program icon.
 fn differs_from_program(icon: usize, exe: &str) -> bool {
@@ -157,8 +161,16 @@ fn differs_from_program(icon: usize, exe: &str) -> bool {
 /// The icon window `hwnd` set for itself when it is not the one inside its
 /// program `exe`: one picked in the app's settings, or a web app's (#63).
 /// Looked at again every few seconds; compared only when it changed.
-pub fn custom_window_icon(hwnd: isize, exe: &str) -> Option<usize> {
-    let known = CUSTOM.with_borrow(|m| m.get(&hwnd).copied());
+    /// The icon window `hwnd` set for itself when it is not the one inside its
+    /// program `exe`: one picked in the app's settings, or a web app's (#63).
+    /// Looked at again every few seconds; compared only when it changed.
+    /// File Explorer is skipped so opening "This PC" or a drive never replaces
+    /// the yellow folder pin with a grey hard-drive icon.
+    pub fn custom_window_icon(hwnd: isize, exe: &str) -> Option<usize> {
+        if is_explorer_exe(exe) {
+            return None;
+        }
+        let known = CUSTOM.with_borrow(|m| m.get(&hwnd).copied());
     if let Some((at, icon, custom)) = known
         && at.elapsed() < CUSTOM_CHECK
     {

@@ -330,6 +330,72 @@ impl Painter<'_> {
         unsafe { self.ctx.FillEllipse(&e, &self.brush) }
     }
 
+    /// Draws a crisp Direct2D annular pie-slice wedge (flat radial sides, exact inner & outer arcs).
+    #[allow(clippy::too_many_arguments)]
+    pub fn wedge(
+        &mut self,
+        cx: f32,
+        cy: f32,
+        inner_r: f32,
+        outer_r: f32,
+        a0: f32,
+        a1: f32,
+        fill: Rgba,
+        border: Option<(Rgba, f32)>,
+    ) {
+        use windows::Win32::Graphics::Direct2D::{
+            D2D1_ARC_SEGMENT, D2D1_ARC_SIZE_LARGE, D2D1_ARC_SIZE_SMALL,
+            D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+        };
+        let sweep = (a1 - a0).clamp(0.01, std::f32::consts::TAU - 0.002);
+        let arc_size = if sweep > std::f32::consts::PI {
+            D2D1_ARC_SIZE_LARGE
+        } else {
+            D2D1_ARC_SIZE_SMALL
+        };
+        let end_a = a0 + sweep;
+        let ox0 = cx + a0.cos() * outer_r;
+        let oy0 = cy + a0.sin() * outer_r;
+        let ox1 = cx + end_a.cos() * outer_r;
+        let oy1 = cy + end_a.sin() * outer_r;
+        let ix1 = cx + end_a.cos() * inner_r;
+        let iy1 = cy + end_a.sin() * inner_r;
+        let ix0 = cx + a0.cos() * inner_r;
+        let iy0 = cy + a0.sin() * inner_r;
+
+        let Ok(factory) = (unsafe { self.ctx.GetFactory() }) else { return };
+        let Ok(geo) = (unsafe { factory.CreatePathGeometry() }) else { return };
+        let Ok(sink) = (unsafe { geo.Open() }) else { return };
+        unsafe {
+            sink.BeginFigure(Vector2 { x: ox0, y: oy0 }, D2D1_FIGURE_BEGIN_FILLED);
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: Vector2 { x: ox1, y: oy1 },
+                size: D2D_SIZE_F { width: outer_r, height: outer_r },
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: arc_size,
+            });
+            sink.AddLine(Vector2 { x: ix1, y: iy1 });
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: Vector2 { x: ix0, y: iy0 },
+                size: D2D_SIZE_F { width: inner_r, height: inner_r },
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                arcSize: arc_size,
+            });
+            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+            if sink.Close().is_err() {
+                return;
+            }
+            self.set(fill);
+            self.ctx.FillGeometry(&geo, &self.brush, None);
+            if let Some((bc, bw)) = border {
+                self.set(bc);
+                self.ctx.DrawGeometry(&geo, &self.brush, bw, None);
+            }
+        }
+    }
+
     pub fn text(&mut self, s: &str, r: RectF, st: &TextStyle) {
         let fam = if st.mono { Family::Mono } else { Family::Text };
         self.draw_string(s, r, st.size, st.weight, fam, st.align, st.ellipsis, st.color);

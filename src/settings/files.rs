@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use super::widgets::{self, INSET, Look, Pointer, R_CONTROL, WHITE, faint, ink, lit};
+use super::widgets::{INSET, Look, Pointer, R_CONTROL, WHITE, faint, ink, lit};
 use crate::clipboard::watch::{Payload, write as clip_write};
 use crate::config::Rgba;
 use crate::controls::analyzer::{
