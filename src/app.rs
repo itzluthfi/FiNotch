@@ -3240,6 +3240,9 @@ impl App {
 
 impl Drop for App {
     fn drop(&mut self) {
+        if self.reserved.take().is_some() {
+            taskbar::appbar::remove(self.hwnd());
+        }
         taskbar::shutdown();
         tools::convert::end();
         foreground::stop();

@@ -138,6 +138,27 @@ enum Hit {
     McpCopy,
     PetSkin(&'static str),
     Files(FilesHit),
+    Info(&'static str),
+}
+
+fn row_info(row: &Row) -> Option<&'static str> {
+    let (t, k) = match row.control {
+        Control::Toggle { table, key, .. }
+        | Control::Choice { table, key, .. }
+        | Control::Slider { table, key, .. } => (table, key),
+        _ => return None,
+    };
+    match (t, k) {
+        ("island", "reserve") => Some("Membuat strip kosong ~40 px di sepanjang tepi atas layar agar browser & aplikasi maximized berhenti di bawah notch. Matikan jika browser terasa ada celah kosong di atas (lalu buka ulang aplikasi)."),
+        ("island", "solid") => Some("Menutup efek kaca transparan saat pill diam agar warna jendela di belakangnya tidak tembus ke pill."),
+        ("music", "tint") => Some("Warna pill otomatis berubah mengikuti sampul album saat lagu/YouTube diputar. Matikan jika ingin warna pill selalu konsisten."),
+        ("island", "edge_highlight") => Some("Menambahkan garis tepi kaca tipis 1 px supaya notch tetap kontras di atas wallpaper gelap."),
+        ("island", "donut_theme") => Some("Tema menu radial Ctrl+Drag saat konversi file. Bisa diganti cepat dengan menekan Tab atau klik kanan saat Donut terbuka."),
+        ("taskbar", "under") => Some("Saat mati, jendela maximized berhenti di samping/atas dock supaya tidak tertutup dock."),
+        ("taskbar", "autohide") => Some("Matikan jika ingin dock selalu muncul. Saat aktif, arahkan kursor ke tepi layar (area 6 px) untuk memunculkannya."),
+        ("island", "pip_mode") => Some("Smart: muncul otomatis saat tidak mengganggu. Floating Pet: kucing pixel hidup di desktop (bisa di-drag, lempar, dan dielus untuk hati)."),
+        _ => None,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -212,6 +233,8 @@ struct View {
     ai_key_buf: String,
     /// Native File Explorer, Disk Cleaner & Analyzer state.
     files: FilesState,
+    /// Pinned contextual `(i)` info popover text (toggled on click, also previews on hover).
+    info_open: Option<(&'static str, RectF)>,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -435,7 +458,7 @@ impl Win {
                 let cfg = read_config();
                 let ai_url_buf = cfg.ai.chat.endpoint.clone();
                 let ai_model_buf = cfg.ai.chat.model.clone();
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new(), files: FilesState::default() }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new(), files: FilesState::default(), info_open: None }
             },
             hits: Vec::new(),
             finger: None,
@@ -760,6 +783,9 @@ impl Win {
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
             let mut changed = self.view.ai_focus.take().is_some();
+            if self.view.info_open.take().is_some() {
+                changed = true;
+            }
             if self.view.files.search_focused {
                 self.view.files.search_focused = false;
                 changed = true;
@@ -769,6 +795,9 @@ impl Win {
             }
             return;
         };
+        if !matches!(hit, Hit::Info(_)) {
+            self.view.info_open = None;
+        }
         if !matches!(hit, Hit::AiFocus(_)) {
             self.view.ai_focus = None;
         }
@@ -1003,6 +1032,14 @@ impl Win {
                     }
                 }
             }
+            Hit::Info(text) => {
+                let anchor = self.hits.iter().rev().find(|(_, h)| matches!(h, Hit::Info(t) if *t == text)).map(|(r, _)| *r);
+                self.view.info_open = match (self.view.info_open, anchor) {
+                    (Some((cur, _)), _) if cur == text => None,
+                    (_, Some(r)) => Some((text, r)),
+                    _ => None,
+                };
+            }
         }
         self.redraw();
     }
@@ -1120,8 +1157,42 @@ impl View {
         }
         self.draw_sidebar(p, h, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
+        // Show frosted contextual info popover on hover or click of any `(i)` icon.
+        let hover_info = self.ptr.at.and_then(|(mx, my)| {
+            hits.iter().rev().find_map(|(r, h)| match h {
+                Hit::Info(t) if mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h => Some((*t, *r)),
+                _ => None,
+            })
+        });
+        if let Some((text, anchor)) = hover_info.or(self.info_open) {
+            self.draw_info_popover(p, w, h, anchor, text);
+        }
         if self.show_qris {
             self.draw_qris_modal(p, w, h, hits);
+        }
+    }
+
+    /// Sleek frosted-glass popover card explaining a setting in plain language.
+    fn draw_info_popover(&self, p: &mut Painter, w: f32, h: f32, anchor: RectF, text: &str) {
+        let pop_w = 320.0f32.min(w - 40.0);
+        let lines = wrap_status_lines(text, 44, 6);
+        let pop_h = lines.len() as f32 * 16.5 + 22.0;
+        let mut px = anchor.x - 16.0;
+        if px + pop_w > w - 16.0 {
+            px = (w - pop_w - 16.0).max(16.0);
+        }
+        let py = if anchor.y + anchor.h + 8.0 + pop_h <= h - 12.0 {
+            anchor.y + anchor.h + 8.0
+        } else {
+            (anchor.y - pop_h - 8.0).max(12.0)
+        };
+        let card = RectF { x: px, y: py, w: pop_w, h: pop_h };
+        p.round_rect(RectF { y: card.y + 3.0, ..card }, 12.0, Rgba(0, 0, 0, 0x52));
+        p.round_rect(card, 12.0, Rgba(0x16, 0x19, 0x22, 0xF5));
+        p.round_rect_stroke(card, 12.0, 1.1, Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x55));
+        let st = TextStyle { size: 11.5, color: Rgba(0xF1, 0xF5, 0xF9, 0xFF), ..TextStyle::default() };
+        for (li, line) in lines.iter().enumerate() {
+            p.text(line, RectF { x: card.x + 12.0, y: card.y + 10.0 + li as f32 * 16.5, w: card.w - 24.0, h: 16.5 }, &st);
         }
     }
 
@@ -1251,6 +1322,20 @@ impl View {
                     widgets::card_lit(p, c, self.ptr.look(r));
                 }
                 self.draw_row(p, r, i, &page.rows[i], hits);
+                if let Some(info) = row_info(&page.rows[i]) {
+                    let room = self.control_w(p, &page.rows[i]);
+                    let has_desc = !page.rows[i].desc.is_empty();
+                    let top = if page.rows[i].control.is_block() || has_desc { r.y + 12.0 } else { r.y + (r.h - 20.0) / 2.0 };
+                    let label_st = TextStyle { size: 14.0, ..TextStyle::default() };
+                    let lw = p.text_width(tr(page.rows[i].label), &label_st).ceil();
+                    let max_x = r.x + r.w - INSET - if room > 0.0 { room + 36.0 } else { 22.0 };
+                    let ix = (r.x + INSET + lw + 8.0).min(max_x);
+                    let ir = RectF { x: ix, y: top + 2.0, w: 16.0, h: 16.0 };
+                    let hot = self.ptr.look(ir) != Look::Idle || self.info_open.is_some_and(|(t, _)| t == info);
+                    p.circle(ir.x + 8.0, ir.y + 8.0, 8.0, if hot { Rgba(p.theme.accent.0, p.theme.accent.1, p.theme.accent.2, 0x38) } else { faint(0x1C) });
+                    p.text("i", ir, &TextStyle { size: 10.5, weight: 700, align: Align::Center, color: if hot { p.theme.accent } else { faint(0xB8) }, ..TextStyle::default() });
+                    hits.push((ir, Hit::Info(info)));
+                }
             }
         }
         p.pop_clip();
@@ -2125,7 +2210,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new(), files: FilesState::default() };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new(), files: FilesState::default(), info_open: None };
         v.clamp_scroll();
         v
     }

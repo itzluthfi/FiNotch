@@ -2,7 +2,7 @@
 //! work area itself, so Explorer and the dock never fight over it.
 
 use windows::Win32::Foundation::{HWND, LPARAM, RECT};
-use windows::Win32::UI::Shell::{ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP, ABM_NEW, ABM_REMOVE, ABM_SETPOS, APPBARDATA, SHAppBarMessage};
+use windows::Win32::UI::Shell::{ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS, APPBARDATA, SHAppBarMessage};
 
 use super::geometry::Side;
 use crate::events::WM_APP_APPBAR;
@@ -51,6 +51,17 @@ fn data(hwnd: HWND, side: Side, strip: RectI) -> APPBARDATA {
     }
 }
 
+/// Preserves the requested thickness after `ABM_QUERYPOS` adjusts the rect for
+/// other registered appbars so `rcWork` never develops a double gap or clip.
+pub fn keep_thickness(side: Side, want: RectI, queried: RectI) -> RectI {
+    match side {
+        Side::Top => RectI { bottom: queried.top + want.height(), ..queried },
+        Side::Bottom => RectI { top: queried.bottom - want.height(), ..queried },
+        Side::Left => RectI { right: queried.left + want.width(), ..queried },
+        Side::Right => RectI { left: queried.right - want.width(), ..queried },
+    }
+}
+
 /// Makes `held` (the strip Windows holds for the dock `hwnd`) `want`.
 /// Returns the new `held`: `None` when Windows refused, so the caller
 /// keeps the space itself.
@@ -66,10 +77,14 @@ pub fn apply(hwnd: HWND, side: Side, held: Option<RectI>, want: Option<RectI>) -
             if new && unsafe { SHAppBarMessage(ABM_NEW, &mut d) } == 0 {
                 return None;
             }
-            // The strip is the dock's own, so Windows' answer isn't used to
-            // move it; the work area follows what is sent.
+            // Microsoft's AppBar contract requires ABM_QUERYPOS before ABM_SETPOS
+            // so Windows calculates rcWork cleanly around other appbars / DPI scaling.
+            unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut d) };
+            let queried = RectI { left: d.rc.left, top: d.rc.top, right: d.rc.right, bottom: d.rc.bottom };
+            let final_r = keep_thickness(side, strip, queried);
+            d.rc = RECT { left: final_r.left, top: final_r.top, right: final_r.right, bottom: final_r.bottom };
             unsafe { SHAppBarMessage(ABM_SETPOS, &mut d) };
-            Some(strip)
+            Some(final_r)
         }
     }
 }
@@ -114,5 +129,15 @@ mod tests {
     fn each_side_has_its_own_edge() {
         let edges = [Side::Bottom, Side::Top, Side::Left, Side::Right].map(edge_of);
         assert_eq!(edges, [ABE_BOTTOM, ABE_TOP, ABE_LEFT, ABE_RIGHT]);
+    }
+
+    #[test]
+    fn query_pos_keeps_requested_strip_thickness() {
+        let want = RectI { left: 0, top: 0, right: 1920, bottom: 40 };
+        let queried = RectI { left: 0, top: 10, right: 1920, bottom: 1080 };
+        assert_eq!(keep_thickness(Side::Top, want, queried), RectI { left: 0, top: 10, right: 1920, bottom: 50 });
+        let wb = RectI { left: 0, top: 1020, right: 1920, bottom: 1080 };
+        let qb = RectI { left: 0, top: 0, right: 1920, bottom: 1070 };
+        assert_eq!(keep_thickness(Side::Bottom, wb, qb), RectI { left: 0, top: 1010, right: 1920, bottom: 1070 });
     }
 }
