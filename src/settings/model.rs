@@ -54,6 +54,8 @@ pub enum Control {
     AiChat,
     /// Visual preview gallery of all 13 bundled Oneko cursor pets.
     PetSkins,
+    /// Full native File Explorer, Selective Safe Disk Cleaner & Analyzer.
+    FilesDisk,
     /// The music player the island follows.
     Player,
     /// The languages as chips (`general.language`).
@@ -97,6 +99,7 @@ impl Control {
                 | Control::AiAdd
                 | Control::AiChat
                 | Control::PetSkins
+                | Control::FilesDisk
                 | Control::Player
         )
     }
@@ -799,6 +802,13 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
+        },
+        Page {
+            title: "File & Disk",
+            glyph: '\u{E8B7}',
+            subtitle: "Cari semua file, bersihkan sampah aman, dan analisis ukuran disk",
+            colour: Rgba(0x0E, 0xA5, 0xE9, 0xFF),
+            rows: vec![row("File Explorer & Disk Cleaner", "Tahan klik drive untuk menonaktifkan; pilih kategori sebelum membersihkan", Control::FilesDisk)],
         },
         Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Backup"), k!("Settings, notes, tasks and reminders in one file"), Control::Backup), row(k!("Updates"), "", Control::Updates)] },
     ]

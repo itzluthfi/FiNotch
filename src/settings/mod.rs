@@ -3,6 +3,7 @@
 pub mod apps;
 pub mod calendars;
 pub mod edit;
+pub mod files;
 pub mod model;
 pub mod widgets;
 pub mod window;

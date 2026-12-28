@@ -36,6 +36,7 @@ use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
 use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{SaveError, toml_array, toml_string};
+use super::files::{FilesHit, FilesState};
 use crate::calendar::feeds::{self, Check};
 use super::model::{Control, Page, Row, cards, chosen_language, languages, needs, pages, slider_toml, slider_value, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, ink, lit};
@@ -72,8 +73,8 @@ const BOTTOM_ROOM: f32 = 28.0;
 const WHEEL_STEP: f32 = 60.0;
 /// The sidebar's pages: where the first is, how far apart, how tall.
 const NAV_TOP: f32 = 76.0;
-const NAV_STEP: f32 = 36.0;
-const NAV_H: f32 = 33.0;
+const NAV_STEP: f32 = 34.0;
+const NAV_H: f32 = 31.0;
 /// From the window's side to a sidebar line.
 const NAV_X: f32 = 8.0;
 /// A sidebar line's icon, and the accent bar of the chosen one.
@@ -136,6 +137,7 @@ enum Hit {
     AiTest,
     McpCopy,
     PetSkin(&'static str),
+    Files(FilesHit),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,6 +156,9 @@ const CHECK_MS: u32 = 250;
 const TIMER_SLIDE: usize = 3;
 /// Looks again while Windows' dialog for a backup is up.
 const TIMER_BACKUP: usize = 4;
+/// Animates scanning/cleaning progress on the File & Disk page (0 ms when idle).
+const TIMER_FILES: usize = 5;
+const FILES_FRAME_MS: u32 = 33;
 const SLIDE_FRAME_MS: u32 = 15;
 
 struct Win {
@@ -205,6 +210,8 @@ struct View {
     ai_url_buf: String,
     ai_model_buf: String,
     ai_key_buf: String,
+    /// Native File Explorer, Disk Cleaner & Analyzer state.
+    files: FilesState,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -226,6 +233,14 @@ pub fn open_page(dev: &RenderDevice, page_title: Option<&str>) {
             if title == "Cursor Pet" {
                 w.ensure_pet_thumbs();
             }
+            if title == "File & Disk" {
+                w.view.files.ensure_tab_loaded();
+                if w.view.files.is_busy() {
+                    unsafe {
+                        SetTimer(Some(h), TIMER_FILES, FILES_FRAME_MS, None);
+                    }
+                }
+            }
             w.redraw();
         }
         unsafe {
@@ -246,6 +261,14 @@ pub fn open_page(dev: &RenderDevice, page_title: Option<&str>) {
     {
         w.view.page = idx;
         w.view.scroll = 0.0;
+        if title == "File & Disk" {
+            w.view.files.ensure_tab_loaded();
+            if w.view.files.is_busy() {
+                unsafe {
+                    SetTimer(Some(w.hwnd), TIMER_FILES, FILES_FRAME_MS, None);
+                }
+            }
+        }
         w.redraw();
     }
 }
@@ -412,7 +435,7 @@ impl Win {
                 let cfg = read_config();
                 let ai_url_buf = cfg.ai.chat.endpoint.clone();
                 let ai_model_buf = cfg.ai.chat.model.clone();
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new() }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new(), files: FilesState::default() }
             },
             hits: Vec::new(),
             finger: None,
@@ -537,9 +560,28 @@ impl Win {
                 }
                 self.redraw();
             }
+            WM_TIMER if wparam.0 == TIMER_FILES => {
+                if !self.view.files.is_busy() {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd), TIMER_FILES);
+                    }
+                }
+                self.redraw();
+            }
             WM_CHAR if self.view.ai_focus.is_some() => {
                 let ch = char::from_u32(wparam.0 as u32).unwrap_or('\0');
                 self.on_ai_char(ch);
+            }
+            WM_CHAR if self.view.files.search_focused => {
+                let ch = char::from_u32(wparam.0 as u32).unwrap_or('\0');
+                if self.view.files.on_char(ch) {
+                    if self.view.files.is_busy() {
+                        unsafe {
+                            SetTimer(Some(self.hwnd), TIMER_FILES, FILES_FRAME_MS, None);
+                        }
+                    }
+                    self.redraw();
+                }
             }
             WM_CLOSE => unsafe {
                 let _ = DestroyWindow(self.hwnd);
@@ -717,13 +759,21 @@ impl Win {
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
         let Some(hit) = self.hit_at((x, y)) else {
-            if self.view.ai_focus.take().is_some() {
+            let mut changed = self.view.ai_focus.take().is_some();
+            if self.view.files.search_focused {
+                self.view.files.search_focused = false;
+                changed = true;
+            }
+            if changed {
                 self.redraw();
             }
             return;
         };
         if !matches!(hit, Hit::AiFocus(_)) {
             self.view.ai_focus = None;
+        }
+        if !matches!(hit, Hit::Files(FilesHit::FocusSearch)) {
+            self.view.files.search_focused = false;
         }
         match hit {
             Hit::Nav(i) => {
@@ -732,6 +782,14 @@ impl Win {
                 self.view.apps_said = None;
                 if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::PetSkins)) {
                     self.ensure_pet_thumbs();
+                }
+                if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::FilesDisk)) {
+                    self.view.files.ensure_tab_loaded();
+                    if self.view.files.is_busy() {
+                        unsafe {
+                            SetTimer(Some(self.hwnd), TIMER_FILES, FILES_FRAME_MS, None);
+                        }
+                    }
                 }
                 if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd)) {
                     // What was installed since is found too.
@@ -937,6 +995,14 @@ impl Win {
             Hit::PetSkin(id) => {
                 self.write("island", "pet_coat", &toml_string(id));
             }
+            Hit::Files(fh) => {
+                let start_timer = self.view.files.handle(fh, self.hwnd);
+                if start_timer || self.view.files.is_busy() {
+                    unsafe {
+                        SetTimer(Some(self.hwnd), TIMER_FILES, FILES_FRAME_MS, None);
+                    }
+                }
+            }
         }
         self.redraw();
     }
@@ -1120,7 +1186,11 @@ impl View {
     }
 
     fn row_height(&self, r: &Row) -> f32 {
-        row_height(r, self.content_w(), &self.cfg)
+        if matches!(r.control, Control::FilesDisk) {
+            self.files.height()
+        } else {
+            row_height(r, self.content_w(), &self.cfg)
+        }
     }
 
     /// How wide the page's cards are.
@@ -1342,6 +1412,11 @@ impl View {
                 let mut cal = Vec::new();
                 calendars::draw(p, &self.ptr, r, self.provider, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
+            }
+            Control::FilesDisk => {
+                let mut fh = Vec::new();
+                self.files.draw(p, &self.ptr, r, &mut fh);
+                hits.extend(fh.into_iter().map(|(r, h)| (r, Hit::Files(h))));
             }
             Control::AiAssistants | Control::AiAdd | Control::Player => {
                 let mut got = Vec::new();
@@ -2050,7 +2125,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new() };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new(), files: FilesState::default() };
         v.clamp_scroll();
         v
     }

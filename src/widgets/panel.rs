@@ -87,6 +87,8 @@ pub enum WidgetAction {
     OpenDrive(char),
     /// One-click safe junk scan / %TEMP% cleanup directly inside the Drives card.
     JunkAction,
+    /// Open FiNotch Settings straight to the full File & Disk page.
+    OpenFileDisk,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -309,6 +311,7 @@ impl WidgetsPanel {
         let head = RectF { h: 18.0, ..inner };
         let right = TextStyle { align: Align::Right, ..style(11.0, 400, theme.subtext) };
         p.text(tr("Drives"), head, &style(12.5, 600, theme.text));
+        hits.push(HitRegion { rect: RectF { w: 68.0, ..head }, action: Action::Widget(WidgetAction::OpenFileDisk), drag: false });
         let inner = RectF { y: inner.y + DRIVES_HEAD, h: (inner.h - DRIVES_HEAD - 48.0).max(0.0), ..inner };
         let cells = drives::cells(self.drives.len(), inner);
         let left_out = self.drives.len() - cells.len();
@@ -433,8 +436,10 @@ impl WidgetsPanel {
         // Compact 3-segment mode pill using the exact existing button tokens.
         let pill = RectF { h: 20.0, ..inner };
         p.round_rect(pill, 10.0, faint(theme.text, 0x10));
+        let timer_lbl = tr("Timer");
+        let timer_short = if timer_lbl.chars().count() <= 4 { timer_lbl } else { "Min" };
         let modes = [
-            (TimerMode::Countdown, tr("Timer")),
+            (TimerMode::Countdown, timer_short),
             (TimerMode::Pomodoro, "25/5"),
             (TimerMode::Stopwatch, "SW"),
         ];
@@ -579,6 +584,10 @@ impl Panel for WidgetsPanel {
             }
             WidgetAction::OpenDrive(letter) => {
                 crate::controls::system::open(&drives::root(*letter));
+                ctx.tx.send(AppEvent::CloseIsland);
+            }
+            WidgetAction::OpenFileDisk => {
+                crate::settings::window::open_page(ctx.dev, Some("File & Disk"));
                 ctx.tx.send(AppEvent::CloseIsland);
             }
             WidgetAction::JunkAction => {

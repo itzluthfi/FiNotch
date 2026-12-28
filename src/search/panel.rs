@@ -71,8 +71,8 @@ pub enum SearchAction {
     /// Take one, or all, off what was opened before.
     Forget(usize),
     ForgetAll,
-    /// Scope file search to a specific drive letter (`None` = all indexed drives).
-    Drive(Option<char>),
+    /// Toggle a specific drive letter on/off (all drives are on by default).
+    Drive(char),
 }
 
 #[derive(Default)]
@@ -107,9 +107,9 @@ pub struct SearchPanel {
     many: Vec<String>,
     shell: Option<Shell>,
     index: Option<Files>,
-    /// Logical drives detected on this PC and active scope filter (`None` = all).
+    /// Logical drives detected on this PC and active toggled drives (all ON by default).
     drives: Vec<char>,
-    drive: Option<char>,
+    active_drives: Vec<char>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -248,7 +248,12 @@ impl SearchPanel {
     fn look(&mut self) {
         self.asked += 1;
         if let Some(i) = &self.index {
-            i.ask(self.asked, &self.field.text, self.drive);
+            let filter: &[char] = if self.active_drives.len() == self.drives.len() {
+                &[]
+            } else {
+                &self.active_drives
+            };
+            i.ask(self.asked, &self.field.text, filter);
         }
         // Until the new files are there, the old ones that still fit stay.
         let text = self.field.text.clone();
@@ -455,6 +460,7 @@ impl Panel for SearchPanel {
         self.index.get_or_insert_with(|| Files::start(ctx.tx.clone()));
         if self.drives.is_empty() {
             self.drives = super::index::available_drives();
+            self.active_drives = self.drives.clone();
         }
         if !self.recent.is_loaded() {
             self.recent = Recent::load(data_dir().join("search.json"));
@@ -477,14 +483,13 @@ impl Panel for SearchPanel {
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        // Compact drive scope chips on the right of the search bar when >1 drive exists.
+        // Compact multi-select drive toggles on the right of the search bar (all ON by default).
         let shown_drives = self.drives.len().min(5);
         let show_drives = shown_drives > 1;
-        let chip_w = 26.0;
-        let chip_gap = 3.0;
-        let all_w = 30.0;
+        let chip_w = 28.0;
+        let chip_gap = 4.0;
         let chips_total = if show_drives {
-            6.0 + all_w + chip_gap + shown_drives as f32 * chip_w + (shown_drives - 1) as f32 * chip_gap
+            6.0 + shown_drives as f32 * chip_w + (shown_drives - 1) as f32 * chip_gap
         } else {
             0.0
         };
@@ -496,19 +501,16 @@ impl Panel for SearchPanel {
         if show_drives {
             let mut cx = bar.x + bar.w + 6.0;
             let cy = bar.y + (bar.h - 24.0) / 2.0;
-            let all_r = RectF { x: cx, y: cy, w: all_w, h: 24.0 };
-            let all_on = self.drive.is_none();
-            p.round_rect(all_r, 8.0, if all_on { faint(theme.accent, 0x36) } else { faint(theme.text, 0x10) });
-            p.text(tr("All"), all_r, &TextStyle { size: 10.5, weight: if all_on { 700 } else { 500 }, color: if all_on { theme.accent } else { theme.subtext }, align: Align::Center, ..TextStyle::default() });
-            hits.push(HitRegion { rect: all_r, action: Action::Search(SearchAction::Drive(None)), drag: false });
-            cx += all_w + chip_gap;
             for &d in self.drives.iter().take(5) {
                 let dr = RectF { x: cx, y: cy, w: chip_w, h: 24.0 };
-                let on = self.drive == Some(d);
-                p.round_rect(dr, 8.0, if on { faint(theme.accent, 0x36) } else { faint(theme.text, 0x10) });
+                let on = self.active_drives.contains(&d);
+                p.round_rect(dr, 8.0, if on { faint(theme.accent, 0x30) } else { faint(theme.text, 0x0C) });
+                if on {
+                    p.round_rect_stroke(dr, 8.0, 1.0, faint(theme.accent, 0x80));
+                }
                 let lbl = format!("{d}:");
-                p.text(&lbl, dr, &TextStyle { size: 10.5, weight: if on { 700 } else { 500 }, color: if on { theme.accent } else { theme.subtext }, align: Align::Center, ..TextStyle::default() });
-                hits.push(HitRegion { rect: dr, action: Action::Search(SearchAction::Drive(Some(d))), drag: false });
+                p.text(&lbl, dr, &TextStyle { size: 10.5, weight: if on { 700 } else { 500 }, color: if on { theme.accent } else { faint(theme.subtext, 0x88) }, align: Align::Center, ..TextStyle::default() });
+                hits.push(HitRegion { rect: dr, action: Action::Search(SearchAction::Drive(d)), drag: false });
                 cx += chip_w + chip_gap;
             }
         }
@@ -564,7 +566,14 @@ impl Panel for SearchPanel {
                 self.refresh();
             }
             SearchAction::Drive(d) => {
-                self.drive = *d;
+                if let Some(pos) = self.active_drives.iter().position(|x| *x == *d) {
+                    if self.active_drives.len() > 1 {
+                        self.active_drives.remove(pos);
+                    }
+                } else {
+                    self.active_drives.push(*d);
+                    self.active_drives.sort_unstable();
+                }
                 if !self.shows_recent() {
                     self.look();
                 }

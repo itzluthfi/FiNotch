@@ -169,7 +169,7 @@ pub fn calculate(date: NaiveDate, lat: f64, lon: f64, tz_hours: f64, method: Met
         .rem_euclid(360.0)
         / 15.0;
     let decl = (e.to_radians().sin() * l.to_radians().sin()).asin().to_degrees();
-    let eqt = q / 15.0 - fix_hour(ra);
+    let eqt = fix_hour(q / 15.0 - ra);
 
     let dhuhr_h = 12.0 + tz_hours - lon / 15.0 - eqt;
     let fajr_t = hour_angle(lat, decl, fajr_angle);
@@ -230,6 +230,17 @@ mod tests {
         // Surabaya June Subuh ~04:10-04:30, Maghrib ~17:15-17:35 WIB
         assert!((240..=280).contains(&p.subuh), "subuh was {}", format_hhmm(p.subuh));
         assert!((1025..=1065).contains(&p.maghrib), "maghrib was {}", format_hhmm(p.maghrib));
+    }
+
+    #[test]
+    fn december_prayer_times_do_not_clamp_to_midnight() {
+        // Regression test: q > 180 deg (Sep 23 - Mar 21) previously made eqt ~24h -> 00:00.
+        let d = NaiveDate::from_ymd_opt(2026, 12, 28).unwrap();
+        let c = find_city("surabaya").unwrap();
+        let p = calculate(d, c.lat, c.lon, c.tz_hours, Method::KemenagRi);
+        assert!(p.subuh < p.terbit && p.terbit < p.dzuhur && p.dzuhur < p.ashar && p.ashar < p.maghrib && p.maghrib < p.isya);
+        assert!((210..=270).contains(&p.subuh), "dec subuh was {}", format_hhmm(p.subuh));
+        assert!((1040..=1100).contains(&p.maghrib), "dec maghrib was {}", format_hhmm(p.maghrib));
     }
 
     #[test]

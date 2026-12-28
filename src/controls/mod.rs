@@ -1,6 +1,7 @@
 //! Quick Controls: sound, screen brightness, and Windows' quick settings tiles.
 
 pub mod access;
+pub mod analyzer;
 pub mod audio;
 pub mod bluetooth;
 pub mod display;
