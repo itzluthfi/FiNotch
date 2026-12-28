@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.80 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.81 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-2.1.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v2.1.0)
+[![Version](https://img.shields.io/badge/version-2.1.2-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v2.1.2)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.80%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.81%20MB-F5F7FA?style=flat-square&labelColor=14161B)
 ![Tests](https://img.shields.io/badge/tests-1%2C236%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v2.1.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v2.1.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v2.1.2**](https://github.com/itzluthfi/FiNotch/releases/tag/v2.1.2) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,13 @@
 
 ---
 
-## What's New in v2.1.0
+## What's New in v2.1.2
+
+- **Smooth `30 FPS` Sine-Wave Thinking Bubble (No Duplicate `Pip`)** — removed the duplicate `Pip` inside the thinking bubble (keeping one calm, still `Pip` beside the input bar), replaced choppy `160 ms` stepping with smooth `33 ms` continuous sine-wave dots + breathing rim, and styled error bubbles cleanly in coral without a redundant `Salin` button.
+- **Smart Key Matching + 1-Click Active Key Selection (`Settings → AI`)** — click any saved key row (`Key #1` / `Key #2`) to mark it `(Active)` immediately. FiNotch now automatically prioritizes `AIza…` keys for Google Gemini and non-`AIza…` keys (`sk-…`) for 9Router/OpenAI/Groq/OpenRouter endpoints.
+- **Gemini `503` Auto-Fallback & Honest Reply Diagnostics** — automatically retries `gemini-3.5-flash-lite` on temporary Gemini high-demand/overload errors, and surfaces a 120-character snippet on unexpected provider responses instead of a vague `"Empty reply"`.
+
+## Earlier Highlights (v2.1.0)
 
 - **True `Filee`-Style `Ctrl + Drag` Radial Donut Right at Your File (`+4.5 KB`!)** — hold **`Ctrl`** and drag any file directly inside **File Explorer or Desktop** (`> 22 px`) and the frosted-glass **Direct2D Radial Donut Converter** pops open **right at your cursor** (no dragging up to the notch!). Includes **native OLE `IDropTarget`**, **180 ms spring pop-in animation**, **1 px specular glass rim**, smooth widening active wedge (`46 → 52 px`), center filename preview, and zero global hooks / zero clipboard touch.
 

@@ -201,6 +201,37 @@ pub fn is_rotatable_error(err: &str) -> bool {
         .any(|needle| low.contains(needle))
 }
 
+/// Returns true when a model is temporarily overloaded / experiencing high demand.
+pub fn is_overload_error(err: &str) -> bool {
+    let low = err.to_ascii_lowercase();
+    ["high demand", "overloaded", "503", "temporarily unavailable", "try again later"]
+        .iter()
+        .any(|needle| low.contains(needle))
+}
+
+fn fallback_model(endpoint: &str, model: &str) -> Option<&'static str> {
+    if !endpoint.contains("generativelanguage.googleapis.com") {
+        return None;
+    }
+    match model.trim() {
+        "gemini-flash-latest" => Some("gemini-3.5-flash-lite"),
+        "gemini-3.8-flash" => Some("gemini-3.5-flash-lite"),
+        "gemini-3.5-flash-lite" => Some("gemini-flash-latest"),
+        _ => Some("gemini-3.5-flash-lite"),
+    }
+}
+
+/// Sets the preferred active key index in `ai_key.json` (used by Settings → AI click-to-select).
+pub fn set_active_key(idx: usize) {
+    set_active_index(idx);
+}
+
+fn key_matches_endpoint(key: &str, endpoint: &str) -> bool {
+    let is_google_key = key.trim().starts_with("AIza");
+    let is_google_url = endpoint.contains("generativelanguage.googleapis.com");
+    is_google_key == is_google_url
+}
+
 fn set_active_index(idx: usize) {
     let mut store = load_store();
     if idx < store.keys.len() && store.active != idx {
@@ -238,7 +269,14 @@ pub fn extract_reply(raw: &str) -> Result<String, String> {
         .and_then(Value::as_str)
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| "Empty reply from AI provider (check API key & model)".to_string())
+        .ok_or_else(|| {
+            let preview: String = raw.trim().chars().take(120).collect();
+            if preview.is_empty() {
+                "Empty reply from AI provider (check API key & model)".to_string()
+            } else {
+                format!("Unexpected AI reply: {preview}")
+            }
+        })
 }
 
 /// Accepts full chat-completions URLs or OpenAI-compatible base URLs (e.g. self-hosted 9Router).
@@ -286,12 +324,14 @@ pub fn send_with_rotation(
         return Ok((reply, 0, false));
     }
     let n = keys.len();
+    // Prefer keys matching the target endpoint (e.g. `AIza…` for Gemini, `sk-…` for 9Router/OpenAI).
+    let mut order: Vec<usize> = (0..n).map(|o| (active + o) % n).collect();
+    order.sort_by_key(|&i| if key_matches_endpoint(&keys[i], endpoint) { 0u8 } else { 1u8 });
     let mut last_err = String::new();
-    for offset in 0..n {
-        let idx = (active + offset) % n;
+    for (pos, idx) in order.into_iter().enumerate() {
         match send(endpoint, model, Some(&keys[idx]), messages) {
             Ok(reply) => {
-                let rotated = offset > 0;
+                let rotated = pos > 0 || idx != active;
                 if rotated {
                     set_active_index(idx);
                 }
@@ -299,7 +339,13 @@ pub fn send_with_rotation(
             }
             Err(err) => {
                 last_err = err;
-                if !is_rotatable_error(&last_err) || offset + 1 >= n {
+                if is_overload_error(&last_err)
+                    && let Some(fb) = fallback_model(endpoint, model)
+                    && let Ok(reply) = send(endpoint, fb, Some(&keys[idx]), messages)
+                {
+                    return Ok((reply, idx + 1, false));
+                }
+                if !is_rotatable_error(&last_err) || pos + 1 >= n {
                     break;
                 }
             }
@@ -390,5 +436,13 @@ mod tests {
         assert!(is_rotatable_error("Quota exceeded for quota metric"));
         assert!(is_rotatable_error("HTTP 401: Invalid API key"));
         assert!(!is_rotatable_error("DNS lookup failed"));
+        assert!(is_overload_error("This model is currently experiencing high demand. Please try again later."));
+        assert_eq!(
+            fallback_model("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-flash-latest"),
+            Some("gemini-3.5-flash-lite")
+        );
+        assert!(key_matches_endpoint("AIzaFAKE", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"));
+        assert!(!key_matches_endpoint("AIzaFAKE", "https://mj9.itz-l.site/v1/chat/completions"));
+        assert!(key_matches_endpoint("sk-FAKE", "https://mj9.itz-l.site/v1/chat/completions"));
     }
 }

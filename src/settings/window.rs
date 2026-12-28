@@ -130,6 +130,7 @@ enum Hit {
     AiPasteModel,
     AiAddKey,
     AiPasteKey,
+    AiSelectKey(usize),
     AiRemoveKey(usize),
     AiClearKey,
     AiTest,
@@ -890,6 +891,10 @@ impl Win {
                     }
                 }
             }
+            Hit::AiSelectKey(idx) => {
+                crate::ai::chat::set_active_key(idx);
+                self.view.ai_status = Some(format!("● Key #{} set as active.", idx + 1));
+            }
             Hit::AiRemoveKey(idx) => {
                 let _ = crate::ai::chat::remove_key(idx);
                 self.view.ai_status = Some("Key removed.".into());
@@ -1482,6 +1487,8 @@ impl View {
                     let tag = if is_act { format!("Key #{}  {}  (Active)", ki + 1, crate::ai::chat::mask_key(raw_k)) } else { format!("Key #{}  {}", ki + 1, crate::ai::chat::mask_key(raw_k)) };
                     p.text(&tag, RectF { x: kr.x + 20.0, y: kr.y, w: kr.w - 48.0, h: kr.h }, &TextStyle { size: 11.0, mono: true, color: ink, ..TextStyle::default() });
                     let rm = RectF { x: kr.x + kr.w - 24.0, y: kr.y + 2.0, w: 20.0, h: 18.0 };
+                    let sel = RectF { x: kr.x, y: kr.y, w: kr.w - 26.0, h: kr.h };
+                    hits.push((sel, Hit::AiSelectKey(ki)));
                     p.text("×", rm, &TextStyle { size: 13.0, weight: 700, align: Align::Center, color: faint(0xA8), ..TextStyle::default() });
                     hits.push((rm, Hit::AiRemoveKey(ki)));
                     y += 26.0;

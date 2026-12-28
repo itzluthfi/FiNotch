@@ -510,38 +510,31 @@ impl AiPanel {
             let mut y = feed.y + feed.h;
             let max_w = feed.w - 28.0;
 
-            // Live animated Thinking bubble pinned right at the bottom of the feed.
+            // Live smooth animated Thinking bubble (NO duplicate Pip — only the bottom Pip stays calm!).
             if self.busy {
-                let elapsed_ms = self.busy_since.map_or(0, |t| t.elapsed().as_millis());
-                let secs = elapsed_ms as f32 / 1000.0;
-                let phase = ((elapsed_ms / 220) % 4) as usize;
-                let status = if secs >= 6.0 {
-                    format!("{} sedang berpikir… {secs:.1}s (coba rotasi / tunggu)", self.provider_label)
-                } else {
-                    format!("{} sedang berpikir… {secs:.1}s", self.provider_label)
-                };
+                let secs = self.busy_since.map_or(0.0, |t| t.elapsed().as_secs_f32());
+                let status = format!("{} sedang berpikir… {secs:.1}s", self.provider_label);
                 let st = TextStyle { size: 11.5, weight: 600, color: theme.accent, ellipsis: true, ..TextStyle::default() };
-                let bw = (p.text_width(&status, &st).ceil() + 74.0).clamp(160.0, max_w);
+                let bw = (p.text_width(&status, &st).ceil() + 54.0).clamp(168.0, max_w);
                 let bh = 30.0;
                 y -= bh;
                 let bubble = RectF { x: feed.x, y, w: bw, h: bh };
-                let pulse_a = 0x2A + ((phase % 2) as u8 * 0x22);
+                let breathe = ((secs * 2.8).sin() * 0.5 + 0.5) as f32;
+                let border_a = (0x24 as f32 + breathe * 0x2A as f32).round() as u8;
                 p.round_rect(bubble, 11.0, faint(theme.accent, 0x16));
-                p.round_rect_stroke(bubble, 11.0, 1.0, faint(theme.accent, pulse_a));
-                let pip_bob = if phase % 2 == 0 { -1.2 } else { 0.8 };
-                draw_pip(p, bubble.x + 8.0, bubble.y + 7.5 + pip_bob, 0.98, PipMood::Thinking(phase as u8), &theme, true);
-                // 3 pulsing dots wave.
-                let dots_x = bubble.x + 31.0;
+                p.round_rect_stroke(bubble, 11.0, 1.0, faint(theme.accent, border_a));
+                // Continuous smooth 30 FPS sine-wave dots (zero choppy stepping!).
+                let dots_x = bubble.x + 14.0;
                 for di in 0..3 {
-                    let active = phase % 3 == di;
-                    let dy = if active { -2.2 } else { 0.0 };
-                    let r = if active { 2.5 } else { 1.9 };
-                    let da = if active { 0xFF } else { 0x62 };
-                    p.circle(dots_x + di as f32 * 8.5, bubble.y + bh / 2.0 + dy, r, faint(theme.accent, da));
+                    let wave = ((secs * 5.2 - di as f32 * 0.85).sin() * 0.5 + 0.5) as f32;
+                    let dy = -wave * 3.0;
+                    let r = 1.9 + wave * 0.9;
+                    let da = (0x55 as f32 + wave * 0xAA as f32).round() as u8;
+                    p.circle(dots_x + di as f32 * 8.5, bubble.y + bh / 2.0 + 0.5 + dy, r, faint(theme.accent, da));
                 }
                 p.text(
                     &status,
-                    RectF { x: dots_x + 28.0, y: bubble.y, w: bw - (dots_x - bubble.x) - 36.0, h: bh },
+                    RectF { x: dots_x + 28.0, y: bubble.y, w: bw - (dots_x - bubble.x) - 38.0, h: bh },
                     &st,
                 );
                 y -= 6.0;
@@ -552,8 +545,9 @@ impl AiPanel {
             let mut showed_copy = false;
             for msg in self.history.iter().rev().take(6) {
                 let is_user = msg.role == "user";
-                let show_copy = !is_user && !showed_copy;
-                if show_copy {
+                let is_err = !is_user && (msg.content.starts_with("AI error:") || msg.content == "Dibatalkan.");
+                let show_copy = !is_user && !is_err && !showed_copy;
+                if !is_user && !showed_copy {
                     showed_copy = true;
                 }
                 let wrapped = wrap_lines(&msg.content, 66, 6);
@@ -570,12 +564,23 @@ impl AiPanel {
                 }
                 let bx = if is_user { feed.x + feed.w - bw } else { feed.x };
                 let bubble = RectF { x: bx, y, w: bw, h };
-                let bg = if is_user { faint(theme.accent, 0x2E) } else { faint(theme.text, 0x14) };
+                let coral = Rgba(0xFF, 0x7A, 0x7A, 0xFF);
+                let bg = if is_user {
+                    faint(theme.accent, 0x2E)
+                } else if is_err {
+                    Rgba(coral.0, coral.1, coral.2, 0x1A)
+                } else {
+                    faint(theme.text, 0x14)
+                };
                 p.round_rect(bubble, 10.0, bg);
+                if is_err {
+                    p.round_rect_stroke(bubble, 10.0, 1.0, Rgba(coral.0, coral.1, coral.2, 0x42));
+                }
                 let text_w = bubble.w - 20.0 - copy_pad;
+                let msg_st = if is_err { TextStyle { color: coral, ..line_st } } else { line_st };
                 for (li, line) in wrapped.iter().enumerate() {
                     let lr = RectF { x: bubble.x + 10.0, y: bubble.y + 6.0 + li as f32 * 15.5, w: text_w.max(20.0), h: 15.5 };
-                    p.text(line, lr, &line_st);
+                    p.text(line, lr, &msg_st);
                 }
                 if show_copy {
                     let lbl = if copied_active { "✓" } else { "Salin" };
@@ -601,16 +606,16 @@ impl AiPanel {
             p.pop_clip();
         }
 
-        // Always-live glass-cat Pip beside the input box in chat mode (reacts when typing / thinking / done).
+        // Single calm Pip beside the input box (stays still — no jumpy bobbing while thinking!).
         let send_w = 56.0;
         let left_pip = 26.0;
-        let bob = if self.busy && self.pip_phase % 2 == 0 { -1.2 } else { 0.0 };
+        let input_mood = if self.busy { PipMood::Listening } else { mood };
         draw_pip(
             p,
             input_r.x + 2.0,
-            input_r.y + (input_r.h - 15.0 * 1.1) / 2.0 + bob,
+            input_r.y + (input_r.h - 15.0 * 1.1) / 2.0,
             1.1,
-            mood,
+            input_mood,
             &theme,
             self.busy || matches!(mood, PipMood::Happy | PipMood::Listening),
         );
@@ -1017,7 +1022,7 @@ impl Panel for AiPanel {
         if self.animating {
             Some(FRAME_MS)
         } else if self.chat_mode && self.busy {
-            Some(160)
+            Some(33) // Smooth 30 FPS sine-wave Thinking dots & breathing rim
         } else if self.chat_mode && (self.pip_mood_until.is_some() || self.copied_until.is_some_and(|u| Instant::now() < u)) {
             Some(220)
         } else {
@@ -1394,7 +1399,7 @@ mod tests {
         panel.busy = true;
         panel.busy_since = Some(Instant::now());
         panel.provider_label = "Gemini".into();
-        assert_eq!(panel.tick_ms(), Some(160));
+        assert_eq!(panel.tick_ms(), Some(33));
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("ai-thinking", 528, 202, |p| {
             panel.draw(p, AREA, &mut hits);
