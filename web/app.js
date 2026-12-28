@@ -232,7 +232,7 @@ pomoStart.addEventListener("click", () => {
 // Tools OCR / HEX simulation
 const toolOut = document.getElementById("toolOut");
 document.getElementById("simOcr").addEventListener("click", () => {
-  toolOut.textContent = 'Copied: "FiNotch — 3.79 MB native Rust"';
+  toolOut.textContent = 'Copied: "FiNotch — 3.80 MB native Rust"';
   showToast("OCR text copied to clipboard");
 });
 document.getElementById("simHex").addEventListener("click", () => {
@@ -261,8 +261,14 @@ function runAskDemo(raw) {
   if (low.includes("timer") || low.includes("pomodoro")) {
     stopThinking("Timer started 25m (local, 0 API key) ✓");
     showToast("Timer started via local parser");
+  } else if (low.includes("health")) {
+    stopThinking("Battery MSI: 85% healthy · KINGSTON SSD: Healthy · ADATA SSD: Healthy");
+    showToast("No-admin Battery & SSD Health check ✓");
+  } else if (low.includes("sampah")) {
+    stopThinking("Safe temp caches: ~840 MB (%TEMP% + Recycle Bin) · Type clean temp");
+    showToast("Read-only junk scan complete");
   } else if (low.includes("cek pc") || low.includes("cpu") || low.includes("ram")) {
-    stopThinking("CPU 12% · RAM 7.4/16 GB (46%) · Battery 91%");
+    stopThinking("CPU 12% · RAM 7.4/16 GB (46%) · C: 112/476 GB free");
     showToast("Live PC readout (0 API key)");
   } else if (low.includes("sholat") || low.includes("salat") || low.includes("prayer")) {
     stopThinking("Next prayer: Subuh 04:12 (Kemenag RI offline)");
@@ -301,7 +307,7 @@ document.querySelectorAll("[data-ai-chip]").forEach((chip) => {
 });
 
 document.getElementById("simMcp").addEventListener("click", () => {
-  showToast("MCP notch_notify: Build finished (3.79 MB) ✓");
+  showToast("MCP notch_notify: Build finished (3.80 MB) ✓");
 });
 
 // Controls tiles

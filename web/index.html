@@ -36,7 +36,7 @@
         <div class="eyebrow">
           <span class="status-dot"></span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="opacity:.9"><rect x="2" y="2" width="9.5" height="9.5" rx="1.2"/><rect x="12.5" y="2" width="9.5" height="9.5" rx="1.2"/><rect x="2" y="12.5" width="9.5" height="9.5" rx="1.2"/><rect x="12.5" y="12.5" width="9.5" height="9.5" rx="1.2"/></svg>
-          <span>v1.9.2 · Windows 10 &amp; 11 · MIT Open-Source</span>
+          <span>v2.0.0 · Windows 10 &amp; 11 · MIT Open-Source</span>
         </div>
         <h1 data-i18n="hero_title">Your top edge, finally useful.</h1>
         <p class="lead" data-i18n="hero_lead">
@@ -53,10 +53,10 @@
           </a>
         </div>
         <div class="metrics-row" aria-label="Measured performance">
-          <div class="metric"><strong>3.79 MB</strong><span data-i18n="m_size">Single binary</span></div>
+          <div class="metric"><strong>3.80 MB</strong><span data-i18n="m_size">Single binary</span></div>
           <div class="metric"><strong>~14–28 MB</strong><span data-i18n="m_ram">Idle RAM*</span></div>
           <div class="metric"><strong>0</strong><span data-i18n="m_webview">WebView / Electron</span></div>
-          <div class="metric"><strong>1,234</strong><span data-i18n="m_tests">Passing tests</span></div>
+          <div class="metric"><strong>1,235</strong><span data-i18n="m_tests">Passing tests</span></div>
         </div>
       </div>
 
@@ -80,7 +80,7 @@
         </div>
         <div class="perf-bars">
           <div class="pbar-row">
-            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">~14–28 MB RAM · 3.79 MB EXE</span></div>
+            <div class="pbar-label"><strong>FiNotch (Native Rust)</strong><span class="mono accent">~14–28 MB RAM · 3.80 MB EXE</span></div>
             <div class="pbar-track"><div class="pbar-fill finotch" style="width: 7%;"></div></div>
           </div>
           <div class="pbar-row">
@@ -227,14 +227,16 @@
               <div class="i-pane" data-pane="ai">
                 <div class="tools-grid">
                   <div class="w-card">
-                    <div class="w-head"><span>Ask FiNotch v1.9</span><span class="mono accent">● Gemini + MCP</span></div>
+                    <div class="w-head"><span>Ask FiNotch v2.0</span><span class="mono accent">● Gemini + MCP</span></div>
                     <div class="ai-quick-row">
                       <button class="ai-chip" data-ai-chip="Ringkas" type="button">Ringkas</button>
                       <button class="ai-chip" data-ai-chip="Perbaiki" type="button">Perbaiki</button>
                       <button class="ai-chip" data-ai-chip="Translate EN" type="button">Translate EN</button>
                       <button class="ai-chip local" data-ai-chip="Cek PC" type="button">Cek PC</button>
+                      <button class="ai-chip local" data-ai-chip="Health" type="button">Health</button>
+                      <button class="ai-chip local" data-ai-chip="Sampah" type="button">Sampah</button>
                       <button class="ai-chip local" data-ai-chip="Sholat" type="button">Sholat</button>
-                      <button class="ai-chip local" data-ai-chip="Timer 25m" type="button">Timer 25m</button>
+                      <button class="ai-chip local" data-ai-chip="Timer 25m" type="button">25m</button>
                     </div>
                     <form id="cmdForm" class="cmd-form">
                       <input id="cmdInput" type="text" placeholder="Try: cek pc, 15*4800, ringkas, tugas..." autocomplete="off" />
@@ -305,7 +307,7 @@
               <i class="d-dot active"></i>
             </button>
             <span class="d-sep"></span>
-            <button class="d-item sm" title="FiNotch v1.9.2 (3.79 MB)" type="button"><img src="assets/finotch-icon.png" alt="FiNotch" width="22" height="22" /></button>
+            <button class="d-item sm" title="FiNotch v2.0.0 (3.80 MB)" type="button"><img src="assets/finotch-icon.png" alt="FiNotch" width="22" height="22" /></button>
             <span class="d-tray-wrap">
               <span title="System tray">⌃</span>
               <span title="Wi-Fi">
@@ -358,13 +360,16 @@
         <div class="eyebrow" style="margin:0"><span class="status-dot"></span><span>App Panels</span></div>
         <div class="carousel-controls">
           <button class="c-arrow" id="featPrev" type="button" aria-label="Previous panel">←</button>
-          <span class="c-count" id="featCount">01 / 20</span>
+          <span class="c-count" id="featCount">01 / 23</span>
           <button class="c-arrow" id="featNext" type="button" aria-label="Next panel">→</button>
         </div>
       </div>
 
       <div class="slider-track" id="featTrack" aria-label="FiNotch real panel gallery">
-        <article class="slide-card"><img src="assets/preview-v3-ask.png" alt="Ask FiNotch v1.7.0 Live Thinking Pip" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">v1.7.0 · Live Thinking</span><h3>Ask FiNotch + Thinking Pip</h3><p>Animated Thinking bubble with bouncing Pip, 3 pulsing dots, elapsed timer, Stop/Copy, 6 quick chips, clipboard AI &amp; persistent To-Do/Notes.</p></div></article>
+        <article class="slide-card"><img src="assets/tools.png" alt="Ctrl+Drop Radial Donut File Converter" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">v2.0.0 · Filee-Inspired</span><h3>Ctrl+Drop Donut Converter</h3><p>Hold Ctrl and drop files onto FiNotch to open a frosted-glass Direct2D radial pie right at your cursor (PNG, JPG, PDF, MP4, MP3, Word, Excel, CSV).</p></div></article>
+        <article class="slide-card"><img src="assets/widgets.png" alt="Battery & SSD Health + Scan & Clean %TEMP%" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">v2.0.0 · Health &amp; Cleanup</span><h3>Disk Health &amp; Safe Cleaner</h3><p>No-admin Battery Health (<code>powercfg</code>) and SSD status (WMI), full <code>free / total GB</code> drives, plus one-click <strong>Scan &amp; Clean %TEMP%</strong>.</p></div></article>
+        <article class="slide-card"><img src="assets/screentime.png" alt="Screen Time Donut Chart" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">v2.0.0 · Visual Stats</span><h3>Screen Time Donut Chart</h3><p>Multi-segment Direct2D ring chart showing your top 4 apps and remaining share with the leading app percentage centered inside.</p></div></article>
+        <article class="slide-card"><img src="assets/preview-v3-ask.png" alt="Ask FiNotch v2.0.0 Live Thinking Pip" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">v2.0.0 · Live Thinking</span><h3>Ask FiNotch + Thinking Pip</h3><p>Animated Thinking bubble with bouncing Pip, 3 pulsing dots, elapsed timer, Stop/Copy, 7 quick chips, clipboard AI &amp; persistent To-Do/Notes.</p></div></article>
         <article class="slide-card"><img src="assets/dock.png" alt="4-Edge Glass Dock (Bottom, Top, Left, Right)" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">4 Edges · Independent BG</span><h3>Dock Anywhere on Screen</h3><p>Snap the frosted Glass Dock to <strong>Bottom, Top, Left, or Right</strong> with its own independent glass color (<code>Clear/Dark/Light/OLED/Ocean/Plum</code>).</p></div></article>
         <article class="slide-card"><img src="assets/preview-v3-settings.png" alt="Full 13-Tab Native Settings" loading="lazy" decoding="async" /><div class="bento-meta"><span class="slide-tag">13 Tabs · Glass White</span><h3>Full Native Settings</h3><p>Umum, Tampilan, Perilaku, Popup, Taskbar, Tab, AI, Kucing Kursor, Musik, Kalender, Papan klip, Notifikasi &amp; Data.</p></div></article>
         <article class="slide-card"><img src="assets/oneko-calico.png" alt="13 Real Oneko Cursor Pets" loading="lazy" decoding="async" style="image-rendering:pixelated;object-fit:contain;background:#11141a;padding:18px" /><div class="bento-meta"><span class="slide-tag">13 Real Pets · 0 WebView2</span><h3>Oneko Cursor Pet Pack</h3><p>Calico, Classic, Black, Tabby, Catppuccin, Gray, Silver, Sakura, Maia, Vaporwave, Fox, Bunny &amp; Dog — 8-dir chase &amp; sleep.</p></div></article>
@@ -447,7 +452,7 @@
           </div>
           <div class="cmp-price">Free<small>forever · no ads · open-source</small></div>
           <ul class="cmp-list">
-            <li><span class="ok">✓</span><span>3.79 MB EXE · ~14–28 MB idle RAM*</span></li>
+            <li><span class="ok">✓</span><span>3.80 MB EXE · ~14–28 MB idle RAM*</span></li>
             <li><span class="ok">✓</span><span>Glass Dock + WM_SETICON &amp; PWA fixes (Free)</span></li>
             <li><span class="ok">✓</span><span>Ask FiNotch + 6 BYOK providers / 9Router (DPAPI)</span></li>
             <li><span class="ok">✓</span><span>Local HTTP MCP Server (8 tools, 127.0.0.1)</span></li>
@@ -539,7 +544,7 @@
           </thead>
           <tbody>
             <tr><td>Open-Source (MIT)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
-            <tr><td>Binary / Package</td><td class="hl">3.79 MB EXE</td><td>~3.1 MB</td><td>~9 MB ZIP</td><td>—</td><td>~8 MB</td></tr>
+            <tr><td>Binary / Package</td><td class="hl">3.80 MB EXE</td><td>~3.1 MB</td><td>~9 MB ZIP</td><td>—</td><td>~8 MB</td></tr>
             <tr><td>Idle RAM</td><td class="hl">~14–28 MB*</td><td>~25–60 MB</td><td>2.8 MB claimed*</td><td>—</td><td>—</td></tr>
             <tr><td>Living Character in Idle Notch</td><td class="hl">✓ Pip</td><td>—</td><td>✓ Eyes</td><td>—</td><td>—</td></tr>
             <tr><td>Glass Dock (Taskbar Replacement)</td><td class="hl">✓ Free</td><td>✓ Free</td><td>Pro</td><td>—</td><td>✓ Free</td></tr>
@@ -552,10 +557,12 @@
             <tr><td>Bahasa Indonesia</td><td class="hl">✓ 15 langs</td><td>—</td><td>✓ 9 langs</td><td>✓</td><td>✓</td></tr>
             <tr><td>Desktop Glass Widgets</td><td class="hl">Roadmap</td><td>—</td><td>Pro</td><td>Pro</td><td>—</td></tr>
             <tr><td>Game Mode FPS / Wi-Fi QR Transfer</td><td class="hl">Roadmap</td><td>—</td><td>✓ Free</td><td>—</td><td>—</td></tr>
+            <tr><td>Battery / SSD Health &amp; Temp Cleaner</td><td class="hl">✓ Free (No Admin)</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Ctrl+Drop Radial Donut Converter</td><td class="hl">✓ Free (Direct2D)</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:12px;color:var(--sub);margin:10px 4px 0">*FiNotch v1.9.2 live measurement on Windows 11 x64 via <code>Get-Process</code>: <strong>13.8 MB Working Set</strong> (39.3 MB Private) after resting idle, typically <strong>14–28 MB WS</strong> (occasionally trimming down to ~8.4 MB immediately after <code>SetProcessWorkingSetSize</code>; watchdog ~11.5 MB WS / ~2.1 MB Private). Aya's 2.8 MB figure is quoted from their official landing page.</p>
+      <p style="font-size:12px;color:var(--sub);margin:10px 4px 0">*FiNotch v2.0.0 live measurement on Windows 11 x64 via <code>Get-Process</code>: typical <strong>~14–28 MB Working Set</strong> while idle (occasionally trimming down to ~8.4 MB via <code>SetProcessWorkingSetSize</code>; watchdog ~11.8 MB WS / ~2.2 MB Private). Active foreground usage may sit around ~50 MB. Aya's 2.8 MB figure is quoted from their official landing page.</p>
     </section>
 
     <section id="shortcuts" class="section">
