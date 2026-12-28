@@ -1,6 +1,6 @@
 [package]
 name = "finotch"
-version = "2.1.2"
+version = "2.1.3"
 authors = ["Luthfi Shidqi Habibulloh"]
 description = "FiNotch — Dynamic Island notch, glass dock, offline OCR, prayer times, and MCP bridge for Windows 10 and 11"
 license = "MIT"

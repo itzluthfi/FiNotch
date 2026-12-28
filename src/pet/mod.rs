@@ -29,8 +29,9 @@ use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    GetCursorPos, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, IDC_HAND, KillTimer,
-    LoadCursorW, MF_SEPARATOR, MF_STRING, PostMessageW, RegisterClassExW, SPI_GETWORKAREA,
+    GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowRect, HWND_TOPMOST, IDC_HAND,
+    KillTimer, LoadCursorW, MF_SEPARATOR, MF_STRING, PostMessageW, RegisterClassExW,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SPI_GETWORKAREA,
     SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetTimer,
     SetWindowPos, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
     TrackPopupMenu, ULW_ALPHA, UpdateLayeredWindow, WM_DISPLAYCHANGE, WM_DPICHANGED,
@@ -336,6 +337,20 @@ fn work_area_at(pt: POINT) -> RECT {
         let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
         if GetMonitorInfoW(hm, &mut mi).as_bool() {
             return mi.rcWork;
+        }
+    }
+    work_area()
+}
+
+/// Union rectangle spanning ALL connected monitors so the pet crosses seams smoothly without clipping.
+fn virtual_screen() -> RECT {
+    unsafe {
+        let left = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        let top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        let w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+        let h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+        if w > 0 && h > 0 {
+            return RECT { left, top, right: left + w, bottom: top + h };
         }
     }
     work_area()
@@ -830,16 +845,27 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             render_now();
             LRESULT(0)
         }
-        WM_DISPLAYCHANGE | WM_DPICHANGED => {
-            // Never resize or call UpdateLayeredWindow synchronously inside WM_DPICHANGED:
-            // on mixed-DPI dual-monitor seams that causes an infinite ping-pong / RefCell panic!
+        WM_DPICHANGED => {
+            // Do NOT clamp pos_x/pos_y to a single monitor here — clamping mid-crossing
+            // traps the pet half-clipped at the dual-monitor seam! Just mark dirty for next tick.
             PET.with(|slot| {
                 if let Ok(mut g) = slot.try_borrow_mut()
                     && let Some(rt) = g.as_mut()
                 {
-                    let wa = work_area_at(POINT { x: rt.pos_x.round() as i32, y: rt.pos_y.round() as i32 });
-                    rt.pos_x = rt.pos_x.clamp(wa.left as f32, (wa.right - rt.size_px) as f32);
-                    rt.pos_y = rt.pos_y.clamp(wa.top as f32, (wa.bottom - rt.size_px) as f32);
+                    rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
+                }
+            });
+            LRESULT(0)
+        }
+        WM_DISPLAYCHANGE => {
+            // Clamp only to the FULL multi-monitor virtual desktop (handles unplugged monitors cleanly).
+            PET.with(|slot| {
+                if let Ok(mut g) = slot.try_borrow_mut()
+                    && let Some(rt) = g.as_mut()
+                {
+                    let vs = virtual_screen();
+                    rt.pos_x = rt.pos_x.clamp(vs.left as f32, (vs.right - rt.size_px).max(vs.left) as f32);
+                    rt.pos_y = rt.pos_y.clamp(vs.top as f32, (vs.bottom - rt.size_px).max(vs.top) as f32);
                     rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
                 }
             });
