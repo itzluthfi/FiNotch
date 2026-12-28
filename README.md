@@ -5,13 +5,13 @@
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
 *One tiny native Rust binary (`3.80 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-2.0.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v2.0.0)
+[![Version](https://img.shields.io/badge/version-2.1.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v2.1.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
 ![Size](https://img.shields.io/badge/binary-3.80%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C235%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C236%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v2.0.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v2.0.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v2.1.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v2.1.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,11 @@
 
 ---
 
-## What's New in v2.0.0
+## What's New in v2.1.0
+
+- **True `Filee`-Style `Ctrl + Drag` Radial Donut Right at Your File (`+4.5 KB`!)** — hold **`Ctrl`** and drag any file directly inside **File Explorer or Desktop** (`> 22 px`) and the frosted-glass **Direct2D Radial Donut Converter** pops open **right at your cursor** (no dragging up to the notch!). Includes **native OLE `IDropTarget`**, **180 ms spring pop-in animation**, **1 px specular glass rim**, smooth widening active wedge (`46 → 52 px`), center filename preview, and zero global hooks / zero clipboard touch.
+
+## Earlier Highlights (v2.0.0)
 
 - **`Ctrl + Drop` Radial Donut File Converter (`src/tools/donut.rs`, inspired by [`KnifeLemon/Filee`](https://github.com/KnifeLemon/Filee))** — hold **`Ctrl`** and drop files onto the FiNotch island to open a crisp frosted-glass **Direct2D radial pie** right at your cursor with compatible formats from `tools::convert` (PNG/JPG/PDF/BMP/TIFF/MP4/MP3/Word/Text/Excel/CSV). Click any slice to convert offline next to the original — zero global Explorer hooks, zero .NET runtime.
 - **Visual 1-Click `Scan` & `Clean %TEMP%` Inside `Widgets → Drives`** — compact async pill in the **Drives** header scans safe Windows caches & Recycle Bin (`junk::scan()`), then cleans unlocked files inside user `%TEMP%` with one click (`✓ MB` badge).

@@ -102,6 +102,9 @@ const TIMER_REST: usize = 16;
 const TIMER_PIP: usize = 20;
 const TIMER_PIP_OPEN: usize = 21;
 const TIMER_GAZE: usize = 22;
+/// Calm zero-hook Ctrl+Drag Explorer/Desktop watcher for the Filee-style Radial Donut Converter.
+const TIMER_DONUT: usize = 23;
+const DONUT_POLL_MS: u32 = 55;
 const PIP_INTERVAL_MS: u32 = 1400;
 const PIP_GAZE_MS: u32 = 180;
 const PIP_BLINK_MS: u32 = 160;
@@ -836,6 +839,9 @@ impl App {
             self.preview = None;
         } else if self.preview.is_none() {
             self.preview = Some(Preview::start(self.tx.clone(), TIMER_PREVIEW));
+        }
+        unsafe {
+            SetTimer(Some(self.hwnd()), TIMER_DONUT, DONUT_POLL_MS, None);
         }
     }
 
@@ -2921,6 +2927,11 @@ impl App {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_SHOT);
                 }
                 self.take_shot(self.shot_whole);
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_DONUT => {
+                let theme = self.cfg.current.active_theme().clone();
+                tools::donut::poll_ctrl_drag(self.monitor.scale, &self.dev, &theme, &self.tx);
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_PREVIEW => {
