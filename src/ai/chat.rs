@@ -295,12 +295,16 @@ pub fn normalize_endpoint(endpoint: &str) -> String {
 }
 
 pub fn send(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[ChatMessage]) -> Result<String, String> {
+    send_with_system(endpoint, model, api_key, messages, "Answer concisely for a compact desktop notch panel.")
+}
+
+pub fn send_with_system(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[ChatMessage], system_prompt: &str) -> Result<String, String> {
     let url = normalize_endpoint(endpoint);
     if url.is_empty() {
         return Err("AI endpoint URL is empty. Set it in Settings → AI.".into());
     }
     let net = Net::new().map_err(|e| e.to_string())?;
-    let body = build_payload(model, messages, "Answer concisely for a compact desktop notch panel.");
+    let body = build_payload(model, messages, system_prompt);
     let mut headers = Vec::new();
     let auth_header;
     if let Some(key) = api_key.map(str::trim).filter(|k| !k.is_empty()) {
@@ -318,9 +322,18 @@ pub fn send_with_rotation(
     model: &str,
     messages: &[ChatMessage],
 ) -> Result<(String, usize, bool), String> {
+    send_with_rotation_system(endpoint, model, messages, "Answer concisely for a compact desktop notch panel.")
+}
+
+pub fn send_with_rotation_system(
+    endpoint: &str,
+    model: &str,
+    messages: &[ChatMessage],
+    system_prompt: &str,
+) -> Result<(String, usize, bool), String> {
     let (keys, active) = load_keys();
     if keys.is_empty() {
-        let reply = send(endpoint, model, None, messages)?;
+        let reply = send_with_system(endpoint, model, None, messages, system_prompt)?;
         return Ok((reply, 0, false));
     }
     let n = keys.len();
@@ -329,7 +342,7 @@ pub fn send_with_rotation(
     order.sort_by_key(|&i| if key_matches_endpoint(&keys[i], endpoint) { 0u8 } else { 1u8 });
     let mut last_err = String::new();
     for (pos, idx) in order.into_iter().enumerate() {
-        match send(endpoint, model, Some(&keys[idx]), messages) {
+        match send_with_system(endpoint, model, Some(&keys[idx]), messages, system_prompt) {
             Ok(reply) => {
                 let rotated = pos > 0 || idx != active;
                 if rotated {
@@ -341,7 +354,7 @@ pub fn send_with_rotation(
                 last_err = err;
                 if is_overload_error(&last_err)
                     && let Some(fb) = fallback_model(endpoint, model)
-                    && let Ok(reply) = send(endpoint, fb, Some(&keys[idx]), messages)
+                    && let Ok(reply) = send_with_system(endpoint, fb, Some(&keys[idx]), messages, system_prompt)
                 {
                     return Ok((reply, idx + 1, false));
                 }

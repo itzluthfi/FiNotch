@@ -5,6 +5,7 @@
 pub mod chat;
 pub mod commands;
 pub mod panel;
+pub mod tools;
 
 use crate::config::{AiApp, AiCfg};
 use crate::settings::edit::toml_string;

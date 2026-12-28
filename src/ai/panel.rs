@@ -824,7 +824,9 @@ impl AiPanel {
         std::thread::Builder::new()
             .name("finotch-ai".into())
             .spawn(move || {
-                let answer = chat::send_with_rotation(&endpoint, &model, &history).map(|(reply, _, _)| reply);
+                let system_prompt = super::tools::build_system_prompt();
+                let answer = chat::send_with_rotation_system(&endpoint, &model, &history, &system_prompt)
+                    .map(|(reply, _, _)| reply);
                 tx.send(AppEvent::AiReply { seq, answer });
             })
             .ok();
@@ -888,6 +890,126 @@ impl AiPanel {
         self.field.text.clear();
         self.submit_raw(prompt, ctx);
     }
+}
+
+fn complete_todo_matching(keyword: &str) -> Option<String> {
+    let q = keyword.trim().to_ascii_lowercase();
+    if q.is_empty() {
+        return None;
+    }
+    let path = crate::config::data_dir().join("todos.json");
+    let mut items: Vec<crate::todo::Todo> = crate::kept::load(&path);
+    let idx = items.iter().position(|t| !t.done && t.text.to_ascii_lowercase().contains(&q))?;
+    items[idx].done = true;
+    let label = items[idx].text.clone();
+    let ordered = crate::todo::ordered(&items);
+    let _ = crate::kept::save(&path, &ordered);
+    Some(label)
+}
+
+fn execute_tool_actions(actions: &[super::tools::ToolAction], ctx: &mut Ctx) -> Vec<String> {
+    use super::tools::ToolAction;
+    let mut out = Vec::new();
+    for a in actions {
+        match a {
+            ToolAction::NoteAdd(text) => {
+                persist_note(text);
+                out.push(format!("✓ Note disimpan: {text}"));
+            }
+            ToolAction::TodoAdd(text) => {
+                let label = persist_todo(text);
+                out.push(format!("✓ Tugas ditambahkan: {label}"));
+            }
+            ToolAction::TodoDone(kw) => match complete_todo_matching(kw) {
+                Some(label) => out.push(format!("✓ Tugas selesai: {label}")),
+                None => out.push(format!("• Tugas \"{kw}\" tidak ditemukan")),
+            },
+            ToolAction::Timer(minutes) => {
+                ctx.tx.send(AppEvent::Mcp(McpCommand::TimerStart { minutes: *minutes }));
+                out.push(format!("✓ Timer {minutes} menit dimulai"));
+            }
+            ToolAction::WaterAdd(ml) => {
+                let mut w = crate::widgets::water::load();
+                w.add(*ml);
+                crate::widgets::water::save(&w);
+                out.push(format!("✓ Minum +{ml} ml dicatat ({} gelas)", w.cups()));
+            }
+            ToolAction::Volume(pct) => {
+                let _ = crate::controls::audio::Audio::new().and_then(|au| au.set_volume(*pct as f32 / 100.0));
+                out.push(format!("✓ Volume diatur ke {pct}%"));
+            }
+            ToolAction::Mute(mute) => {
+                let _ = crate::controls::audio::Audio::new().and_then(|au| au.set_speaker_mute(*mute));
+                out.push(if *mute { "✓ Audio dibisukan".into() } else { "✓ Audio diaktifkan".into() });
+            }
+            ToolAction::CleanTemp => {
+                let res = crate::controls::junk::clean_user_temp();
+                out.push(format!("✓ %TEMP% dibersihkan: {} ({} file)", crate::controls::junk::format_bytes(res.freed_bytes), res.removed_files));
+            }
+            ToolAction::Health => {
+                let h = crate::controls::health::read_cached();
+                let bat = h.battery.as_ref().map_or("—".into(), |b| format!("{}%", b.health_pct));
+                let ssd = if h.disks.is_empty() {
+                    "—".into()
+                } else {
+                    h.disks.iter().map(|d| format!("{} {}", d.name.split_whitespace().next().unwrap_or("Disk"), d.status)).collect::<Vec<_>>().join(", ")
+                };
+                out.push(format!("✓ Baterai: {bat} · Disk: {ssd}"));
+            }
+            ToolAction::Junk => {
+                let r = crate::controls::junk::scan();
+                out.push(format!("✓ Sampah aman: {}", crate::controls::junk::format_bytes(r.total_bytes())));
+            }
+            ToolAction::SearchFile(query) => {
+                let drives = crate::search::index::available_drives();
+                let cancel = std::sync::atomic::AtomicBool::new(false);
+                let scanned = std::sync::atomic::AtomicUsize::new(0);
+                let found = crate::controls::analyzer::search_files(
+                    query,
+                    &drives,
+                    crate::controls::analyzer::ExtFilter::All,
+                    crate::controls::analyzer::SortMode::Newest,
+                    &cancel,
+                    &scanned,
+                );
+                if found.is_empty() {
+                    out.push(format!("• Tidak ditemukan file untuk \"{query}\""));
+                } else {
+                    let preview = found.iter().take(3).map(|f| f.path.clone()).collect::<Vec<_>>().join("\n  ");
+                    out.push(format!("✓ {} file ditemukan:\n  {preview}", found.len()));
+                }
+            }
+            ToolAction::OpenSettings(page) => {
+                let target = match page.trim().to_ascii_lowercase().as_str() {
+                    "file & disk" | "file" | "disk" | "cleaner" => Some("File & Disk"),
+                    "ai" => Some("AI"),
+                    "taskbar" | "dock" => Some("Taskbar"),
+                    "appearance" | "tampilan" => Some("Appearance"),
+                    "general" | "umum" => Some("General"),
+                    _ => None,
+                };
+                crate::settings::window::open_page(ctx.dev, target);
+                out.push(format!("✓ Membuka Pengaturan{}", target.map_or(String::new(), |t| format!(" → {t}"))));
+            }
+            ToolAction::OpenFolder(name) => {
+                let home = std::env::var_os("USERPROFILE").map(std::path::PathBuf::from).unwrap_or_default();
+                let path = match name.trim().to_ascii_lowercase().as_str() {
+                    "downloads" | "download" | "unduhan" => home.join("Downloads"),
+                    "desktop" => home.join("Desktop"),
+                    "documents" | "document" | "dokumen" => home.join("Documents"),
+                    "pictures" | "gambar" => home.join("Pictures"),
+                    _ => home,
+                };
+                crate::controls::system::open(&path.to_string_lossy());
+                out.push(format!("✓ Membuka {}", path.display()));
+            }
+            ToolAction::OpenApp(query) => {
+                crate::controls::system::open(query);
+                out.push(format!("✓ Membuka {query}"));
+            }
+        }
+    }
+    out
 }
 
 /// Appends a task directly into `data\todos.json` (used by both Ask FiNotch and MCP `todo_add`).
@@ -1254,7 +1376,7 @@ impl Panel for AiPanel {
         true
     }
 
-    fn on_event(&mut self, event: &AppEvent, _ctx: &mut Ctx) -> bool {
+    fn on_event(&mut self, event: &AppEvent, ctx: &mut Ctx) -> bool {
         let AppEvent::AiReply { seq, answer } = event else { return false };
         if *seq != self.seq {
             return false;
@@ -1266,7 +1388,17 @@ impl Panel for AiPanel {
             Ok(reply) => {
                 self.set_mood(PipMood::Happy, 3200);
                 crate::app::trigger_pip_happy(3200);
-                reply.clone()
+                let (clean, actions) = super::tools::extract_actions(reply);
+                if actions.is_empty() {
+                    clean
+                } else {
+                    let results = execute_tool_actions(&actions, ctx);
+                    if clean.is_empty() {
+                        results.join("\n")
+                    } else {
+                        format!("{clean}\n{}", results.join("\n"))
+                    }
+                }
             }
             Err(err) => {
                 self.set_mood(PipMood::Alert, 3200);
