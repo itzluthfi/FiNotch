@@ -264,6 +264,95 @@ pub fn pets_dir() -> PathBuf {
     data_dir().join("pets")
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BubbleKind {
+    Heart,
+    Zzz,
+    Bang,
+    Dot,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Bubble {
+    kind: BubbleKind,
+    x_off: f32,
+    life: u8, // 0..max_life
+    max_life: u8,
+}
+
+fn stamp_bubble(buf: &mut [u8], side: usize, b: &Bubble) {
+    // Crisp 5x5 / 7x5 pixel-art bitmaps matching Oneko aesthetic (premultiplied BGRA).
+    let (pattern, color): (&[&str], [u8; 4]) = match b.kind {
+        BubbleKind::Heart => (
+            &[
+                ".X.X.",
+                "XXXXX",
+                "XXXXX",
+                ".XXX.",
+                "..X..",
+            ],
+            [0x8A, 0x4F, 0xFF, 0xFF], // vibrant coral-pink (B, G, R, A)
+        ),
+        BubbleKind::Zzz => (
+            &[
+                "XXXX.",
+                "..X..",
+                ".X...",
+                "XXXX.",
+                ".....",
+            ],
+            [0xFF, 0xD2, 0x90, 0xFF], // soft sky lavender
+        ),
+        BubbleKind::Bang => (
+            &[
+                "..X..",
+                "..X..",
+                "..X..",
+                ".....",
+                "..X..",
+            ],
+            [0x24, 0xC8, 0xFF, 0xFF], // bright gold
+        ),
+        BubbleKind::Dot => (
+            &[
+                ".....",
+                "X.X.X",
+                "X.X.X",
+                ".....",
+                ".....",
+            ],
+            [0xF8, 0xCA, 0x38, 0xFF], // cyan thinking dots
+        ),
+    };
+    let progress = b.life as f32 / b.max_life.max(1) as f32;
+    let alpha_k = if progress > 0.7 { (1.0 - progress) / 0.3 } else { 1.0 }.clamp(0.0, 1.0);
+    let scale = (side / 32).max(2);
+    let bw = 5 * scale;
+    let base_x = ((side as f32 / 2.0) + b.x_off - bw as f32 / 2.0).round() as isize;
+    let base_y = (6.0 - progress * 12.0).round() as isize;
+    let a_out = (255.0 * alpha_k).round() as u8;
+    let prem = |c: u8| ((c as u16 * a_out as u16) / 255) as u8;
+    let px_col = [prem(color[0]), prem(color[1]), prem(color[2]), a_out];
+
+    for (ry, row) in pattern.iter().enumerate() {
+        for (rx, ch) in row.bytes().enumerate() {
+            if ch != b'X' {
+                continue;
+            }
+            for sy in 0..scale {
+                for sx in 0..scale {
+                    let tx = base_x + (rx * scale + sx) as isize;
+                    let ty = base_y + (ry * scale + sy) as isize;
+                    if tx >= 0 && ty >= 0 && (tx as usize) < side && (ty as usize) < side {
+                        let di = (ty as usize * side + tx as usize) * 4;
+                        buf[di..di + 4].copy_from_slice(&px_col);
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct PetRuntime {
     hwnd: HWND,
     owner: isize,
@@ -274,6 +363,8 @@ struct PetRuntime {
     roam_dir: f32,
     pos_x: f32,
     pos_y: f32,
+    vel_x: f32,
+    vel_y: f32,
     size_px: i32,
     hidden_fs: bool,
     idle_ticks: u32,
@@ -282,10 +373,18 @@ struct PetRuntime {
     frame: usize,
     dragging: bool,
     drag_off: (i32, i32),
+    last_drag_pt: Option<(i32, i32)>,
+    last_drag_ms: u64,
     prev_lbtn: bool,
     drag_start: Option<(i32, i32)>,
     hop_y: f32,
     hop_vel: f32,
+    // Petting detection (cursor rubbing back & forth over pet head)
+    rub_last_x: i32,
+    rub_dir: i8,
+    rub_flips: u8,
+    rub_window_ms: u64,
+    bubbles: Vec<Bubble>,
     last_draw: (i32, i32, u8, usize),
     atlas: Option<SpriteAtlas>,
     buf: Vec<u8>,
@@ -403,6 +502,8 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
         roam_dir: 1.0,
         pos_x: (wa.right - size_px - 36) as f32,
         pos_y: (wa.bottom - size_px - 12) as f32,
+        vel_x: 0.0,
+        vel_y: 0.0,
         size_px,
         hidden_fs: false,
         idle_ticks: 0,
@@ -411,10 +512,17 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
         frame: 0,
         dragging: false,
         drag_off: (0, 0),
+        last_drag_pt: None,
+        last_drag_ms: 0,
         prev_lbtn: false,
         drag_start: None,
         hop_y: 0.0,
         hop_vel: 0.0,
+        rub_last_x: 0,
+        rub_dir: 0,
+        rub_flips: 0,
+        rub_window_ms: 0,
+        bubbles: Vec::new(),
         last_draw: (i32::MIN, i32::MIN, 255, usize::MAX),
         atlas: SpriteAtlas::load_for("calico"),
         buf: vec![0u8; (size_px * size_px * 4) as usize],
@@ -444,6 +552,43 @@ pub fn stop() {
     PET.with(|slot| {
         if let Ok(mut g) = slot.try_borrow_mut() {
             *g = None;
+        }
+    });
+}
+
+pub fn trigger_reaction(kind: &'static str) {
+    if PET_HWND.load(Ordering::Relaxed) == 0 {
+        return;
+    }
+    let now_ms = unsafe { GetTickCount64() };
+    PET.with(|slot| {
+        if let Ok(mut g) = slot.try_borrow_mut()
+            && let Some(rt) = g.as_mut()
+        {
+            match kind {
+                "happy" => {
+                    rt.pose = OnekoPose::ScratchSelf;
+                    rt.happy_until = now_ms + 1600;
+                    if rt.hop_y >= -0.1 {
+                        rt.hop_vel = -5.5;
+                    }
+                    rt.bubbles.push(Bubble { kind: BubbleKind::Heart, x_off: 0.0, life: 0, max_life: 32 });
+                }
+                "think" => {
+                    rt.pose = OnekoPose::Alert;
+                    rt.bubbles.push(Bubble { kind: BubbleKind::Dot, x_off: 0.0, life: 0, max_life: 28 });
+                }
+                "alert" => {
+                    rt.pose = OnekoPose::Alert;
+                    rt.happy_until = now_ms + 1200;
+                    if rt.hop_y >= -0.1 {
+                        rt.hop_vel = -4.5;
+                    }
+                    rt.bubbles.push(Bubble { kind: BubbleKind::Bang, x_off: 0.0, life: 0, max_life: 26 });
+                }
+                _ => {}
+            }
+            rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
         }
     });
 }
@@ -536,8 +681,8 @@ fn render_now() {
         let side = rt.size_px;
         let px = rt.pos_x.round() as i32;
         let py = (rt.pos_y + rt.hop_y).round() as i32;
-        let sig = (px, py, rt.pose as u8, rt.frame ^ ((side as usize) << 16));
-        if sig == rt.last_draw {
+        let sig = (px, py, rt.pose as u8, rt.frame ^ ((side as usize) << 16) ^ ((rt.bubbles.len() & 0xF) << 24));
+        if sig == rt.last_draw && rt.bubbles.is_empty() {
             return None;
         }
         rt.last_draw = sig;
@@ -554,6 +699,9 @@ fn render_now() {
             atlas.blit_cell(&mut rt.buf, side as usize, side as usize, col, row);
         } else {
             rt.buf.fill(0);
+        }
+        for b in &rt.bubbles {
+            stamp_bubble(&mut rt.buf, side as usize, b);
         }
         Some((rt.hwnd, side, px, py, rt.buf.clone()))
     });
@@ -726,6 +874,86 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     return (sc, false);
                 }
 
+                // Advance & prune floating pixel bubbles.
+                for b in &mut rt.bubbles {
+                    b.life = b.life.saturating_add(1);
+                }
+                rt.bubbles.retain(|b| b.life < b.max_life);
+                if rt.pose == OnekoPose::Sleeping && rt.tick % 48 == 0 && rt.bubbles.len() < 2 {
+                    rt.bubbles.push(Bubble { kind: BubbleKind::Zzz, x_off: 10.0, life: 0, max_life: 44 });
+                }
+
+                // Petting detection: rub cursor horizontally back & forth over pet!
+                let side_f = rt.size_px as f32;
+                let over_pet = pt.x as f32 >= rt.pos_x
+                    && pt.x as f32 <= rt.pos_x + side_f
+                    && pt.y as f32 >= rt.pos_y
+                    && pt.y as f32 <= rt.pos_y + side_f;
+                if over_pet && !lbtn {
+                    let dx_rub = pt.x - rt.rub_last_x;
+                    if dx_rub.abs() >= 5 {
+                        let d: i8 = if dx_rub > 0 { 1 } else { -1 };
+                        if rt.rub_dir != 0 && d != rt.rub_dir {
+                            if now_ms.saturating_sub(rt.rub_window_ms) > 1200 {
+                                rt.rub_flips = 1;
+                                rt.rub_window_ms = now_ms;
+                            } else {
+                                rt.rub_flips = rt.rub_flips.saturating_add(1);
+                            }
+                            if rt.rub_flips >= 3 {
+                                rt.rub_flips = 0;
+                                rt.happy_until = now_ms + 1400;
+                                rt.pose = OnekoPose::ScratchSelf;
+                                if rt.hop_y >= -0.1 {
+                                    rt.hop_vel = -4.2;
+                                }
+                                if rt.bubbles.len() < 3 {
+                                    rt.bubbles.push(Bubble { kind: BubbleKind::Heart, x_off: ((rt.tick % 16) as f32) - 8.0, life: 0, max_life: 30 });
+                                }
+                            }
+                        }
+                        rt.rub_dir = d;
+                        rt.rub_last_x = pt.x;
+                    }
+                } else if !over_pet {
+                    rt.rub_flips = 0;
+                    rt.rub_dir = 0;
+                }
+
+                // Physics throw flight with gravity + soft wall/floor bounce!
+                if rt.vel_x.abs() > 0.35 || rt.vel_y.abs() > 0.35 {
+                    let wa = work_area_at(POINT { x: rt.pos_x as i32, y: rt.pos_y as i32 });
+                    let max_x = (wa.right - rt.size_px) as f32;
+                    let max_y = (wa.bottom - rt.size_px) as f32;
+                    rt.pos_x += rt.vel_x;
+                    rt.pos_y += rt.vel_y;
+                    rt.vel_y += 1.05; // soft gravity
+                    if rt.pos_x < wa.left as f32 {
+                        rt.pos_x = wa.left as f32;
+                        rt.vel_x = -rt.vel_x * 0.58;
+                    } else if rt.pos_x > max_x {
+                        rt.pos_x = max_x;
+                        rt.vel_x = -rt.vel_x * 0.58;
+                    }
+                    if rt.pos_y < wa.top as f32 {
+                        rt.pos_y = wa.top as f32;
+                        rt.vel_y = -rt.vel_y * 0.52;
+                    } else if rt.pos_y > max_y {
+                        rt.pos_y = max_y;
+                        rt.vel_y = -rt.vel_y * 0.55;
+                        rt.vel_x *= 0.78;
+                        if rt.vel_y.abs() < 2.2 {
+                            rt.vel_y = 0.0;
+                            rt.vel_x = 0.0;
+                            rt.happy_until = now_ms + 700;
+                            rt.pose = OnekoPose::ScratchSelf;
+                            rt.bubbles.push(Bubble { kind: BubbleKind::Heart, x_off: 0.0, life: 0, max_life: 24 });
+                        }
+                    }
+                    rt.pose = OnekoPose::Alert;
+                    return (sc, rt.tick % 90 == 0);
+                }
+
                 let mut dragging_os = false;
                 if lbtn && !rt.prev_lbtn {
                     rt.drag_start = Some((pt.x, pt.y));
@@ -838,7 +1066,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     && let Some(rt) = g.as_mut()
                 {
                     rt.dragging = true;
+                    rt.vel_x = 0.0;
+                    rt.vel_y = 0.0;
                     rt.drag_off = (pt.x - wr.left, pt.y - wr.top);
+                    rt.last_drag_pt = Some((pt.x, pt.y));
+                    rt.last_drag_ms = unsafe { GetTickCount64() };
                     rt.pose = OnekoPose::Alert;
                 }
             });
@@ -886,8 +1118,18 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 Some((nx, ny))
             });
             if let Some((nx, ny)) = pos {
+                let now_ms = unsafe { GetTickCount64() };
                 PET.with(|slot| {
-                    if let Some(rt) = slot.borrow_mut().as_mut() {
+                    if let Ok(mut g) = slot.try_borrow_mut()
+                        && let Some(rt) = g.as_mut()
+                    {
+                        if let Some((lx, ly)) = rt.last_drag_pt {
+                            let dt = now_ms.saturating_sub(rt.last_drag_ms).max(8) as f32 / 24.0;
+                            rt.vel_x = ((nx + rt.drag_off.0 - lx) as f32 / dt).clamp(-26.0, 26.0);
+                            rt.vel_y = ((ny + rt.drag_off.1 - ly) as f32 / dt).clamp(-22.0, 22.0);
+                        }
+                        rt.last_drag_pt = Some((nx + rt.drag_off.0, ny + rt.drag_off.1));
+                        rt.last_drag_ms = now_ms;
                         rt.pos_x = nx as f32;
                         rt.pos_y = ny as f32;
                     }
@@ -900,16 +1142,28 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
         }
         WM_LBUTTONUP => {
             unsafe { let _ = ReleaseCapture(); }
+            let now_ms = unsafe { GetTickCount64() };
             PET.with(|slot| {
-                if let Some(rt) = slot.borrow_mut().as_mut() {
+                if let Ok(mut g) = slot.try_borrow_mut()
+                    && let Some(rt) = g.as_mut()
+                {
                     rt.dragging = false;
-                    rt.pose = OnekoPose::Idle;
+                    // Ignore stale velocity if user paused before releasing.
+                    if now_ms.saturating_sub(rt.last_drag_ms) > 120 || (rt.vel_x.abs() < 4.5 && rt.vel_y.abs() < 4.5) {
+                        rt.vel_x = 0.0;
+                        rt.vel_y = 0.0;
+                        rt.pose = OnekoPose::Idle;
+                    } else {
+                        rt.pose = OnekoPose::Alert;
+                        rt.bubbles.push(Bubble { kind: BubbleKind::Bang, x_off: 0.0, life: 0, max_life: 22 });
+                    }
+                    rt.last_drag_pt = None;
                 }
             });
             LRESULT(0)
         }
         WM_LBUTTONDBLCLK => {
-            notify_owner();
+            trigger_reaction("happy");
             LRESULT(0)
         }
         WM_RBUTTONUP => {
@@ -955,5 +1209,12 @@ mod tests {
         assert_eq!(pet_px_for_dpi(144), 96);
         assert_eq!(pet_px_for_dpi(192), 128);
         assert_eq!(pet_px_for_dpi(288), 128);
+    }
+
+    #[test]
+    fn stamp_bubble_draws_non_empty_pixels() {
+        let mut buf = vec![0u8; 64 * 64 * 4];
+        stamp_bubble(&mut buf, 64, &Bubble { kind: BubbleKind::Heart, x_off: 0.0, life: 0, max_life: 24 });
+        assert!(buf.chunks_exact(4).any(|px| px[3] > 0));
     }
 }

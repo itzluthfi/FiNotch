@@ -132,17 +132,22 @@ fn touch_pip_active() {
 }
 pub(crate) fn set_pip_thinking(on: bool) {
     PIP_AI_THINKING.store(on, std::sync::atomic::Ordering::Relaxed);
+    if on {
+        crate::pet::trigger_reaction("think");
+    }
     touch_pip_active();
 }
 pub(crate) fn trigger_pip_happy(duration_ms: u64) {
     let now = pip_now_ms();
     PIP_LAST_ACTIVE_MS.store(now, std::sync::atomic::Ordering::Relaxed);
     PIP_HAPPY_UNTIL_MS.store(now.saturating_add(duration_ms), std::sync::atomic::Ordering::Relaxed);
+    crate::pet::trigger_reaction("happy");
 }
 pub(crate) fn trigger_pip_alert(duration_ms: u64) {
     let now = pip_now_ms();
     PIP_LAST_ACTIVE_MS.store(now, std::sync::atomic::Ordering::Relaxed);
     PIP_ALERT_UNTIL_MS.store(now.saturating_add(duration_ms), std::sync::atomic::Ordering::Relaxed);
+    crate::pet::trigger_reaction("alert");
 }
 fn current_pip_mood() -> crate::ui::pip::PipMood {
     use crate::ui::pip::PipMood;
