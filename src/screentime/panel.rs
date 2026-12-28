@@ -133,13 +133,87 @@ impl TimePanel {
     fn draw_total(&self, p: &mut Painter, r: RectF, today: i64) {
         let theme = p.theme.clone();
         let total = self.log.total(self.days(today));
-        p.text(&time_text(total), RectF { h: 34.0, ..r }, &TextStyle { size: 25.0, weight: 600, color: theme.text, ..TextStyle::default() });
+        let donut_d = 54.0;
+        let donut_r = RectF { x: r.x, y: r.y, w: donut_d, h: donut_d };
+        self.draw_donut(p, donut_r, today, total);
+        let tx = r.x + donut_d + 12.0;
+        let tw = (r.w - donut_d - 12.0).max(40.0);
+        p.text(&time_text(total), RectF { x: tx, y: r.y + 4.0, w: tw, h: 30.0 }, &TextStyle { size: 22.0, weight: 600, color: theme.text, ..TextStyle::default() });
         let about = match self.shown {
             Shown::Week => trf("{} a day", &[&time_text(total / self.log.used_days(week(today)).max(1) as u64)]),
-            Shown::Today => Day::from_number(today).text("dddd d MMMM"),
-            Shown::Day(d) => format!("{}, {}", Day::from_number(d).text("dddd"), distance(Day::from_number(d), Day::from_number(today)).to_lowercase()),
+            Shown::Today => Day::from_number(today).text("ddd d MMM"),
+            Shown::Day(d) => format!("{}, {}", Day::from_number(d).text("ddd"), distance(Day::from_number(d), Day::from_number(today)).to_lowercase()),
         };
-        p.text(&about, RectF { y: r.y + 33.0, h: 18.0, ..r }, &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+        p.text(&about, RectF { x: tx, y: r.y + 32.0, w: tw, h: 16.0 }, &TextStyle { size: 11.0, color: theme.subtext, ellipsis: true, ..TextStyle::default() });
+    }
+
+    /// Clean multi-segment Direct2D donut chart showing top apps share + total ring.
+    fn draw_donut(&self, p: &mut Painter, r: RectF, today: i64, total: u64) {
+        let theme = p.theme.clone();
+        let cx = r.x + r.w / 2.0;
+        let cy = r.y + r.h / 2.0;
+        let rad = (r.w.min(r.h) / 2.0) - 5.0;
+        let stroke_w = 7.5;
+
+        // Subtle base track circle (36 segments).
+        let base_pts: Vec<windows::Foundation::Numerics::Vector2> = (0..=36)
+            .map(|i| {
+                let a = (i as f32 / 36.0) * std::f32::consts::TAU;
+                windows::Foundation::Numerics::Vector2 { x: cx + a.cos() * rad, y: cy + a.sin() * rad }
+            })
+            .collect();
+        p.stroke(&base_pts, stroke_w, faint(theme.text, 0x1A));
+
+        let apps = self.log.apps(self.days(today));
+        if total == 0 || apps.is_empty() {
+            return;
+        }
+        let palette = [
+            theme.accent,
+            Rgba(0x60, 0xA5, 0xFA, 0xFF),
+            Rgba(0x34, 0xD3, 0x99, 0xFF),
+            Rgba(0xFB, 0xBF, 0x24, 0xFF),
+            Rgba(0xA7, 0x8B, 0xFA, 0xFF),
+            faint(theme.text, 0x62),
+        ];
+        let mut slices: Vec<(f32, Rgba)> = Vec::new();
+        let mut acc = 0u64;
+        for (i, a) in apps.iter().take(4).enumerate() {
+            if a.front > 0 {
+                slices.push((a.front as f32 / total as f32, palette[i]));
+                acc = acc.saturating_add(a.front);
+            }
+        }
+        let rem = total.saturating_sub(acc);
+        if rem > 0 {
+            slices.push((rem as f32 / total as f32, palette[5]));
+        }
+        let gap = if slices.len() > 1 { 0.08 } else { 0.0 };
+        let mut angle = -std::f32::consts::FRAC_PI_2;
+        for (frac, color) in slices {
+            let sweep = (frac * std::f32::consts::TAU - gap).max(0.0);
+            if sweep <= 0.02 {
+                angle += frac * std::f32::consts::TAU;
+                continue;
+            }
+            let steps = ((sweep / 0.16).ceil() as usize).max(3);
+            let pts: Vec<windows::Foundation::Numerics::Vector2> = (0..=steps)
+                .map(|s| {
+                    let a = angle + (s as f32 / steps as f32) * sweep;
+                    windows::Foundation::Numerics::Vector2 { x: cx + a.cos() * rad, y: cy + a.sin() * rad }
+                })
+                .collect();
+            p.stroke(&pts, stroke_w, color);
+            angle += frac * std::f32::consts::TAU;
+        }
+        // Center top-app percentage readout inside the donut hole.
+        let top_pct = ((apps[0].front as f64 * 100.0) / total as f64).round().clamp(0.0, 100.0) as u32;
+        let pct_txt = format!("{top_pct}%");
+        p.text(
+            &pct_txt,
+            RectF { x: r.x, y: r.y, w: r.w, h: r.h },
+            &TextStyle { size: 10.5, weight: 700, color: theme.text, align: Align::Center, ..TextStyle::default() },
+        );
     }
 
     /// The last days as bars; a click shows one's apps.

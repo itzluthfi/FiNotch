@@ -78,8 +78,8 @@ fn foreground_is_fullscreen(pet_hwnd: HWND) -> bool {
     }
 }
 const TIMER_FRAME: usize = 1;
-const FRAME_MS: u32 = 16; // Silky 60 FPS movement & hop physics (sprite frames still step calmly @ ~120ms)
-const ANIM_DIV: u32 = 7; // 7 × 16ms ≈ 112ms authentic Oneko paw cadence
+const FRAME_MS: u32 = 24; // ~42 FPS silky movement & lighter dual-monitor DWM load
+const ANIM_DIV: u32 = 5; // 5 × 24ms = 120ms authentic Oneko paw cadence
 
 const MENU_MODE_FOLLOW: u32 = 10;
 const MENU_MODE_ROAM: u32 = 11;
@@ -498,18 +498,20 @@ fn normalize_skin(raw: &str) -> &'static str {
 }
 
 fn render_now() {
-    PET.with(|slot| {
-        let mut guard = slot.borrow_mut();
-        let Some(rt) = guard.as_mut() else { return };
+    // Snapshot frame data under try_borrow_mut and DROP the RefCell BEFORE calling
+    // UpdateLayeredWindow (which can synchronously dispatch WM_DPICHANGED on dual monitors!).
+    let job = PET.with(|slot| {
+        let Ok(mut guard) = slot.try_borrow_mut() else { return None };
+        let rt = guard.as_mut()?;
         if rt.hidden_fs {
-            return;
+            return None;
         }
         let side = rt.size_px;
         let px = rt.pos_x.round() as i32;
         let py = (rt.pos_y + rt.hop_y).round() as i32;
         let sig = (px, py, rt.pose as u8, rt.frame ^ ((side as usize) << 16));
         if sig == rt.last_draw {
-            return;
+            return None;
         }
         rt.last_draw = sig;
         let need_len = (side * side * 4) as usize;
@@ -526,39 +528,41 @@ fn render_now() {
         } else {
             rt.buf.fill(0);
         }
-        unsafe {
-            let mem_dc = CreateCompatibleDC(None);
-            let bmi = BITMAPINFO {
-                bmiHeader: BITMAPINFOHEADER {
-                    biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                    biWidth: side,
-                    biHeight: -side,
-                    biPlanes: 1,
-                    biBitCount: 32,
-                    biCompression: BI_RGB.0,
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-            let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
-            let Ok(bmp) = CreateDIBSection(Some(mem_dc), &bmi, DIB_RGB_COLORS, &mut bits, None, 0) else {
-                let _ = DeleteDC(mem_dc);
-                return;
-            };
-            if !bits.is_null() {
-                std::ptr::copy_nonoverlapping(rt.buf.as_ptr(), bits.cast::<u8>(), rt.buf.len());
-            }
-            let old = SelectObject(mem_dc, bmp.into());
-            let dst = POINT { x: px, y: py };
-            let src = POINT { x: 0, y: 0 };
-            let sz = SIZE { cx: side, cy: side };
-            let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-            let _ = UpdateLayeredWindow(rt.hwnd, None, Some(&dst), Some(&sz), Some(mem_dc), Some(&src), COLORREF(0), Some(&blend), ULW_ALPHA);
-            SelectObject(mem_dc, old);
-            let _ = DeleteObject(bmp.into());
-            let _ = DeleteDC(mem_dc);
-        }
+        Some((rt.hwnd, side, px, py, rt.buf.clone()))
     });
+    let Some((hwnd, side, px, py, pixels)) = job else { return };
+    unsafe {
+        let mem_dc = CreateCompatibleDC(None);
+        let bmi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: side,
+                biHeight: -side,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+        let Ok(bmp) = CreateDIBSection(Some(mem_dc), &bmi, DIB_RGB_COLORS, &mut bits, None, 0) else {
+            let _ = DeleteDC(mem_dc);
+            return;
+        };
+        if !bits.is_null() {
+            std::ptr::copy_nonoverlapping(pixels.as_ptr(), bits.cast::<u8>(), pixels.len());
+        }
+        let old = SelectObject(mem_dc, bmp.into());
+        let dst = POINT { x: px, y: py };
+        let src = POINT { x: 0, y: 0 };
+        let sz = SIZE { cx: side, cy: side };
+        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let _ = UpdateLayeredWindow(hwnd, None, Some(&dst), Some(&sz), Some(mem_dc), Some(&src), COLORREF(0), Some(&blend), ULW_ALPHA);
+        SelectObject(mem_dc, old);
+        let _ = DeleteObject(bmp.into());
+        let _ = DeleteDC(mem_dc);
+    }
 }
 
 fn show_menu(hwnd: HWND) {
@@ -650,57 +654,55 @@ fn notify_owner() {
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TIMER if wp.0 == TIMER_FRAME => {
-            let need_top = PET.with(|slot| {
-                let mut guard = slot.borrow_mut();
-                let rt = guard.as_mut()?;
+            // Check fullscreen BEFORE borrowing PET so ShowWindow never re-enters RefCell.
+            let show_change: Option<bool>;
+            let need_top: bool;
+            let fs_now = foreground_is_fullscreen(hwnd);
+            let mut pt = POINT::default();
+            unsafe { let _ = GetCursorPos(&mut pt); }
+            let lbtn = unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16) & 0x8000 != 0 };
+            let now_ms = unsafe { GetTickCount64() };
+            let out = PET.with(|slot| {
+                let Ok(mut guard) = slot.try_borrow_mut() else { return (None, false) };
+                let Some(rt) = guard.as_mut() else { return (None, false) };
                 rt.tick = rt.tick.wrapping_add(1);
-                // Check fullscreen games/videos calmly (~every 400ms): hide & pause polling completely.
-                if rt.tick % 25 == 0 {
-                    let fs = foreground_is_fullscreen(rt.hwnd);
-                    if fs != rt.hidden_fs {
-                        rt.hidden_fs = fs;
-                        unsafe { let _ = ShowWindow(rt.hwnd, if fs { SW_HIDE } else { SW_SHOWNOACTIVATE }); }
-                        if !fs {
-                            rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
-                        }
+                let mut sc = None;
+                if rt.tick % 16 == 0 && fs_now != rt.hidden_fs {
+                    rt.hidden_fs = fs_now;
+                    sc = Some(!fs_now);
+                    if !fs_now {
+                        rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
                     }
                 }
                 if rt.hidden_fs {
-                    return None;
+                    return (sc, false);
                 }
                 let step_anim = rt.tick % ANIM_DIV == 0;
                 if step_anim {
                     rt.frame = rt.frame.wrapping_add(1);
                 }
-                let now_ms = unsafe { GetTickCount64() };
                 if rt.happy_until > 0 && now_ms >= rt.happy_until {
                     rt.happy_until = 0;
                     rt.state = PetState::Idle;
                     rt.pose = OnekoPose::Idle;
                 }
-                // Gravity-damped playful hop physics (for global clicks & drag releases).
                 if rt.hop_y < -0.1 || rt.hop_vel.abs() > 0.1 {
                     rt.hop_y += rt.hop_vel;
-                    rt.hop_vel += 1.05;
+                    rt.hop_vel += 1.35;
                     if rt.hop_y >= 0.0 {
                         rt.hop_y = 0.0;
                         rt.hop_vel = 0.0;
                     }
                 }
                 if rt.dragging {
-                    return None;
+                    return (sc, false);
                 }
 
-                // Lightweight global mouse click / drag-and-drop / text-block reactions (zero hooks!).
-                let mut pt = POINT::default();
-                unsafe { let _ = GetCursorPos(&mut pt); }
-                let lbtn = unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16) & 0x8000 != 0 };
                 let mut dragging_os = false;
                 if lbtn && !rt.prev_lbtn {
-                    // Fresh left-click anywhere -> curious little hop + Alert!
                     rt.drag_start = Some((pt.x, pt.y));
                     if rt.hop_y >= -0.1 && rt.behavior != PetBehavior::Sleep {
-                        rt.hop_vel = -5.6;
+                        rt.hop_vel = -6.0;
                     }
                     rt.idle_ticks = 0;
                     rt.happy_until = now_ms + 360;
@@ -713,15 +715,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         rt.idle_ticks = 0;
                         rt.pose = OnekoPose::Alert;
                     }
-                } else if rt.prev_lbtn {
-                    // Released after dragging/selecting text -> happy scratch bounce!
-                    if let Some((sx, sy)) = rt.drag_start.take()
-                        && ((pt.x - sx).abs() > 14 || (pt.y - sy).abs() > 14)
-                    {
-                        rt.hop_vel = -4.2;
-                        rt.happy_until = now_ms + 900;
-                        rt.pose = OnekoPose::ScratchSelf;
-                    }
+                } else if rt.prev_lbtn
+                    && let Some((sx, sy)) = rt.drag_start.take()
+                    && ((pt.x - sx).abs() > 14 || (pt.y - sy).abs() > 14)
+                {
+                    rt.hop_vel = -4.5;
+                    rt.happy_until = now_ms + 900;
+                    rt.pose = OnekoPose::ScratchSelf;
                 }
                 rt.prev_lbtn = lbtn;
 
@@ -740,17 +740,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                             rt.pos_x = tx;
                             rt.pos_y = ty;
                         } else if dist > 16.0 {
-                            // Smooth 60 FPS exponential glide (faster while user is dragging/selecting!).
-                            let rate = if dragging_os { 0.24 } else { 0.12 };
-                            let step = (dist * rate).clamp(0.8, if dragging_os { 24.0 } else { 15.0 });
+                            let rate = if dragging_os { 0.28 } else { 0.16 };
+                            let step = (dist * rate).clamp(1.0, if dragging_os { 28.0 } else { 18.0 });
                             rt.pos_x += (dx / dist) * step;
                             rt.pos_y += (dy / dist) * step;
                             if rt.happy_until == 0 && !dragging_os {
-                                rt.pose = if rt.idle_ticks > 16 {
-                                    OnekoPose::Alert
-                                } else {
-                                    dir_pose(dx, dy)
-                                };
+                                rt.pose = if rt.idle_ticks > 16 { OnekoPose::Alert } else { dir_pose(dx, dy) };
                             }
                             rt.idle_ticks = 0;
                         } else if step_anim && rt.happy_until == 0 {
@@ -767,7 +762,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         let wa = work_area();
                         let max_x = (wa.right - side) as f32;
                         let max_y = (wa.bottom - side) as f32;
-                        let nx = rt.pos_x + rt.roam_dir * 1.4;
+                        let nx = rt.pos_x + rt.roam_dir * 2.0;
                         if nx <= wa.left as f32 {
                             rt.roam_dir = 1.0;
                         } else if nx >= max_x {
@@ -782,22 +777,22 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     PetBehavior::Stay => {
                         if step_anim && rt.happy_until == 0 {
                             rt.idle_ticks = rt.idle_ticks.saturating_add(1);
-                            rt.pose = if rt.idle_ticks > 30 && rt.idle_ticks % 28 < 10 {
-                                OnekoPose::ScratchSelf
-                            } else {
-                                OnekoPose::Idle
-                            };
+                            rt.pose = if rt.idle_ticks > 30 && rt.idle_ticks % 28 < 10 { OnekoPose::ScratchSelf } else { OnekoPose::Idle };
                         }
                     }
                     PetBehavior::Sleep => {
                         rt.pose = OnekoPose::Sleeping;
                     }
                 }
-                // Re-assert topmost calmly (~every 2s).
-                Some(rt.tick % 120 == 0)
+                (sc, rt.tick % 90 == 0)
             });
+            show_change = out.0;
+            need_top = out.1;
+            if let Some(show) = show_change {
+                unsafe { let _ = ShowWindow(hwnd, if show { SW_SHOWNOACTIVATE } else { SW_HIDE }); }
+            }
             render_now();
-            if need_top == Some(true) {
+            if need_top {
                 keep_topmost(hwnd);
             }
             LRESULT(0)
@@ -811,7 +806,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 SetCapture(hwnd);
             }
             PET.with(|slot| {
-                if let Some(rt) = slot.borrow_mut().as_mut() {
+                if let Ok(mut g) = slot.try_borrow_mut()
+                    && let Some(rt) = g.as_mut()
+                {
                     rt.dragging = true;
                     rt.drag_off = (pt.x - wr.left, pt.y - wr.top);
                     rt.pose = OnekoPose::Alert;
@@ -821,22 +818,23 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             LRESULT(0)
         }
         WM_DISPLAYCHANGE | WM_DPICHANGED => {
+            // Never resize or call UpdateLayeredWindow synchronously inside WM_DPICHANGED:
+            // on mixed-DPI dual-monitor seams that causes an infinite ping-pong / RefCell panic!
             PET.with(|slot| {
-                if let Some(rt) = slot.borrow_mut().as_mut() {
-                    let dpi = unsafe { GetDpiForWindow(rt.hwnd) };
-                    rt.size_px = pet_px_for_dpi(if dpi == 0 { 96 } else { dpi });
+                if let Ok(mut g) = slot.try_borrow_mut()
+                    && let Some(rt) = g.as_mut()
+                {
                     let wa = work_area_at(POINT { x: rt.pos_x.round() as i32, y: rt.pos_y.round() as i32 });
                     rt.pos_x = rt.pos_x.clamp(wa.left as f32, (wa.right - rt.size_px) as f32);
                     rt.pos_y = rt.pos_y.clamp(wa.top as f32, (wa.bottom - rt.size_px) as f32);
                     rt.last_draw = (i32::MIN, i32::MIN, 255, usize::MAX);
                 }
             });
-            render_now();
             LRESULT(0)
         }
         WM_MOUSEMOVE => {
             let pos = PET.with(|slot| {
-                let guard = slot.borrow();
+                let guard = slot.try_borrow().ok()?;
                 let rt = guard.as_ref()?;
                 if !rt.dragging {
                     return None;
