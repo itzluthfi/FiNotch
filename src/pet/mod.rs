@@ -404,7 +404,11 @@ pub fn ensure_started(owner: HWND, _accent: Rgba) {
         atlas: SpriteAtlas::load_for("calico"),
         buf: vec![0u8; (size_px * size_px * 4) as usize],
     };
-    PET.with(|slot| *slot.borrow_mut() = Some(rt));
+    PET.with(|slot| {
+        if let Ok(mut g) = slot.try_borrow_mut() {
+            *g = Some(rt);
+        }
+    });
     render_now();
     unsafe {
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -422,7 +426,11 @@ pub fn stop() {
         let _ = KillTimer(Some(hwnd), TIMER_FRAME);
         let _ = DestroyWindow(hwnd);
     }
-    PET.with(|slot| *slot.borrow_mut() = None);
+    PET.with(|slot| {
+        if let Ok(mut g) = slot.try_borrow_mut() {
+            *g = None;
+        }
+    });
 }
 
 pub fn set_state(state: PetState, hold_ms: u64) {
@@ -430,7 +438,9 @@ pub fn set_state(state: PetState, hold_ms: u64) {
         return;
     }
     PET.with(|slot| {
-        if let Some(rt) = slot.borrow_mut().as_mut() {
+        if let Ok(mut g) = slot.try_borrow_mut()
+            && let Some(rt) = g.as_mut()
+        {
             rt.state = state;
             rt.pose = match state {
                 PetState::Waving | PetState::Jumping | PetState::Review => OnekoPose::Alert,
@@ -457,7 +467,9 @@ pub fn apply_config(behavior: &str, coat: &str) {
     };
     let skin = normalize_skin(coat);
     PET.with(|slot| {
-        if let Some(rt) = slot.borrow_mut().as_mut() {
+        if let Ok(mut g) = slot.try_borrow_mut()
+            && let Some(rt) = g.as_mut()
+        {
             rt.behavior = b;
             if b == PetBehavior::Sleep {
                 rt.pose = OnekoPose::Sleeping;
@@ -628,27 +640,28 @@ fn show_menu(hwnd: HWND) {
 }
 
 fn current_skin() -> String {
-    PET.with(|slot| slot.borrow().as_ref().map(|r| r.skin_id.clone()).unwrap_or_else(|| "calico".into()))
+    PET.with(|slot| slot.try_borrow().ok().and_then(|g| g.as_ref().map(|r| r.skin_id.clone())).unwrap_or_else(|| "calico".into()))
 }
 fn current_behavior() -> String {
     PET.with(|slot| {
-        slot.borrow().as_ref().map(|r| match r.behavior {
-            PetBehavior::Follow => "follow",
-            PetBehavior::Roam => "roam",
-            PetBehavior::Stay => "stay",
-            PetBehavior::Sleep => "sleep",
+        slot.try_borrow().ok().and_then(|g| {
+            g.as_ref().map(|r| match r.behavior {
+                PetBehavior::Follow => "follow",
+                PetBehavior::Roam => "roam",
+                PetBehavior::Stay => "stay",
+                PetBehavior::Sleep => "sleep",
+            })
         }).unwrap_or("follow").into()
     })
 }
 
 fn notify_owner() {
-    PET.with(|slot| {
-        if let Some(rt) = slot.borrow().as_ref() {
-            unsafe {
-                let _ = PostMessageW(Some(HWND(rt.owner as *mut _)), WM_APP_SHOW, WPARAM(0), LPARAM(0));
-            }
+    let owner = PET.with(|slot| slot.try_borrow().ok().and_then(|g| g.as_ref().map(|r| r.owner)));
+    if let Some(raw) = owner {
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_APP_SHOW, WPARAM(0), LPARAM(0));
         }
-    });
+    }
 }
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {

@@ -5,6 +5,7 @@ pub mod choose;
 pub mod colorpick;
 pub mod convert;
 pub mod documents;
+pub mod donut;
 pub mod libre;
 pub mod media;
 pub mod ocr;

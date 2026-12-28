@@ -3,15 +3,15 @@
 <img src="docs/brand/finotch-wordmark.svg" width="460" alt="FiNotch wordmark">
 
 **Transparent Glass Dynamic Island notch, glass dock, Ask FiNotch AI, offline OCR, prayer times, and local MCP bridge for Windows 10 & 11.**  
-*One tiny native Rust binary (`3.79 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
+*One tiny native Rust binary (`3.80 MB`). Zero WebView. Zero telemetry. 100% Free & MIT Open-Source.*
 
-[![Version](https://img.shields.io/badge/version-1.9.3-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.3)
+[![Version](https://img.shields.io/badge/version-2.0.0-F5F7FA?style=flat-square&labelColor=14161B)](https://github.com/itzluthfi/FiNotch/releases/tag/v2.0.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5F7FA?style=flat-square&labelColor=14161B)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-E5E7EB?style=flat-square&labelColor=14161B)
-![Size](https://img.shields.io/badge/binary-3.79%20MB-F5F7FA?style=flat-square&labelColor=14161B)
-![Tests](https://img.shields.io/badge/tests-1%2C234%20passed-F5F7FA?style=flat-square&labelColor=14161B)
+![Size](https://img.shields.io/badge/binary-3.80%20MB-F5F7FA?style=flat-square&labelColor=14161B)
+![Tests](https://img.shields.io/badge/tests-1%2C235%20passed-F5F7FA?style=flat-square&labelColor=14161B)
 
-[**Download v1.9.3**](https://github.com/itzluthfi/FiNotch/releases/tag/v1.9.3) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
+[**Download v2.0.0**](https://github.com/itzluthfi/FiNotch/releases/tag/v2.0.0) · [**Watch Launch Film (1080p)**](docs/pictures/finotch-showcase-v3.mp4) · [**Live Web Demo**](https://itzluthfi.github.io/FiNotch/) · [**Features**](#features) · [**MCP Server**](#local-mcp-server-for-ai-agents) · [**Support**](#support-finotch)
 
 <br>
 
@@ -23,7 +23,14 @@
 
 ---
 
-## What's New in v1.9.3
+## What's New in v2.0.0
+
+- **`Ctrl + Drop` Radial Donut File Converter (`src/tools/donut.rs`, inspired by [`KnifeLemon/Filee`](https://github.com/KnifeLemon/Filee))** — hold **`Ctrl`** and drop files onto the FiNotch island to open a crisp frosted-glass **Direct2D radial pie** right at your cursor with compatible formats from `tools::convert` (PNG/JPG/PDF/BMP/TIFF/MP4/MP3/Word/Text/Excel/CSV). Click any slice to convert offline next to the original — zero global Explorer hooks, zero .NET runtime.
+- **Visual 1-Click `Scan` & `Clean %TEMP%` Inside `Widgets → Drives`** — compact async pill in the **Drives** header scans safe Windows caches & Recycle Bin (`junk::scan()`), then cleans unlocked files inside user `%TEMP%` with one click (`✓ MB` badge).
+- **100% `RefCell` Crash-Proof Hardening (`pet/mod.rs`)** — converted every remaining `.borrow()` / `.borrow_mut()` in the floating pet engine to `try_borrow()` / `try_borrow_mut()` so zero re-entrant panics can abort FiNotch across dual monitors.
+- **Clearer Taskbar "Always Show" & "No Overlap" Descriptions** (`id.txt`) — clearly explains `Auto-hide = Off` (always visible) and `Windows go under the dock = Off` (maximized apps stop cleanly beside the dock).
+
+## Earlier Highlights (v1.9.3)
 
 - **Dual-Monitor `0xc0000409` Crash & Mixed-DPI Freeze Fix (`pet/mod.rs`)** — switched all `wndproc` / `render_now` access to `try_borrow_mut()` and moved `ShowWindow` / `UpdateLayeredWindow` strictly **outside** the `RefCell` borrow so synchronous `WM_DPICHANGED` across dual monitors can never panic or abort the app. Eliminated mixed-DPI seam resize ping-pong (`FRAME_MS = 24 ms` smooth ~42 FPS).
 - **Screen Time Multi-Segment Donut Chart (`screentime/panel.rs`)** — added a crisp anti-aliased Direct2D donut ring showing top 4 apps + remaining share with the top app percentage centered inside the ring.

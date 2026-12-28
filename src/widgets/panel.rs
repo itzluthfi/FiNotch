@@ -85,6 +85,18 @@ pub enum WidgetAction {
     ResetWater,
     /// Show this drive in File Explorer.
     OpenDrive(char),
+    /// One-click safe junk scan / %TEMP% cleanup directly inside the Drives card.
+    JunkAction,
+}
+
+#[derive(Clone, Debug, Default)]
+enum JunkUi {
+    #[default]
+    Idle,
+    Scanning,
+    Ready { total: String, user_temp: String },
+    Cleaning,
+    Done(String),
 }
 
 #[derive(Default)]
@@ -103,6 +115,7 @@ pub struct WidgetsPanel {
     asked: Option<u64>,
     waiting: bool,
     drives: Vec<Drive>,
+    junk: std::sync::Arc<std::sync::Mutex<JunkUi>>,
     timer: Timer,
     water: WaterLog,
     popups: Vec<PopupKind>,
@@ -299,7 +312,22 @@ impl WidgetsPanel {
         let inner = RectF { y: inner.y + DRIVES_HEAD, h: (inner.h - DRIVES_HEAD - 48.0).max(0.0), ..inner };
         let cells = drives::cells(self.drives.len(), inner);
         let left_out = self.drives.len() - cells.len();
-        if left_out > 0 {
+        let junk_st = self.junk.lock().map(|g| g.clone()).unwrap_or_default();
+        let (pill_lbl, pill_c, pill_bg) = match &junk_st {
+            JunkUi::Idle => ("Scan".to_string(), theme.subtext, faint(theme.text, BUTTON_ALPHA)),
+            JunkUi::Scanning => ("Scan…".to_string(), theme.accent, faint(theme.accent, 0x24)),
+            JunkUi::Ready { total, .. } => (format!("Clean {total}"), theme.accent, faint(theme.accent, 0x2E)),
+            JunkUi::Cleaning => ("Clean…".to_string(), theme.accent, faint(theme.accent, 0x24)),
+            JunkUi::Done(msg) => (msg.clone(), Rgba(0x22, 0xC5, 0x5E, 0xFF), Rgba(0x22, 0xC5, 0x5E, 0x24)),
+        };
+        if left_out == 0 {
+            let pst = TextStyle { align: Align::Center, ..style(9.5, 600, pill_c) };
+            let pw = (p.text_width(&pill_lbl, &pst).ceil() + 14.0).clamp(42.0, (inner.w - 48.0).max(42.0));
+            let pr = RectF { x: head.x + head.w - pw, y: head.y - 1.0, w: pw, h: 18.0 };
+            p.round_rect(pr, 9.0, pill_bg);
+            p.text(&pill_lbl, pr, &TextStyle { ellipsis: true, ..pst });
+            hits.push(HitRegion { rect: pr, action: Action::Widget(WidgetAction::JunkAction), drag: false });
+        } else {
             p.text(&trf("+{} more", &[&left_out]), head, &right);
         }
         for (d, cell) in self.drives.iter().zip(&cells) {
@@ -552,6 +580,44 @@ impl Panel for WidgetsPanel {
             WidgetAction::OpenDrive(letter) => {
                 crate::controls::system::open(&drives::root(*letter));
                 ctx.tx.send(AppEvent::CloseIsland);
+            }
+            WidgetAction::JunkAction => {
+                let state = self.junk.lock().map(|g| g.clone()).unwrap_or_default();
+                let cell = self.junk.clone();
+                match state {
+                    JunkUi::Idle | JunkUi::Done(_) => {
+                        if let Ok(mut g) = cell.lock() {
+                            *g = JunkUi::Scanning;
+                        }
+                        std::thread::Builder::new()
+                            .name("finotch-junk-ui".into())
+                            .spawn(move || {
+                                let r = crate::controls::junk::scan();
+                                if let Ok(mut g) = cell.lock() {
+                                    *g = JunkUi::Ready {
+                                        total: crate::controls::junk::format_bytes(r.total_bytes()),
+                                        user_temp: crate::controls::junk::format_bytes(r.user_temp_bytes),
+                                    };
+                                }
+                            })
+                            .ok();
+                    }
+                    JunkUi::Ready { .. } => {
+                        if let Ok(mut g) = cell.lock() {
+                            *g = JunkUi::Cleaning;
+                        }
+                        std::thread::Builder::new()
+                            .name("finotch-clean-ui".into())
+                            .spawn(move || {
+                                let res = crate::controls::junk::clean_user_temp();
+                                if let Ok(mut g) = cell.lock() {
+                                    *g = JunkUi::Done(format!("✓ {}", crate::controls::junk::format_bytes(res.freed_bytes)));
+                                }
+                            })
+                            .ok();
+                    }
+                    JunkUi::Scanning | JunkUi::Cleaning => {}
+                }
             }
         }
         true

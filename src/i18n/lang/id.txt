@@ -453,7 +453,7 @@ Privacy and security	Privasi dan keamanan
 Programs and Features	Programs and Features
 Project	Proyeksikan
 Project page	Halaman proyek
-Push the pointer against the edge to bring the dock back	Arahkan kursor ke tepi layar untuk memunculkan dock
+Push the pointer against the edge to bring the dock back	Mati = selalu muncul. Nyala = dorong kursor ke tepi layar.
 Quick	Cepat
 Quick Controls	Kontrol Cepat
 Quick settings	Pengaturan cepat
@@ -715,7 +715,7 @@ Windows' folder wasn't found	Folder Windows tidak ditemukan
 Windows' picture support is missing	Dukungan gambar Windows tidak tersedia
 Windows' search isn't running, so files are left out	Pencarian Windows tidak berjalan, jadi file dilewati
 Wired	Kabel
-With Auto-hide off: maximised windows fill the screen	Saat Sembunyi otomatis mati: jendela maksimal mengisi layar
+With Auto-hide off: maximised windows fill the screen	Mati = jendela maksimal berhenti di samping dock (tidak tertutup).
 With Auto-hide on	Saat Sembunyi otomatis nyala
 With more than one screen	Dengan lebih dari satu layar
 Without it, right-click the island for Settings and Quit	Tanpa itu, klik kanan pulau untuk Pengaturan dan Keluar

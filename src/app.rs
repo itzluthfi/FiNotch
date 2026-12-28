@@ -959,6 +959,21 @@ impl App {
     fn on_shelf(&mut self, n: &crate::shelf::News) {
         use crate::shelf::News;
         let (News::Over { x, y, .. } | News::Dropped { x, y, .. }) = n else { return };
+        if let News::Dropped { files, x: dx, y: dy, .. } = n {
+            let ctrl = unsafe {
+                (windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(
+                    windows::Win32::UI::Input::KeyboardAndMouse::VK_CONTROL.0 as i32,
+                ) as u16)
+                    & 0x8000
+                    != 0
+            };
+            if ctrl {
+                let theme = self.cfg.current.active_theme().clone();
+                if crate::tools::donut::open(files.clone(), *dx, *dy, self.monitor.scale, &self.dev, theme, self.tx.clone()) {
+                    return;
+                }
+            }
+        }
         if !self.show_tab(PanelId::Shelf) {
             return;
         }
