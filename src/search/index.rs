@@ -236,7 +236,37 @@ fn run(asked: &Receiver<(u64, String, Vec<char>)>, tx: &EventSender) {
         let paths = match (at_path(&query), question_in_drives(&query, &drives)) {
             (Some(there), _) => Some(there),
             (None, None) => Some(Vec::new()),
-            (None, Some(sql)) => look(&mut index, &sql).inspect_err(|e| log::debug(&format!("file search failed: {e}"))).ok(),
+            (None, Some(sql)) => {
+                let mut found = look(&mut index, &sql)
+                    .inspect_err(|e| log::debug(&format!("file search failed: {e}")))
+                    .unwrap_or_default();
+                // Windows Search Index skips folders like C:\laragon, D:\, E:\ by default.
+                // When the index finds few matches, run a fast cancellable direct walk so
+                // files like C:\laragon\www\note-kerja.txt are still found immediately!
+                if found.len() < 12 && query.trim().chars().count() >= 3 {
+                    let target_drives: Vec<char> = if drives.is_empty() { available_drives() } else { drives.clone() };
+                    let cancel = std::sync::atomic::AtomicBool::new(false);
+                    let scanned = std::sync::atomic::AtomicUsize::new(0);
+                    let direct = crate::controls::analyzer::search_files(
+                        query.trim(),
+                        &target_drives,
+                        crate::controls::analyzer::ExtFilter::All,
+                        crate::controls::analyzer::SortMode::Newest,
+                        &cancel,
+                        &scanned,
+                    );
+                    let mut seen: std::collections::HashSet<String> = found.iter().map(|p| p.to_ascii_lowercase()).collect();
+                    for e in direct {
+                        if seen.insert(e.path.to_ascii_lowercase()) {
+                            found.push(e.path);
+                            if found.len() >= KEEP {
+                                break;
+                            }
+                        }
+                    }
+                }
+                Some(found)
+            }
         };
         tx.send(AppEvent::Search(News::Files { asked: number, paths }));
     }

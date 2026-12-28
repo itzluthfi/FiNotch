@@ -372,6 +372,35 @@ pub fn poll_ctrl_drag(scale: f32, dev: &RenderDevice, theme: &Theme, tx: &EventS
     let lbtn = unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16) & 0x8000 != 0 };
     let open_now = DONUT_HWND.load(Ordering::Relaxed) != 0;
 
+    let mut pt = POINT::default();
+    unsafe { let _ = GetCursorPos(&mut pt); }
+
+    // Reliable zero-race release trigger: if the Donut is open and the left mouse button
+    // just went up over a wedge (before/without Explorer delivering IDropTarget::Drop),
+    // immediately clone-convert the file right next to the original!
+    if !lbtn && open_now {
+        let pick = DONUT.with(|slot| {
+            let Ok(g) = slot.try_borrow() else { return None };
+            let st = g.as_ref()?;
+            let mut lp = pt;
+            unsafe { let _ = ScreenToClient(st.hwnd, &mut lp); }
+            let idx = slice_at(lp.x as f32 / st.scale, lp.y as f32 / st.scale, st.options.len()).or(st.hovered)?;
+            Some((st.files.clone(), st.kind, st.options[idx], st.tx.clone()))
+        });
+        let _ = WATCH.with(|w| {
+            if let Ok(mut st) = w.try_borrow_mut() {
+                st.down = false;
+                st.triggered = false;
+            }
+        });
+        close();
+        if let Some((files, kind, to, tx)) = pick {
+            let job = JOB_SEQ.fetch_add(1, Ordering::Relaxed);
+            let _ = convert::start(job, files, kind, to, tx);
+        }
+        return;
+    }
+
     if !ctrl && !lbtn {
         let _ = WATCH.with(|w| {
             if let Ok(mut st) = w.try_borrow_mut() {
@@ -379,14 +408,8 @@ pub fn poll_ctrl_drag(scale: f32, dev: &RenderDevice, theme: &Theme, tx: &EventS
                 st.triggered = false;
             }
         });
-        if open_now {
-            close();
-        }
         return;
     }
-
-    let mut pt = POINT::default();
-    unsafe { let _ = GetCursorPos(&mut pt); }
 
     let should_open = WATCH.with(|w| {
         let Ok(mut st) = w.try_borrow_mut() else { return false };
@@ -528,21 +551,34 @@ struct Palette {
     hub_sub: Rgba,
 }
 
+fn contrast_on(bg: Rgba) -> Rgba {
+    let lum = 0.299 * bg.0 as f32 + 0.587 * bg.1 as f32 + 0.114 * bg.2 as f32;
+    if lum > 155.0 {
+        Rgba(0x0E, 0x11, 0x17, 0xFF)
+    } else {
+        Rgba(0xFF, 0xFF, 0xFF, 0xFF)
+    }
+}
+
 fn palette(style: DonutTheme, theme: &Theme) -> Palette {
     match style {
-        DonutTheme::Glass => Palette {
-            shadow: Rgba(0x00, 0x00, 0x00, 0x44),
-            slice_fill: Rgba(0x18, 0x1B, 0x24, 0xB8),
-            slice_border: Rgba(0xFF, 0xFF, 0xFF, 0x2E),
-            slice_text: Rgba(0xF8, 0xFA, 0xFC, 0xF2),
-            hot_fill: Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0xEB),
-            hot_border: Rgba(0xFF, 0xFF, 0xFF, 0x85),
-            hot_text: Rgba(0xFF, 0xFF, 0xFF, 0xFF),
-            hub_fill: Rgba(0x12, 0x15, 0x1D, 0xDC),
-            hub_border: Rgba(0xFF, 0xFF, 0xFF, 0x2A),
-            hub_text: Rgba(0xF8, 0xFA, 0xFC, 0xFF),
-            hub_sub: Rgba(0xCB, 0xD5, 0xE1, 0xD0),
-        },
+        DonutTheme::Glass => {
+            let hot_fill = Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0xF5);
+            let hot_text = contrast_on(theme.accent);
+            Palette {
+                shadow: Rgba(0x00, 0x00, 0x00, 0x58),
+                slice_fill: Rgba(0x16, 0x1A, 0x24, 0xDF),
+                slice_border: Rgba(0xFF, 0xFF, 0xFF, 0x42),
+                slice_text: Rgba(0xF8, 0xFA, 0xFC, 0xFF),
+                hot_fill,
+                hot_border: Rgba(0xFF, 0xFF, 0xFF, 0xA8),
+                hot_text,
+                hub_fill: Rgba(0x0F, 0x12, 0x1A, 0xEC),
+                hub_border: Rgba(0xFF, 0xFF, 0xFF, 0x38),
+                hub_text: Rgba(0xFF, 0xFF, 0xFF, 0xFF),
+                hub_sub: Rgba(0xCB, 0xD5, 0xE1, 0xEA),
+            }
+        }
         DonutTheme::Light => Palette {
             shadow: Rgba(0x1E, 0x29, 0x3B, 0x26),
             slice_fill: Rgba(0xFA, 0xFB, 0xFD, 0xF5),
@@ -595,8 +631,9 @@ fn paint() -> bool {
         }
 
         let pop = ease_out_back(t);
-        let alpha_k = (t * 1.4).clamp(0.0, 1.0);
-        let k = 0.78 + 0.22 * pop;
+        // Never start at alpha 0 on frame 0 so the Donut appears crisp instantaneously.
+        let alpha_k = (0.72 + 0.28 * t).clamp(0.0, 1.0);
+        let k = 0.84 + 0.16 * pop;
         let pal = palette(st.style, &st.theme);
         let count = st.options.len();
         let cx = SIZE_DIP / 2.0;

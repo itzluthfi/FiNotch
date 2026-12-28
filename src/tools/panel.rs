@@ -180,11 +180,22 @@ impl ToolsPanel {
     }
 
     fn on_converted(&mut self, of: u64, o: &Outcome) -> bool {
+        let note = |glyph, title: &str, detail| PopupKind::Note { glyph, title: title.into(), detail };
+        // Jobs launched from the Ctrl+Drag Radial Donut Converter (`>= 900_000`) always
+        // surface a completion/error popup toast even when the Tools tab wasn't open.
+        if of >= 900_000 {
+            if !o.made.is_empty() {
+                let title = if o.failed.is_empty() { tr("Converted") } else { tr("Not all converted") };
+                self.popups.push(note(GLYPH_DONE, title, made_text(&o.made)));
+            } else if !o.stopped {
+                self.popups.push(note(GLYPH_TROUBLE, tr("Not converted"), o.why.clone()));
+            }
+            return true;
+        }
         if !matches!(&self.work, Work::Running { job, .. } if *job == of) {
             return false;
         }
         let Work::Running { kind, files, .. } = std::mem::take(&mut self.work) else { return false };
-        let note = |glyph, title: &str, detail| PopupKind::Note { glyph, title: title.into(), detail };
         self.trouble = None;
         if !o.made.is_empty() {
             let title = if o.failed.is_empty() { tr("Converted") } else { tr("Not all converted") };

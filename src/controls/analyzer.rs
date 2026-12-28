@@ -386,18 +386,22 @@ pub fn search_files(
     let mut results = Vec::new();
     let mut visited = 0usize;
 
-    // Prioritise user folders when C: is included so personal files appear immediately.
+    // Prioritise user folders (and C:\laragon if present) when C: is included.
     let mut roots: Vec<PathBuf> = Vec::new();
     for &d in drives {
         let up = d.to_ascii_uppercase();
-        if up == 'C'
-            && let Some(profile) = std::env::var_os("USERPROFILE")
-        {
-            let p = PathBuf::from(profile);
-            for sub in ["Desktop", "Downloads", "Documents", "Pictures", "Videos", "Music"] {
-                let dir = p.join(sub);
-                if dir.is_dir() {
-                    roots.push(dir);
+        if up == 'C' {
+            let laragon = PathBuf::from(r"C:\laragon");
+            if laragon.is_dir() {
+                roots.push(laragon);
+            }
+            if let Some(profile) = std::env::var_os("USERPROFILE") {
+                let p = PathBuf::from(profile);
+                for sub in ["Desktop", "Downloads", "Documents", "Pictures", "Videos", "Music"] {
+                    let dir = p.join(sub);
+                    if dir.is_dir() {
+                        roots.push(dir);
+                    }
                 }
             }
         }
@@ -432,7 +436,7 @@ pub fn search_files(
             let name = entry.file_name().to_string_lossy().to_string();
             let Ok(meta) = entry.metadata() else { continue };
             let is_dir = meta.is_dir();
-            if is_dir && should_skip_dir(&name) {
+            if is_dir && (should_skip_dir(&name) || matches!(name.to_ascii_lowercase().as_str(), "node_modules" | ".git" | "__pycache__")) {
                 continue;
             }
             if is_dir {

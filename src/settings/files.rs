@@ -27,6 +27,16 @@ const AMBER: Rgba = Rgba(0xF5, 0x9E, 0x0B, 0xFF);
 const RED: Rgba = Rgba(0xEF, 0x44, 0x44, 0xFF);
 const SKY: Rgba = Rgba(0x0E, 0xA5, 0xE9, 0xFF);
 
+/// Picks dark ink on light accents (e.g. white Mono/Glass theme) and white on dark accents.
+fn contrast_on(bg: Rgba) -> Rgba {
+    let lum = 0.299 * bg.0 as f32 + 0.587 * bg.1 as f32 + 0.114 * bg.2 as f32;
+    if lum > 155.0 {
+        Rgba(0x0E, 0x11, 0x17, 0xFF)
+    } else {
+        WHITE
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SubTab {
     Explorer,
@@ -556,7 +566,7 @@ impl FilesState {
             hits.push((btn, FilesHit::CancelSearch));
         } else {
             p.round_rect(btn, 8.0, accent);
-            p.text("Cari", btn, &TextStyle { size: 12.0, weight: 700, align: Align::Center, color: WHITE, ..TextStyle::default() });
+            p.text("Cari", btn, &TextStyle { size: 12.0, weight: 700, align: Align::Center, color: contrast_on(accent), ..TextStyle::default() });
             hits.push((btn, FilesHit::RunSearch));
         }
         y += 40.0;
@@ -743,7 +753,7 @@ impl FilesState {
             if !checked {
                 p.round_rect_stroke(cb, 6.0, 1.0, faint(0x45));
             } else {
-                p.icon('\u{E73E}', cb, 12.0, WHITE);
+                p.icon('\u{E73E}', cb, 12.0, contrast_on(accent));
             }
 
             p.text(cat.label(), RectF { x: row.x + 46.0, y: row.y + 8.0, w: w - 190.0, h: 18.0 }, &TextStyle { size: 12.5, weight: 600, color: ink(), ..TextStyle::default() });
@@ -766,7 +776,7 @@ impl FilesState {
         let clean_btn = RectF { x: x + w - 160.0, y, w: 160.0, h: 34.0 };
         let can_clean = !self.checked_cats.is_empty() && !snap.cleaning && !snap.scanning_junk;
         p.round_rect(clean_btn, 9.0, if can_clean { accent } else { faint(0x18) });
-        p.text(if snap.cleaning { "Membersihkan…" } else { "Bersihkan Dipilih" }, clean_btn, &TextStyle { size: 12.0, weight: 700, align: Align::Center, color: if can_clean { WHITE } else { faint(0x70) }, ..TextStyle::default() });
+        p.text(if snap.cleaning { "Membersihkan…" } else { "Bersihkan Dipilih" }, clean_btn, &TextStyle { size: 12.0, weight: 700, align: Align::Center, color: if can_clean { contrast_on(accent) } else { faint(0x70) }, ..TextStyle::default() });
         if can_clean {
             hits.push((clean_btn, FilesHit::CleanSelected));
         }
@@ -840,7 +850,7 @@ impl FilesState {
             hits.push((scan_r, FilesHit::CancelAnalyze));
         } else {
             p.round_rect(scan_r, 8.0, accent);
-            p.text("Pindai", scan_r, &TextStyle { size: 11.5, weight: 700, align: Align::Center, color: WHITE, ..TextStyle::default() });
+            p.text("Pindai", scan_r, &TextStyle { size: 11.5, weight: 700, align: Align::Center, color: contrast_on(accent), ..TextStyle::default() });
             hits.push((scan_r, FilesHit::RunAnalyze));
         }
         y += 40.0;
