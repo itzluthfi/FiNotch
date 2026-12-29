@@ -61,7 +61,7 @@ const HUB_R: f32 = 46.0;
 const TIMER_ANIM: usize = 1;
 const ANIM_MS: u32 = 16;
 const POP_SECS: f32 = 0.20;
-const DRAG_TRIGGER_PX: i32 = 22;
+const DRAG_TRIGGER_PX: i32 = 10;
 
 static DONUT_HWND: AtomicIsize = AtomicIsize::new(0);
 static JOB_SEQ: AtomicU64 = AtomicU64::new(900_000);
@@ -411,7 +411,7 @@ pub fn poll_ctrl_drag(scale: f32, dev: &RenderDevice, theme: &Theme, tx: &EventS
         return;
     }
 
-    let should_open = WATCH.with(|w| {
+    let should_try = WATCH.with(|w| {
         let Ok(mut st) = w.try_borrow_mut() else { return false };
         if !lbtn {
             st.down = false;
@@ -427,14 +427,13 @@ pub fn poll_ctrl_drag(scale: f32, dev: &RenderDevice, theme: &Theme, tx: &EventS
         if ctrl && !st.triggered {
             let dist_ok = (pt.x - st.start.0).abs() >= DRAG_TRIGGER_PX || (pt.y - st.start.1).abs() >= DRAG_TRIGGER_PX;
             if dist_ok {
-                st.triggered = true;
                 return true;
             }
         }
         false
     });
 
-    if !should_open || open_now {
+    if !should_try || open_now {
         return;
     }
     let fg = unsafe { GetForegroundWindow() };
@@ -442,7 +441,13 @@ pub fn poll_ctrl_drag(scale: f32, dev: &RenderDevice, theme: &Theme, tx: &EventS
         return;
     }
     let Some(path) = crate::preview::selection::selected(fg) else { return };
-    open(vec![path], pt.x, pt.y, scale, dev, theme.clone(), tx.clone());
+    if open(vec![path], pt.x, pt.y, scale, dev, theme.clone(), tx.clone()) {
+        WATCH.with(|w| {
+            if let Ok(mut st) = w.try_borrow_mut() {
+                st.triggered = true;
+            }
+        });
+    }
 }
 
 /// Opens the crisp arc-wedge Radial Donut Converter centered at `(screen_x, screen_y)`.

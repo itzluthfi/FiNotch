@@ -32,16 +32,20 @@ pub enum CleanCategory {
     UserTemp,
     ThumbCache,
     BrowserCache,
+    ShaderCache,
+    CrashDumps,
     WinTemp,
     WuCache,
     RecycleBin,
 }
 
 impl CleanCategory {
-    pub const ALL: [CleanCategory; 6] = [
+    pub const ALL: [CleanCategory; 8] = [
         CleanCategory::UserTemp,
         CleanCategory::ThumbCache,
         CleanCategory::BrowserCache,
+        CleanCategory::ShaderCache,
+        CleanCategory::CrashDumps,
         CleanCategory::WinTemp,
         CleanCategory::WuCache,
         CleanCategory::RecycleBin,
@@ -52,6 +56,8 @@ impl CleanCategory {
             CleanCategory::UserTemp => "%TEMP% Pengguna",
             CleanCategory::ThumbCache => "Cache Thumbnail & Ikon",
             CleanCategory::BrowserCache => "Cache Browser (Chrome / Edge)",
+            CleanCategory::ShaderCache => "Cache Shader GPU (DirectX / NVIDIA)",
+            CleanCategory::CrashDumps => "Crash Dumps & Error Reports",
             CleanCategory::WinTemp => "Windows Temp",
             CleanCategory::WuCache => "Cache Windows Update",
             CleanCategory::RecycleBin => "Recycle Bin",
@@ -63,14 +69,33 @@ impl CleanCategory {
             CleanCategory::UserTemp => "File sementara aplikasi pengguna (aman, file aktif dilewati)",
             CleanCategory::ThumbCache => "Pratinjau gambar & ikon Windows yang dibuat ulang otomatis",
             CleanCategory::BrowserCache => "Hanya cache media/skrip; password & bookmark tidak disentuh",
+            CleanCategory::ShaderCache => "Cache kompilasi shader game/app yang dibuat ulang otomatis",
+            CleanCategory::CrashDumps => "Log crash lama (.dmp) & arsip laporan error Windows",
             CleanCategory::WinTemp => "Folder temp sistem (file butuh admin dilewati otomatis)",
             CleanCategory::WuCache => "Sisa unduhan Windows Update",
             CleanCategory::RecycleBin => "Hapus permanen isi tong sampah (tidak dicentang bawaan)",
         }
     }
 
+    pub fn folder(self) -> Option<PathBuf> {
+        let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+        match self {
+            CleanCategory::UserTemp => Some(std::env::temp_dir()),
+            CleanCategory::ThumbCache => local.map(|l| l.join("Microsoft").join("Windows").join("Explorer")),
+            CleanCategory::BrowserCache => local.map(|l| l.join("Google").join("Chrome").join("User Data")),
+            CleanCategory::ShaderCache => local.map(|l| l.join("D3DSCache")),
+            CleanCategory::CrashDumps => local.map(|l| l.join("CrashDumps")),
+            CleanCategory::WinTemp => Some(PathBuf::from(r"C:\Windows\Temp")),
+            CleanCategory::WuCache => Some(PathBuf::from(r"C:\Windows\SoftwareDistribution\Download")),
+            CleanCategory::RecycleBin => None,
+        }
+    }
+
     pub fn default_checked(self) -> bool {
-        matches!(self, CleanCategory::UserTemp | CleanCategory::ThumbCache)
+        matches!(
+            self,
+            CleanCategory::UserTemp | CleanCategory::ThumbCache | CleanCategory::CrashDumps
+        )
     }
 }
 
@@ -282,7 +307,28 @@ fn recycle_bin_stats() -> (u64, u64) {
     }
 }
 
-/// Scans all 6 safe cleanup categories (strictly read-only).
+fn shader_cache_dirs() -> Vec<PathBuf> {
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else { return Vec::new() };
+    let l = PathBuf::from(local);
+    [l.join("D3DSCache"), l.join("NVIDIA").join("DXCache")]
+        .into_iter()
+        .filter(|p| p.is_dir())
+        .collect()
+}
+
+fn crash_dump_dirs() -> Vec<PathBuf> {
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else { return Vec::new() };
+    let l = PathBuf::from(local);
+    [
+        l.join("CrashDumps"),
+        l.join("Microsoft").join("Windows").join("WER").join("ReportArchive"),
+    ]
+    .into_iter()
+    .filter(|p| p.is_dir())
+    .collect()
+}
+
+/// Scans all 8 safe cleanup categories (strictly read-only).
 pub fn scan_categories() -> Vec<CleanCatInfo> {
     let (ut_b, ut_n) = dir_stats_limited(&std::env::temp_dir(), MAX_CLEAN_WALK);
     let thumbs = thumb_cache_files();
@@ -295,6 +341,20 @@ pub fn scan_categories() -> Vec<CleanCatInfo> {
         br_b = br_b.saturating_add(b);
         br_n = br_n.saturating_add(n);
     }
+    let mut sh_b = 0u64;
+    let mut sh_n = 0u64;
+    for d in shader_cache_dirs() {
+        let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
+        sh_b = sh_b.saturating_add(b);
+        sh_n = sh_n.saturating_add(n);
+    }
+    let mut cr_b = 0u64;
+    let mut cr_n = 0u64;
+    for d in crash_dump_dirs() {
+        let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
+        cr_b = cr_b.saturating_add(b);
+        cr_n = cr_n.saturating_add(n);
+    }
     let (wt_b, wt_n) = dir_stats_limited(Path::new(r"C:\Windows\Temp"), MAX_CLEAN_WALK / 2);
     let (wu_b, wu_n) = dir_stats_limited(Path::new(r"C:\Windows\SoftwareDistribution\Download"), MAX_CLEAN_WALK / 2);
     let (rb_b, rb_n) = recycle_bin_stats();
@@ -303,6 +363,8 @@ pub fn scan_categories() -> Vec<CleanCatInfo> {
         CleanCatInfo { cat: CleanCategory::UserTemp, bytes: ut_b, items: ut_n },
         CleanCatInfo { cat: CleanCategory::ThumbCache, bytes: th_b, items: th_n },
         CleanCatInfo { cat: CleanCategory::BrowserCache, bytes: br_b, items: br_n },
+        CleanCatInfo { cat: CleanCategory::ShaderCache, bytes: sh_b, items: sh_n },
+        CleanCatInfo { cat: CleanCategory::CrashDumps, bytes: cr_b, items: cr_n },
         CleanCatInfo { cat: CleanCategory::WinTemp, bytes: wt_b, items: wt_n },
         CleanCatInfo { cat: CleanCategory::WuCache, bytes: wu_b, items: wu_n },
         CleanCatInfo { cat: CleanCategory::RecycleBin, bytes: rb_b, items: rb_n },
@@ -336,6 +398,22 @@ pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> Cle
             }
             CleanCategory::BrowserCache => {
                 for d in browser_cache_dirs() {
+                    let r = super::junk::clean_dir_safe(&d);
+                    sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
+                    sum.removed_files += r.removed_files;
+                    sum.skipped_files += r.skipped_files;
+                }
+            }
+            CleanCategory::ShaderCache => {
+                for d in shader_cache_dirs() {
+                    let r = super::junk::clean_dir_safe(&d);
+                    sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
+                    sum.removed_files += r.removed_files;
+                    sum.skipped_files += r.skipped_files;
+                }
+            }
+            CleanCategory::CrashDumps => {
+                for d in crash_dump_dirs() {
                     let r = super::junk::clean_dir_safe(&d);
                     sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
                     sum.removed_files += r.removed_files;

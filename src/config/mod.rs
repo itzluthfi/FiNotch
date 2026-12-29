@@ -351,7 +351,12 @@ impl Theme {
 
 /// Every tab, in the usual order.
 pub const PANELS: [&str; 15] = [
-    "music", "search", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
+    "music", "search", "ai", "widgets", "calendar", "todo", "notes", "screentime", "tools", "shelf", "clipboard", "taskmgr", "notifications", "controls", "wallpapers",
+];
+
+/// Default 14 visible tabs grouped by domain (`wallpapers` remains toggleable in Settings -> Tabs).
+pub const DEFAULT_PANELS: [&str; 14] = [
+    "music", "search", "ai", "widgets", "calendar", "todo", "notes", "screentime", "tools", "shelf", "clipboard", "taskmgr", "notifications", "controls",
 ];
 
 /// Which tabs there were when `panels` was written.
@@ -1084,7 +1089,7 @@ impl Default for Config {
             island: IslandCfg::default(),
             theme: "glass".into(),
             themes: BTreeMap::new(),
-            panels: PANELS.map(String::from).to_vec(),
+            panels: DEFAULT_PANELS.map(String::from).to_vec(),
             panels_version: 0,
             popups: PopupsCfg::default(),
             music: MusicCfg::default(),
@@ -1470,7 +1475,7 @@ speed = \"quick\"
     #[test]
     fn empty_text_gives_defaults() {
         let c = parse("").unwrap();
-        assert_eq!(c.panels, PANELS);
+        assert_eq!(c.panels, DEFAULT_PANELS);
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
@@ -1481,8 +1486,8 @@ speed = \"quick\"
     #[test]
     fn new_tabs_join_an_older_list_once() {
         let panels = |text: &str| parse(text).unwrap().panels;
-        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["controls", "calendar", "todo", "notes", "shelf", "screentime", "clipboard"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "todo", "notes", "tools", "shelf", "screentime"]);
+        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["controls", "calendar", "todo", "notes", "screentime", "shelf", "clipboard"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "todo", "notes", "screentime", "tools", "shelf"]);
         assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "todo", "tools"]);
         assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "tools"]);
     }

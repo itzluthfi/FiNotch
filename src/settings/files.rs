@@ -65,6 +65,7 @@ pub enum FilesHit {
     CopyPath(String),
     ScanJunk,
     ToggleCat(CleanCategory),
+    SelectAllCats(bool),
     CleanSelected,
     AnalyzeMode(AnalyzeMode),
     RunAnalyze,
@@ -291,6 +292,14 @@ impl FilesState {
                 }
                 false
             }
+            FilesHit::SelectAllCats(all) => {
+                self.checked_cats = if all {
+                    CleanCategory::ALL.to_vec()
+                } else {
+                    Vec::new()
+                };
+                false
+            }
             FilesHit::CleanSelected => {
                 self.start_clean();
                 true
@@ -425,11 +434,11 @@ impl FilesState {
                 let rows_h = if n == 0 { 96.0 } else { n as f32 * 44.0 };
                 220.0 + rows_h
             }
-            SubTab::Cleaner => 640.0,
+            SubTab::Cleaner => 778.0,
             SubTab::Analyzer => {
                 let n = g.as_ref().map_or(0, |s| s.analyze_results.len()).min(30);
                 let rows_h = if n == 0 { 96.0 } else { n as f32 * 42.0 };
-                290.0 + rows_h
+                340.0 + rows_h
             }
         }
     }
@@ -723,12 +732,24 @@ impl FilesState {
             p.text(&format!("Membersihkan kategori terpilih… {pct}%"), RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: accent, ..TextStyle::default() });
             self.draw_sweep(p, x + 14.0, y + 72.0, w - 28.0, phase);
         } else if snap.scanning_junk {
-            p.text("Memindai ukuran sampah aman di 6 kategori…", RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: accent, ..TextStyle::default() });
+            p.text("Memindai ukuran sampah aman di 8 kategori…", RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: accent, ..TextStyle::default() });
             self.draw_sweep(p, x + 14.0, y + 72.0, w - 28.0, phase);
         } else {
             p.text("Centang kategori yang ingin dibersihkan. Tidak ada file yang dihapus otomatis tanpa pilihanmu.", RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: faint(0x98), ..TextStyle::default() });
         }
-        y += 92.0;
+        y += 88.0;
+
+        // Quick Select All / Clear pills
+        let quick_st = TextStyle { size: 10.5, weight: 600, align: Align::Center, ..TextStyle::default() };
+        let sel_all_r = RectF { x, y, w: 86.0, h: 22.0 };
+        p.round_rect(sel_all_r, 6.0, lit(0x14, ptr.look(sel_all_r)));
+        p.text("Pilih Semua", sel_all_r, &TextStyle { color: ink(), ..quick_st });
+        hits.push((sel_all_r, FilesHit::SelectAllCats(true)));
+        let clr_all_r = RectF { x: x + 92.0, y, w: 82.0, h: 22.0 };
+        p.round_rect(clr_all_r, 6.0, lit(0x14, ptr.look(clr_all_r)));
+        p.text("Kosongkan", clr_all_r, &TextStyle { color: faint(0xB8), ..quick_st });
+        hits.push((clr_all_r, FilesHit::SelectAllCats(false)));
+        y += 30.0;
 
         // Interactive category checklist
         let mut selected_bytes = 0u64;
@@ -760,9 +781,16 @@ impl FilesState {
             p.text(cat.desc(), RectF { x: row.x + 46.0, y: row.y + 27.0, w: w - 190.0, h: 16.0 }, &TextStyle { size: 10.5, color: faint(0x98), ellipsis: true, ..TextStyle::default() });
 
             let size_lbl = if snap.scanning_junk { "…".into() } else { format_bytes(bytes) };
-            p.text(&size_lbl, RectF { x: row.x + w - 134.0, y: row.y + 9.0, w: 120.0, h: 18.0 }, &TextStyle { size: 13.0, weight: 700, mono: true, align: Align::Right, color: if checked { accent } else { ink() }, ..TextStyle::default() });
+            let inspect_offset = if cat.folder().is_some() { 54.0 } else { 0.0 };
+            if let Some(dir) = cat.folder() {
+                let fold_r = RectF { x: row.x + w - 58.0, y: row.y + 15.0, w: 46.0, h: 22.0 };
+                p.round_rect(fold_r, 6.0, lit(0x16, ptr.look(fold_r)));
+                p.text("Buka", fold_r, &TextStyle { size: 10.0, weight: 600, align: Align::Center, color: SKY, ..TextStyle::default() });
+                hits.push((fold_r, FilesHit::ShowFolder(dir.to_string_lossy().to_string())));
+            }
+            p.text(&size_lbl, RectF { x: row.x + w - 134.0 - inspect_offset, y: row.y + 9.0, w: 120.0, h: 18.0 }, &TextStyle { size: 13.0, weight: 700, mono: true, align: Align::Right, color: if checked { accent } else { ink() }, ..TextStyle::default() });
             let item_lbl = if snap.scanning_junk { "memindai".into() } else { format!("{items} item") };
-            p.text(&item_lbl, RectF { x: row.x + w - 134.0, y: row.y + 28.0, w: 120.0, h: 15.0 }, &TextStyle { size: 10.0, align: Align::Right, color: faint(0x88), ..TextStyle::default() });
+            p.text(&item_lbl, RectF { x: row.x + w - 134.0 - inspect_offset, y: row.y + 28.0, w: 120.0, h: 15.0 }, &TextStyle { size: 10.0, align: Align::Right, color: faint(0x88), ..TextStyle::default() });
 
             hits.push((row, FilesHit::ToggleCat(cat)));
             y += 60.0;
@@ -802,24 +830,61 @@ impl FilesState {
         hits: &mut Vec<(RectF, FilesHit)>,
     ) {
         let accent = p.theme.accent;
-        // Health & Drives summary strip (reuses existing cached health module!)
+        // Rich 2-column Health Cards: Battery Health (icon + bar + mWh/cycles) & SSD/Disk Health!
         let health = crate::controls::health::read_cached();
-        let health_box = RectF { x, y, w, h: 52.0 };
-        p.round_rect(health_box, 10.0, faint(0x0E));
-        let bat_txt = health.battery.as_ref().map_or("Baterai: —".into(), |b| format!("Baterai Health: {}%", b.health_pct));
-        let disk_txt = if health.disks.is_empty() {
-            "SSD/Disk: —".into()
-        } else {
-            health
-                .disks
-                .iter()
-                .map(|d| format!("{}: {}", d.name.split_whitespace().next().unwrap_or("Disk"), d.status))
-                .collect::<Vec<_>>()
-                .join("  ·  ")
+        let half = (w - 10.0) / 2.0;
+        let card_h = 84.0;
+
+        // Left card: Battery Health
+        let bc_r = RectF { x, y, w: half, h: card_h };
+        p.round_rect(bc_r, 12.0, faint(0x10));
+        p.round_rect_stroke(bc_r, 12.0, 1.0, faint(0x1A));
+        let bat_pct = health.battery.as_ref().map(|b| b.health_pct);
+        let bat_color = match bat_pct {
+            Some(v) if v >= 80 => GREEN,
+            Some(v) if v >= 60 => AMBER,
+            Some(_) => RED,
+            None => faint(0x90),
         };
-        p.text(&bat_txt, RectF { x: x + 14.0, y: y + 8.0, w: w * 0.4, h: 18.0 }, &TextStyle { size: 12.0, weight: 600, color: GREEN, ..TextStyle::default() });
-        p.text(&disk_txt, RectF { x: x + 14.0, y: y + 27.0, w: w - 28.0, h: 16.0 }, &TextStyle { size: 11.0, color: faint(0xB8), ellipsis: true, ..TextStyle::default() });
-        y += 64.0;
+        let bicon_box = RectF { x: bc_r.x + 12.0, y: bc_r.y + 12.0, w: 32.0, h: 32.0 };
+        p.round_rect(bicon_box, 9.0, Rgba(bat_color.0, bat_color.1, bat_color.2, 0x24));
+        p.icon('\u{E83F}', bicon_box, 16.0, bat_color);
+        p.text("Battery Health", RectF { x: bc_r.x + 52.0, y: bc_r.y + 12.0, w: half - 120.0, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
+        let bat_val = bat_pct.map_or("—".into(), |v| format!("{v}%"));
+        p.text(&bat_val, RectF { x: bc_r.x + half - 68.0, y: bc_r.y + 10.0, w: 56.0, h: 22.0 }, &TextStyle { size: 16.0, weight: 700, mono: true, align: Align::Right, color: bat_color, ..TextStyle::default() });
+        let bat_sub = health.battery.as_ref().map_or("Desktop / tidak terdeteksi".into(), |b| {
+            let cyc = b.cycle_count.map_or(String::new(), |c| format!(" · {c} siklus"));
+            format!("{} / {} mWh{cyc}", b.full_mwh, b.design_mwh)
+        });
+        p.text(&bat_sub, RectF { x: bc_r.x + 52.0, y: bc_r.y + 29.0, w: half - 64.0, h: 15.0 }, &TextStyle { size: 10.0, color: faint(0xA8), ellipsis: true, ..TextStyle::default() });
+        let bbar = RectF { x: bc_r.x + 12.0, y: bc_r.y + 58.0, w: half - 24.0, h: 8.0 };
+        p.round_rect(bbar, 4.0, faint(0x1C));
+        if let Some(v) = bat_pct {
+            p.round_rect(RectF { w: (bbar.w * (v as f32 / 100.0)).max(6.0), ..bbar }, 4.0, bat_color);
+        }
+
+        // Right card: SSD / Disk Health
+        let dc_r = RectF { x: x + half + 10.0, y, w: half, h: card_h };
+        p.round_rect(dc_r, 12.0, faint(0x10));
+        p.round_rect_stroke(dc_r, 12.0, 1.0, faint(0x1A));
+        let dicon_box = RectF { x: dc_r.x + 12.0, y: dc_r.y + 12.0, w: 32.0, h: 32.0 };
+        p.round_rect(dicon_box, 9.0, Rgba(SKY.0, SKY.1, SKY.2, 0x24));
+        p.icon('\u{EDA2}', dicon_box, 16.0, SKY);
+        p.text("SSD & Disk Health", RectF { x: dc_r.x + 52.0, y: dc_r.y + 12.0, w: half - 64.0, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
+        if health.disks.is_empty() {
+            p.text("Tidak ada info SMART", RectF { x: dc_r.x + 52.0, y: dc_r.y + 30.0, w: half - 64.0, h: 16.0 }, &TextStyle { size: 10.5, color: faint(0x98), ..TextStyle::default() });
+        } else {
+            for (di, d) in health.disks.iter().take(2).enumerate() {
+                let dy = dc_r.y + 36.0 + di as f32 * 21.0;
+                let ok = d.status.eq_ignore_ascii_case("Healthy");
+                let sc = if ok { GREEN } else { AMBER };
+                p.circle(dc_r.x + 18.0, dy + 8.0, 3.5, sc);
+                let nm = d.name.chars().take(24).collect::<String>();
+                p.text(&nm, RectF { x: dc_r.x + 28.0, y: dy, w: half - 102.0, h: 16.0 }, &TextStyle { size: 10.5, color: ink(), ellipsis: true, ..TextStyle::default() });
+                p.text(d.status, RectF { x: dc_r.x + half - 76.0, y: dy, w: 64.0, h: 16.0 }, &TextStyle { size: 10.5, weight: 700, align: Align::Right, color: sc, ..TextStyle::default() });
+            }
+        }
+        y += card_h + 14.0;
 
         // Mode switcher + drive toggles + Scan button
         let mut cx = x;

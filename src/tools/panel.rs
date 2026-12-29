@@ -225,8 +225,8 @@ impl ToolsPanel {
         button(p, RectF { x: inner.x + w + GAP, y, w, h: BUTTON_H }, Some(GLYPH_SCREEN), tr("Screen"), ToolAction::Screen, hits);
         let y2 = y + BUTTON_H + 6.0;
         let chip_h = 24.0;
-        button(p, RectF { x: inner.x, y: y2, w, h: chip_h }, Some(GLYPH_OCR), "OCR", ToolAction::Ocr, hits);
-        button(p, RectF { x: inner.x + w + GAP, y: y2, w, h: chip_h }, Some(GLYPH_PICK), "HEX", ToolAction::ColorPick, hits);
+        button(p, RectF { x: inner.x, y: y2, w, h: chip_h }, Some(GLYPH_OCR), "Salin Teks", ToolAction::Ocr, hits);
+        button(p, RectF { x: inner.x + w + GAP, y: y2, w, h: chip_h }, Some(GLYPH_PICK), "Ambil Warna", ToolAction::ColorPick, hits);
         let row = RectF { y: y2 + chip_h + 8.0, h: (inner.y + inner.h - y2 - chip_h - 8.0).max(0.0), ..inner };
         if self.shots.is_empty() {
             let st = TextStyle { size: 12.0, align: Align::Center, ..st };
@@ -378,34 +378,11 @@ impl Panel for ToolsPanel {
             ToolAction::Area => ctx.tx.send(AppEvent::Screenshot { whole: false }),
             ToolAction::Screen => ctx.tx.send(AppEvent::Screenshot { whole: true }),
             ToolAction::Ocr => {
-                let tx = ctx.tx.clone();
-                crate::net::spawn("ocr", move || {
-                    let msg = match capture::grab(capture::whole()).and_then(|s| super::ocr::recognize(&s)) {
-                        Ok(raw) => {
-                            let text = super::ocr::normalize_text(&raw);
-                            if text.is_empty() {
-                                crate::mcp::McpCommand::Notify { title: "OCR".into(), body: "No text found".into() }
-                            } else {
-                                super::ocr::copy_to_clipboard(&text);
-                                let preview: String = text.chars().take(90).collect();
-                                crate::mcp::McpCommand::Notify { title: "OCR".into(), body: preview }
-                            }
-                        }
-                        Err(e) => crate::mcp::McpCommand::Notify { title: "OCR".into(), body: e.to_string() },
-                    };
-                    tx.send(AppEvent::Mcp(msg));
-                });
+                ctx.tx.send(AppEvent::OcrArea);
             }
             ToolAction::ColorPick => {
-                if let Some(rgb) = super::colorpick::sample_cursor() {
-                    let hex = rgb.hex();
-                    super::ocr::copy_to_clipboard(&hex);
-                    self.popups.push(PopupKind::Note {
-                        glyph: GLYPH_PICK,
-                        title: hex,
-                        detail: format!("{} · {}", rgb.css_rgb(), rgb.css_hsl()),
-                    });
-                }
+                ctx.tx.send(AppEvent::CloseIsland);
+                super::colorpick::start_interactive(ctx.tx.clone());
             }
             ToolAction::OpenShot(i) => {
                 if let Some((file, ..)) = self.shots.get(*i) {

@@ -964,7 +964,7 @@ mod tests {
     #[test]
     fn panels_switch_back_on_in_their_usual_place() {
         let cur = ["music", "clipboard"].map(String::from);
-        assert_eq!(toggle_panel(&cur, "taskmgr", true), ["music", "taskmgr", "clipboard"]);
+        assert_eq!(toggle_panel(&cur, "taskmgr", true), ["music", "clipboard", "taskmgr"]);
         assert_eq!(toggle_panel(&cur, "music", false), ["clipboard"]);
         assert_eq!(toggle_panel(&cur, "music", true), ["music", "clipboard"]);
     }

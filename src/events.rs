@@ -111,6 +111,8 @@ pub enum AppEvent {
     /// Take a screenshot once the island is out of the way: of the whole
     /// screen, or of what is picked.
     Screenshot { whole: bool },
+    /// Drag-select an area on screen once the island closes, then run offline OCR.
+    OcrArea,
     /// The open tab is done (something was opened from it).
     CloseIsland,
     /// What looking for an update has found.

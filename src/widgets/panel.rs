@@ -6,7 +6,7 @@ use windows::Foundation::Numerics::Vector2;
 use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::UI::WindowsAndMessaging::MB_ICONINFORMATION;
 
-use super::drives::{self, Drive, LINE_H};
+use super::drives::{self, Drive};
 use super::sky::{self, Sky};
 use super::timer::{self, PomoPhase, State, Timer, TimerMode, left_text, now_ms};
 use super::water::{self, WaterLog};
@@ -305,66 +305,46 @@ impl WidgetsPanel {
     }
 
     fn draw_drives(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+        // Pure Daily & Focus tile: full 5-time Islamic prayer schedule + Water intake.
+        // Drives & Disk Cleaner now live in Task Manager (System & Disk hub).
         let theme = p.theme.clone();
         p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
         let inner = r.inset(PAD);
         let head = RectF { h: 18.0, ..inner };
-        let right = TextStyle { align: Align::Right, ..style(11.0, 400, theme.subtext) };
-        p.text(tr("Drives"), head, &style(12.5, 600, theme.text));
-        hits.push(HitRegion { rect: RectF { w: 68.0, ..head }, action: Action::Widget(WidgetAction::OpenFileDisk), drag: false });
-        let inner = RectF { y: inner.y + DRIVES_HEAD, h: (inner.h - DRIVES_HEAD - 48.0).max(0.0), ..inner };
-        let cells = drives::cells(self.drives.len(), inner);
-        let left_out = self.drives.len() - cells.len();
-        let junk_st = self.junk.lock().map(|g| g.clone()).unwrap_or_default();
-        let (pill_lbl, pill_c, pill_bg) = match &junk_st {
-            JunkUi::Idle => ("Scan".to_string(), theme.subtext, faint(theme.text, BUTTON_ALPHA)),
-            JunkUi::Scanning => ("Scan…".to_string(), theme.accent, faint(theme.accent, 0x24)),
-            JunkUi::Ready { total, .. } => (format!("Clean {total}"), theme.accent, faint(theme.accent, 0x2E)),
-            JunkUi::Cleaning => ("Clean…".to_string(), theme.accent, faint(theme.accent, 0x24)),
-            JunkUi::Done(msg) => (msg.clone(), Rgba(0x22, 0xC5, 0x5E, 0xFF), Rgba(0x22, 0xC5, 0x5E, 0x24)),
-        };
-        if left_out == 0 {
-            let pst = TextStyle { align: Align::Center, ..style(9.5, 600, pill_c) };
-            let pw = (p.text_width(&pill_lbl, &pst).ceil() + 14.0).clamp(42.0, (inner.w - 48.0).max(42.0));
-            let pr = RectF { x: head.x + head.w - pw, y: head.y - 1.0, w: pw, h: 18.0 };
-            p.round_rect(pr, 9.0, pill_bg);
-            p.text(&pill_lbl, pr, &TextStyle { ellipsis: true, ..pst });
-            hits.push(HitRegion { rect: pr, action: Action::Widget(WidgetAction::JunkAction), drag: false });
-        } else {
-            p.text(&trf("+{} more", &[&left_out]), head, &right);
-        }
-        for (d, cell) in self.drives.iter().zip(&cells) {
-            let wide = cell.w == inner.w;
-            let card = drives::card(*cell);
-            p.round_rect(card, CARD_RADIUS, faint(theme.text, BUTTON_ALPHA));
-            hits.push(HitRegion { rect: card, action: Action::Widget(WidgetAction::OpenDrive(d.letter)), drag: false });
-            let side = if wide { CARD_SIDE } else { CARD_SIDE_NARROW };
-            let top = card.y + (card.h - LINE_H) / 2.0;
-            let line = RectF { x: card.x + side, y: top, w: card.w - 2.0 * side, h: 16.0 };
-            let name = if wide { trf("Drive {}", &[&d.letter]) } else { d.letter.to_string() };
-            let free = if wide { trf("{} free", &[&d.free]) } else { d.free.clone() };
-            p.text(&name, line, &style(11.5, 400, theme.text));
-            p.text(&free, line, &right);
-            p.progress(RectF { y: top + LINE_H - 6.0, h: 4.0, ..line }, d.value, theme.accent);
-        }
-
-        // Compact Prayer + Water mini cards matching exact drive-card tokens.
-        let strip_y = r.y + r.h - PAD - 40.0;
-        let strip_w = (inner.w - 6.0) / 2.0;
-        let prayer_card = RectF { x: inner.x, y: strip_y, w: strip_w, h: 40.0 };
-        p.round_rect(prayer_card, CARD_RADIUS, faint(theme.text, BUTTON_ALPHA));
         let now_local = chrono::Local::now();
         let mins = (chrono::Timelike::hour(&now_local) * 60 + chrono::Timelike::minute(&now_local)) as u16;
         let city = crate::prayer::find_city(&self.place).unwrap_or(crate::prayer::CITIES_ID[0]);
         let pt = crate::prayer::calculate(now_local.date_naive(), city.lat, city.lon, city.tz_hours, crate::prayer::Method::KemenagRi);
-        let (p_name, p_at, _) = pt.next_after(mins);
-        p.text(p_name, RectF { x: prayer_card.x + 8.0, y: prayer_card.y + 4.0, w: prayer_card.w - 16.0, h: 14.0 }, &style(9.5, 600, theme.subtext));
-        p.text(&crate::prayer::format_hhmm(p_at), RectF { x: prayer_card.x + 8.0, y: prayer_card.y + 18.0, w: prayer_card.w - 16.0, h: 18.0 }, &TextStyle { mono: true, ..style(12.5, 700, theme.text) });
+        let (next_name, _, _) = pt.next_after(mins);
 
-        let water_card = RectF { x: inner.x + strip_w + 6.0, y: strip_y, w: strip_w, h: 40.0 };
+        p.text("Shalat", head, &style(12.5, 600, theme.text));
+        p.text(city.name, head, &TextStyle { align: Align::Right, ellipsis: true, ..style(10.0, 400, theme.subtext) });
+
+        let list_top = inner.y + 22.0;
+        let water_h = 34.0;
+        let list_h = (inner.h - 22.0 - water_h - 6.0).max(50.0);
+        let row_h = list_h / 5.0;
+        for (idx, (name, at)) in pt.as_list().into_iter().enumerate() {
+            let is_next = name == next_name;
+            let rr = RectF { x: inner.x, y: list_top + idx as f32 * row_h, w: inner.w, h: row_h - 1.0 };
+            if is_next {
+                p.round_rect(rr, 6.0, faint(theme.accent, 0x26));
+            }
+            let fg = if is_next { theme.accent } else { theme.text };
+            let sub = if is_next { theme.accent } else { theme.subtext };
+            p.text(name, RectF { x: rr.x + 6.0, w: rr.w * 0.56, ..rr }, &style(10.5, if is_next { 700 } else { 500 }, sub));
+            p.text(
+                &crate::prayer::format_hhmm(at),
+                RectF { x: rr.x + rr.w * 0.52, w: rr.w * 0.48 - 6.0, ..rr },
+                &TextStyle { mono: true, align: Align::Right, ..style(10.5, if is_next { 700 } else { 500 }, fg) },
+            );
+        }
+
+        // Spacious bottom Water intake pill (+250 ml tap + target bar).
+        let water_card = RectF { x: inner.x, y: r.y + r.h - PAD - water_h, w: inner.w, h: water_h };
         p.round_rect(water_card, CARD_RADIUS, faint(theme.text, BUTTON_ALPHA));
-        p.text(&format!("+250 · {}", self.water.cups()), RectF { x: water_card.x + 8.0, y: water_card.y + 6.0, w: water_card.w - 16.0, h: 16.0 }, &style(10.5, 600, theme.text));
-        p.progress(RectF { x: water_card.x + 8.0, y: water_card.y + 27.0, w: water_card.w - 16.0, h: 4.0 }, self.water.fraction(), theme.accent);
+        p.text(&format!("Air  +250 · {}/8", self.water.cups()), RectF { x: water_card.x + 9.0, y: water_card.y + 4.0, w: water_card.w - 18.0, h: 15.0 }, &style(10.5, 600, theme.text));
+        p.progress(RectF { x: water_card.x + 9.0, y: water_card.y + 23.0, w: water_card.w - 18.0, h: 4.0 }, self.water.fraction(), theme.accent);
         hits.push(HitRegion { rect: water_card, action: Action::Widget(WidgetAction::AddWater), drag: false });
     }
 
@@ -712,15 +692,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_drive_shown_has_a_card_that_opens_it() {
-        for n in [1usize, 4, 8] {
-            let mut w = WidgetsPanel::new();
-            w.drives = (0..n).map(|i| Drive { letter: char::from(b'C' + i as u8), free: "812 GB".into(), total: "1.0 TB".into(), value: 0.5 }).collect();
-            let mut hits = Vec::new();
-            crate::ui::painter::shot::take(&format!("drives-{n}"), 528, 202, |p| w.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 }, &mut hits));
-            let opens: Vec<char> = hits.iter().filter_map(|h| if let Action::Widget(WidgetAction::OpenDrive(c)) = h.action { Some(c) } else { None }).collect();
-            assert_eq!(opens, w.drives.iter().map(|d| d.letter).collect::<Vec<_>>());
-        }
+    fn prayer_and_water_tile_renders_cleanly() {
+        let mut w = WidgetsPanel::new();
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("widgets-daily", 528, 202, |p| w.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 }, &mut hits));
+        assert!(hits.iter().any(|h| matches!(h.action, Action::Widget(WidgetAction::AddWater))));
+        assert!(!hits.iter().any(|h| matches!(h.action, Action::Widget(WidgetAction::OpenDrive(_)))));
     }
 
     #[test]

@@ -340,6 +340,7 @@ pub struct App {
     picker: Option<Picker>,
     /// The screenshot waiting for the island to close is of the whole screen.
     shot_whole: bool,
+    shot_ocr: bool,
     /// The wallpaper section a new picture comes from every day.
     daily_from: Option<crate::wallpaper::sources::Section>,
     /// The calendar was opened for want of music, not picked.
@@ -749,6 +750,7 @@ impl App {
             preview: None,
             picker: None,
             shot_whole: false,
+            shot_ocr: false,
             daily_from: None,
             stood_in: false,
             tray,
@@ -932,7 +934,38 @@ impl App {
         let Some(end) = p.on_signal(s, lparam, &self.dev, &self.text, self.cfg.current.active_theme()) else { return };
         self.picker = None;
         if let Picked::Part(shot) = end {
-            capture::save(shot, self.tx.clone());
+            if std::mem::take(&mut self.shot_ocr) {
+                let tx = self.tx.clone();
+                crate::net::spawn("ocr-area", move || {
+                    let msg = match tools::ocr::recognize(&shot) {
+                        Ok(raw) => {
+                            let text = tools::ocr::normalize_text(&raw);
+                            if text.is_empty() {
+                                crate::mcp::McpCommand::Notify {
+                                    title: "Salin Teks (OCR)".into(),
+                                    body: "Tidak ada teks terdeteksi di area itu.".into(),
+                                }
+                            } else {
+                                tools::ocr::copy_to_clipboard(&text);
+                                let preview: String = text.chars().take(90).collect();
+                                crate::mcp::McpCommand::Notify {
+                                    title: "Teks disalin ✓".into(),
+                                    body: preview,
+                                }
+                            }
+                        }
+                        Err(e) => crate::mcp::McpCommand::Notify {
+                            title: "OCR gagal".into(),
+                            body: format!("Cek paket bahasa OCR Windows ({e})"),
+                        },
+                    };
+                    tx.send(AppEvent::Mcp(msg));
+                });
+            } else {
+                capture::save(shot, self.tx.clone());
+            }
+        } else {
+            self.shot_ocr = false;
         }
     }
 
@@ -1934,6 +1967,15 @@ impl App {
             AppEvent::Screenshot { whole } => {
                 self.collapse();
                 self.shot_whole = whole;
+                self.shot_ocr = false;
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_SHOT, SHOT_WAIT_MS, None);
+                }
+            }
+            AppEvent::OcrArea => {
+                self.collapse();
+                self.shot_whole = false;
+                self.shot_ocr = true;
                 unsafe {
                     SetTimer(Some(self.hwnd()), TIMER_SHOT, SHOT_WAIT_MS, None);
                 }

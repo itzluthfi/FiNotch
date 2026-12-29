@@ -17,7 +17,7 @@ use crate::render::image::exe_icon;
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TaskAction {
@@ -29,6 +29,10 @@ pub enum TaskAction {
     OpenTaskManager,
     /// The search box was clicked.
     Find,
+    /// Open a logical drive in File Explorer.
+    OpenDrive(char),
+    /// Open FiNotch Settings straight to File & Disk Cleaner.
+    OpenCleaner,
 }
 
 pub const MIB: u64 = 1024 * 1024;
@@ -226,7 +230,7 @@ impl TaskPanel {
             }
             TaskAction::Cancel => self.end = end_step(&self.end, EndEvent::Cancel, now),
             TaskAction::OpenTaskManager => endtask::open_task_manager(),
-            TaskAction::Find => {}
+            TaskAction::Find | TaskAction::OpenDrive(_) | TaskAction::OpenCleaner => {}
         }
     }
 
@@ -428,7 +432,49 @@ impl Panel for TaskPanel {
             let r = RectF { x: area.x + i as f32 * (tw + GAP), y: area.y, w: tw, h: TILE_H };
             draw_tile(p, r, t);
         }
-        let head = RectF { x: area.x, y: area.y + TILE_H + GAP, w: area.w, h: LIST_HEAD_H };
+        // Compact Drives + Cleaner strip unifying all PC hardware & storage inside Task Manager.
+        let drives_y = area.y + TILE_H + 5.0;
+        let drives_h = 22.0;
+        let drive_list = crate::widgets::drives::read();
+        let clean_w = 78.0;
+        let bat_pct = crate::controls::health::cached_battery_pct();
+        if bat_pct.is_none() {
+            crate::controls::health::ensure_warm_async();
+        }
+        let bat_w = if bat_pct.is_some() { 70.0 } else { 0.0 };
+        let bat_gap = if bat_w > 0.0 { 5.0 } else { 0.0 };
+        let clean_r = RectF { x: area.x + area.w - clean_w, y: drives_y, w: clean_w, h: drives_h };
+        p.round_rect(clean_r, 7.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x26));
+        p.round_rect_stroke(clean_r, 7.0, 1.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x55));
+        p.text("Cleaner →", clean_r, &TextStyle { size: 10.5, weight: 700, align: Align::Center, color: theme.accent, ..TextStyle::default() });
+        hits.push(HitRegion { rect: clean_r, action: Action::Task(TaskAction::OpenCleaner), drag: false });
+
+        if let Some(pct) = bat_pct {
+            let br = RectF { x: clean_r.x - bat_gap - bat_w, y: drives_y, w: bat_w, h: drives_h };
+            let bc = if pct >= 80 { C_GPU } else if pct >= 60 { C_HOT } else { C_DANGER };
+            p.round_rect(br, 7.0, Rgba(bc.0, bc.1, bc.2, 0x20));
+            p.round_rect_stroke(br, 7.0, 1.0, Rgba(bc.0, bc.1, bc.2, 0x48));
+            p.icon('\u{E83F}', RectF { x: br.x + 5.0, y: br.y, w: 14.0, h: br.h }, 11.0, bc);
+            p.text(&format!("{pct}%"), RectF { x: br.x + 20.0, y: br.y, w: br.w - 24.0, h: br.h }, &TextStyle { size: 10.0, weight: 700, align: Align::Center, color: bc, ..TextStyle::default() });
+            hits.push(HitRegion { rect: br, action: Action::Task(TaskAction::OpenCleaner), drag: false });
+        }
+
+        let shown = drive_list.len().min(4);
+        if shown > 0 {
+            let avail_w = (area.w - clean_w - bat_w - bat_gap - 8.0).max(110.0);
+            let dw = (avail_w - (shown - 1) as f32 * 5.0) / shown as f32;
+            for (di, d) in drive_list.iter().take(shown).enumerate() {
+                let dr = RectF { x: area.x + di as f32 * (dw + 5.0), y: drives_y, w: dw, h: drives_h };
+                p.round_rect(dr, 7.0, faint(theme.text, 0x12));
+                let lbl = format!("{} · {}", trf("Drive {}", &[&d.letter]), trf("{} free", &[&d.free]));
+                let _ = tr("Drives");
+                p.text(&lbl, RectF { x: dr.x + 6.0, y: dr.y, w: dr.w - 12.0, h: dr.h - 4.0 }, &TextStyle { size: 9.8, weight: 600, color: theme.text, ellipsis: true, ..TextStyle::default() });
+                p.progress(RectF { x: dr.x + 6.0, y: dr.y + dr.h - 5.0, w: dr.w - 12.0, h: 2.5 }, d.value, if d.value > 0.88 { C_DANGER } else { theme.accent });
+                hits.push(HitRegion { rect: dr, action: Action::Task(TaskAction::OpenDrive(d.letter)), drag: false });
+            }
+        }
+
+        let head = RectF { x: area.x, y: drives_y + drives_h + 5.0, w: area.w, h: LIST_HEAD_H };
         self.draw_list_head(p, head, hits);
         let top = head.y + LIST_HEAD_H + 2.0;
         if s.apps.is_empty() && !self.find.text.trim().is_empty() {
@@ -458,6 +504,16 @@ impl Panel for TaskPanel {
         match a {
             Action::Task(TaskAction::Find) => {
                 self.find.focus(ctx.hwnd);
+                true
+            }
+            Action::Task(TaskAction::OpenDrive(letter)) => {
+                crate::controls::system::open(&crate::widgets::drives::root(*letter));
+                ctx.tx.send(AppEvent::CloseIsland);
+                true
+            }
+            Action::Task(TaskAction::OpenCleaner) => {
+                crate::settings::window::open_page(ctx.dev, Some("File & Disk"));
+                ctx.tx.send(AppEvent::CloseIsland);
                 true
             }
             Action::Task(t) => {
