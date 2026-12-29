@@ -25,7 +25,6 @@ use crate::ui::painter::{Align, Painter, TextStyle};
 const GREEN: Rgba = Rgba(0x22, 0xC5, 0x5E, 0xFF);
 const AMBER: Rgba = Rgba(0xF5, 0x9E, 0x0B, 0xFF);
 const RED: Rgba = Rgba(0xEF, 0x44, 0x44, 0xFF);
-const SKY: Rgba = Rgba(0x0E, 0xA5, 0xE9, 0xFF);
 
 /// Picks dark ink on light accents (e.g. white Mono/Glass theme) and white on dark accents.
 fn contrast_on(bg: Rgba) -> Rgba {
@@ -123,6 +122,8 @@ pub struct FilesState {
     shared: Arc<Mutex<Shared>>,
     junk_auto_started: bool,
     apps_auto_started: bool,
+    /// Lazy-cached rounded image thumbnails for Explorer search results (capped at 36).
+    thumbs: std::cell::RefCell<std::collections::HashMap<String, Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1>>>,
 }
 
 impl Default for FilesState {
@@ -152,6 +153,7 @@ impl Default for FilesState {
             shared: Arc::new(Mutex::new(Shared::default())),
             junk_auto_started: false,
             apps_auto_started: false,
+            thumbs: std::cell::RefCell::new(std::collections::HashMap::new()),
         }
     }
 }
@@ -446,6 +448,7 @@ impl FilesState {
     pub fn draw(
         &self,
         p: &mut Painter,
+        dev: Option<&crate::render::device::RenderDevice>,
         ptr: &Pointer,
         r: RectF,
         hits: &mut Vec<(RectF, FilesHit)>,
@@ -482,7 +485,7 @@ impl FilesState {
         let phase = (self.anim_start.elapsed().as_secs_f32() * 1.4).fract();
 
         match self.tab {
-            SubTab::Explorer => self.draw_explorer(p, ptr, r.x + INSET, y, full_w, phase, &snap, hits),
+            SubTab::Explorer => self.draw_explorer(p, dev, ptr, r.x + INSET, y, full_w, phase, &snap, hits),
             SubTab::Cleaner => self.draw_cleaner(p, ptr, r.x + INSET, y, full_w, phase, &snap, hits),
             SubTab::Analyzer => self.draw_analyzer(p, ptr, r.x + INSET, y, full_w, phase, &snap, hits),
         }
@@ -529,6 +532,7 @@ impl FilesState {
     fn draw_explorer(
         &self,
         p: &mut Painter,
+        dev: Option<&crate::render::device::RenderDevice>,
         ptr: &Pointer,
         x: f32,
         mut y: f32,
@@ -580,18 +584,15 @@ impl FilesState {
         }
         y += 40.0;
 
-        // Row 2: Extension filter pills + Sort pills
+        // Row 2: Extension filter pills + Sort pills (theme-matched accent, zero hard-coded blue!)
         let mut cx = x;
         let chip_st = TextStyle { size: 11.0, weight: 600, align: Align::Center, ..TextStyle::default() };
         for ext in ExtFilter::ALL {
             let cw = p.text_width(ext.label(), &chip_st).ceil() + 18.0;
             let cr = RectF { x: cx, y, w: cw, h: 24.0 };
             let on = self.ext == ext;
-            p.round_rect(cr, 7.0, if on { Rgba(SKY.0, SKY.1, SKY.2, 0x2C) } else { lit(0x0E, ptr.look(cr)) });
-            if on {
-                p.round_rect_stroke(cr, 7.0, 1.0, Rgba(SKY.0, SKY.1, SKY.2, 0x70));
-            }
-            p.text(ext.label(), cr, &TextStyle { color: if on { SKY } else { faint(0xC0) }, ..chip_st });
+            p.round_rect(cr, 7.0, if on { accent } else { lit(0x0E, ptr.look(cr)) });
+            p.text(ext.label(), cr, &TextStyle { color: if on { contrast_on(accent) } else { faint(0xC0) }, ..chip_st });
             hits.push((cr, FilesHit::Ext(ext)));
             cx += cw + 5.0;
         }
@@ -603,8 +604,11 @@ impl FilesState {
             if sx > cx + 8.0 {
                 let sr = RectF { x: sx, y, w: sw, h: 24.0 };
                 let on = self.sort == sort;
-                p.round_rect(sr, 7.0, if on { Rgba(accent.0, accent.1, accent.2, 0x28) } else { lit(0x0E, ptr.look(sr)) });
-                p.text(sort.label(), sr, &TextStyle { color: if on { accent } else { faint(0xA8) }, ..chip_st });
+                p.round_rect(sr, 7.0, if on { Rgba(accent.0, accent.1, accent.2, 0x26) } else { lit(0x0E, ptr.look(sr)) });
+                if on {
+                    p.round_rect_stroke(sr, 7.0, 1.0, Rgba(accent.0, accent.1, accent.2, 0x62));
+                }
+                p.text(sort.label(), sr, &TextStyle { color: if on { ink() } else { faint(0xA8) }, ..chip_st });
                 hits.push((sr, FilesHit::Sort(sort)));
                 sx -= 4.0;
             }
@@ -654,23 +658,44 @@ impl FilesState {
 
         let btn_st = TextStyle { size: 10.5, weight: 600, align: Align::Center, ..TextStyle::default() };
         for e in snap.search_results.iter().take(80) {
-            let row = RectF { x, y, w, h: 38.0 };
+            let row = RectF { x, y, w, h: 40.0 };
             p.round_rect(row, 8.0, lit(0x0E, ptr.look(row)));
-            // Icon badge
-            let glyph = if e.is_dir { '\u{E8B7}' } else { '\u{E8A5}' };
-            p.icon(glyph, RectF { x: row.x + 8.0, y: row.y, w: 22.0, h: row.h }, 14.0, if e.is_dir { AMBER } else { SKY });
+            // Real image thumbnail preview (lazy-decoded) OR extension-matched icon badge!
+            let icon_box = RectF { x: row.x + 8.0, y: row.y + 5.0, w: 30.0, h: 30.0 };
+            let ext_low = std::path::Path::new(&e.path).extension().and_then(|s| s.to_str()).map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+            let is_img = !e.is_dir && matches!(ext_low.as_str(), "png" | "jpg" | "jpeg" | "webp" | "bmp" | "gif");
+            let mut drew_thumb = false;
+            if is_img {
+                if let Some(dev) = dev {
+                    if let Ok(mut cache) = self.thumbs.try_borrow_mut() {
+                        if !cache.contains_key(&e.path) && cache.len() < 36 {
+                            let bmp = std::fs::read(&e.path).ok().and_then(|b| crate::render::image::decode_art(dev, &b, 96).ok()).map(|a| a.bitmap);
+                            cache.insert(e.path.clone(), bmp);
+                        }
+                        if let Some(Some(bmp)) = cache.get(&e.path) {
+                            p.image(bmp, icon_box, 6.0);
+                            drew_thumb = true;
+                        }
+                    }
+                }
+            }
+            if !drew_thumb {
+                let (glyph, ic) = ext_icon_style(e.is_dir, &ext_low, accent);
+                p.round_rect(icon_box, 7.0, Rgba(ic.0, ic.1, ic.2, 0x20));
+                p.icon(glyph, icon_box, 14.0, ic);
+            }
 
-            // Action buttons on right
-            let copy_r = RectF { x: row.x + row.w - 48.0, y: row.y + 8.0, w: 42.0, h: 22.0 };
-            let fold_r = RectF { x: copy_r.x - 54.0, y: row.y + 8.0, w: 49.0, h: 22.0 };
-            let open_r = RectF { x: fold_r.x - 48.0, y: row.y + 8.0, w: 43.0, h: 22.0 };
+            // Action buttons on right (theme-matched, crisp contrast!)
+            let copy_r = RectF { x: row.x + row.w - 48.0, y: row.y + 9.0, w: 42.0, h: 22.0 };
+            let fold_r = RectF { x: copy_r.x - 54.0, y: row.y + 9.0, w: 49.0, h: 22.0 };
+            let open_r = RectF { x: fold_r.x - 48.0, y: row.y + 9.0, w: 43.0, h: 22.0 };
 
             p.round_rect(open_r, 6.0, lit(0x18, ptr.look(open_r)));
             p.text("Buka", open_r, &TextStyle { color: ink(), ..btn_st });
             hits.push((open_r, FilesHit::OpenPath(e.path.clone())));
 
-            p.round_rect(fold_r, 6.0, if ptr.look(fold_r) != Look::Idle { Rgba(SKY.0, SKY.1, SKY.2, 0x36) } else { Rgba(SKY.0, SKY.1, SKY.2, 0x20) });
-            p.text("Folder", fold_r, &TextStyle { color: SKY, ..btn_st });
+            p.round_rect(fold_r, 6.0, if ptr.look(fold_r) != Look::Idle { Rgba(accent.0, accent.1, accent.2, 0x36) } else { Rgba(accent.0, accent.1, accent.2, 0x20) });
+            p.text("Folder", fold_r, &TextStyle { color: ink(), ..btn_st });
             hits.push((fold_r, FilesHit::ShowFolder(e.path.clone())));
 
             p.round_rect(copy_r, 6.0, lit(0x16, ptr.look(copy_r)));
@@ -681,10 +706,10 @@ impl FilesState {
             let sz_r = RectF { x: open_r.x - 74.0, y: row.y, w: 66.0, h: row.h };
             p.text(&sz_str, sz_r, &TextStyle { size: 10.5, mono: true, align: Align::Right, color: faint(0xB8), ..TextStyle::default() });
 
-            let text_w = (sz_r.x - (row.x + 36.0) - 8.0).max(80.0);
-            p.text(&e.name, RectF { x: row.x + 36.0, y: row.y + 4.0, w: text_w, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ellipsis: true, ..TextStyle::default() });
-            p.text(&e.dir, RectF { x: row.x + 36.0, y: row.y + 20.0, w: text_w, h: 14.0 }, &TextStyle { size: 10.0, color: faint(0x88), ellipsis: true, ..TextStyle::default() });
-            y += 44.0;
+            let text_w = (sz_r.x - (row.x + 46.0) - 8.0).max(80.0);
+            p.text(&e.name, RectF { x: row.x + 46.0, y: row.y + 5.0, w: text_w, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ellipsis: true, ..TextStyle::default() });
+            p.text(&e.dir, RectF { x: row.x + 46.0, y: row.y + 21.0, w: text_w, h: 14.0 }, &TextStyle { size: 10.0, color: faint(0x88), ellipsis: true, ..TextStyle::default() });
+            y += 45.0;
         }
     }
 
@@ -714,7 +739,7 @@ impl FilesState {
 
         let bar_r = RectF { x: x + 14.0, y: y + 36.0, w: w - 28.0, h: 10.0 };
         p.round_rect(bar_r, 5.0, faint(0x1C));
-        let used_color = if used_frac > 0.90 { RED } else if used_frac > 0.78 { AMBER } else { SKY };
+        let used_color = if used_frac > 0.90 { RED } else if used_frac > 0.78 { AMBER } else { accent };
         p.round_rect(RectF { w: (bar_r.w * used_frac).max(6.0), ..bar_r }, 5.0, used_color);
 
         if let Some(sum) = &snap.clean_summary {
@@ -785,7 +810,7 @@ impl FilesState {
             if let Some(dir) = cat.folder() {
                 let fold_r = RectF { x: row.x + w - 58.0, y: row.y + 15.0, w: 46.0, h: 22.0 };
                 p.round_rect(fold_r, 6.0, lit(0x16, ptr.look(fold_r)));
-                p.text("Buka", fold_r, &TextStyle { size: 10.0, weight: 600, align: Align::Center, color: SKY, ..TextStyle::default() });
+                p.text("Buka", fold_r, &TextStyle { size: 10.0, weight: 600, align: Align::Center, color: ink(), ..TextStyle::default() });
                 hits.push((fold_r, FilesHit::ShowFolder(dir.to_string_lossy().to_string())));
             }
             p.text(&size_lbl, RectF { x: row.x + w - 134.0 - inspect_offset, y: row.y + 9.0, w: 120.0, h: 18.0 }, &TextStyle { size: 13.0, weight: 700, mono: true, align: Align::Right, color: if checked { accent } else { ink() }, ..TextStyle::default() });
@@ -830,10 +855,10 @@ impl FilesState {
         hits: &mut Vec<(RectF, FilesHit)>,
     ) {
         let accent = p.theme.accent;
-        // Rich 2-column Health Cards: Battery Health (icon + bar + mWh/cycles) & SSD/Disk Health!
+        // Rich 2-column Health Cards: generous spacing, zero icon/dot collision, theme-matched accents!
         let health = crate::controls::health::read_cached();
         let half = (w - 10.0) / 2.0;
-        let card_h = 84.0;
+        let card_h = 100.0;
 
         // Left card: Battery Health
         let bc_r = RectF { x, y, w: half, h: card_h };
@@ -846,42 +871,42 @@ impl FilesState {
             Some(_) => RED,
             None => faint(0x90),
         };
-        let bicon_box = RectF { x: bc_r.x + 12.0, y: bc_r.y + 12.0, w: 32.0, h: 32.0 };
-        p.round_rect(bicon_box, 9.0, Rgba(bat_color.0, bat_color.1, bat_color.2, 0x24));
-        p.icon('\u{E83F}', bicon_box, 16.0, bat_color);
-        p.text("Battery Health", RectF { x: bc_r.x + 52.0, y: bc_r.y + 12.0, w: half - 120.0, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
+        let bicon_box = RectF { x: bc_r.x + 14.0, y: bc_r.y + 12.0, w: 28.0, h: 28.0 };
+        p.round_rect(bicon_box, 8.0, Rgba(bat_color.0, bat_color.1, bat_color.2, 0x24));
+        p.icon('\u{E83F}', bicon_box, 14.0, bat_color);
+        p.text("Battery Health", RectF { x: bc_r.x + 50.0, y: bc_r.y + 12.0, w: half - 118.0, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
         let bat_val = bat_pct.map_or("—".into(), |v| format!("{v}%"));
-        p.text(&bat_val, RectF { x: bc_r.x + half - 68.0, y: bc_r.y + 10.0, w: 56.0, h: 22.0 }, &TextStyle { size: 16.0, weight: 700, mono: true, align: Align::Right, color: bat_color, ..TextStyle::default() });
+        p.text(&bat_val, RectF { x: bc_r.x + half - 68.0, y: bc_r.y + 11.0, w: 54.0, h: 22.0 }, &TextStyle { size: 16.0, weight: 700, mono: true, align: Align::Right, color: bat_color, ..TextStyle::default() });
         let bat_sub = health.battery.as_ref().map_or("Desktop / tidak terdeteksi".into(), |b| {
             let cyc = b.cycle_count.map_or(String::new(), |c| format!(" · {c} siklus"));
             format!("{} / {} mWh{cyc}", b.full_mwh, b.design_mwh)
         });
-        p.text(&bat_sub, RectF { x: bc_r.x + 52.0, y: bc_r.y + 29.0, w: half - 64.0, h: 15.0 }, &TextStyle { size: 10.0, color: faint(0xA8), ellipsis: true, ..TextStyle::default() });
-        let bbar = RectF { x: bc_r.x + 12.0, y: bc_r.y + 58.0, w: half - 24.0, h: 8.0 };
+        p.text(&bat_sub, RectF { x: bc_r.x + 50.0, y: bc_r.y + 29.0, w: half - 64.0, h: 15.0 }, &TextStyle { size: 10.0, color: faint(0xA8), ellipsis: true, ..TextStyle::default() });
+        let bbar = RectF { x: bc_r.x + 14.0, y: bc_r.y + 68.0, w: half - 28.0, h: 8.0 };
         p.round_rect(bbar, 4.0, faint(0x1C));
         if let Some(v) = bat_pct {
             p.round_rect(RectF { w: (bbar.w * (v as f32 / 100.0)).max(6.0), ..bbar }, 4.0, bat_color);
         }
 
-        // Right card: SSD / Disk Health
+        // Right card: SSD / Disk Health (dots cleanly below icon header — zero collision!)
         let dc_r = RectF { x: x + half + 10.0, y, w: half, h: card_h };
         p.round_rect(dc_r, 12.0, faint(0x10));
         p.round_rect_stroke(dc_r, 12.0, 1.0, faint(0x1A));
-        let dicon_box = RectF { x: dc_r.x + 12.0, y: dc_r.y + 12.0, w: 32.0, h: 32.0 };
-        p.round_rect(dicon_box, 9.0, Rgba(SKY.0, SKY.1, SKY.2, 0x24));
-        p.icon('\u{EDA2}', dicon_box, 16.0, SKY);
-        p.text("SSD & Disk Health", RectF { x: dc_r.x + 52.0, y: dc_r.y + 12.0, w: half - 64.0, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
+        let dicon_box = RectF { x: dc_r.x + 14.0, y: dc_r.y + 12.0, w: 28.0, h: 28.0 };
+        p.round_rect(dicon_box, 8.0, Rgba(accent.0, accent.1, accent.2, 0x22));
+        p.icon('\u{EDA2}', dicon_box, 14.0, ink());
+        p.text("SSD & Disk Health", RectF { x: dc_r.x + 50.0, y: dc_r.y + 18.0, w: half - 64.0, h: 16.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
         if health.disks.is_empty() {
-            p.text("Tidak ada info SMART", RectF { x: dc_r.x + 52.0, y: dc_r.y + 30.0, w: half - 64.0, h: 16.0 }, &TextStyle { size: 10.5, color: faint(0x98), ..TextStyle::default() });
+            p.text("Tidak ada info SMART", RectF { x: dc_r.x + 14.0, y: dc_r.y + 52.0, w: half - 28.0, h: 16.0 }, &TextStyle { size: 10.5, color: faint(0x98), ..TextStyle::default() });
         } else {
             for (di, d) in health.disks.iter().take(2).enumerate() {
-                let dy = dc_r.y + 36.0 + di as f32 * 21.0;
+                let dy = dc_r.y + 50.0 + di as f32 * 21.0;
                 let ok = d.status.eq_ignore_ascii_case("Healthy");
                 let sc = if ok { GREEN } else { AMBER };
-                p.circle(dc_r.x + 18.0, dy + 8.0, 3.5, sc);
-                let nm = d.name.chars().take(24).collect::<String>();
-                p.text(&nm, RectF { x: dc_r.x + 28.0, y: dy, w: half - 102.0, h: 16.0 }, &TextStyle { size: 10.5, color: ink(), ellipsis: true, ..TextStyle::default() });
-                p.text(d.status, RectF { x: dc_r.x + half - 76.0, y: dy, w: 64.0, h: 16.0 }, &TextStyle { size: 10.5, weight: 700, align: Align::Right, color: sc, ..TextStyle::default() });
+                p.circle(dc_r.x + 20.0, dy + 8.0, 3.5, sc);
+                let nm = d.name.chars().take(26).collect::<String>();
+                p.text(&nm, RectF { x: dc_r.x + 32.0, y: dy, w: half - 108.0, h: 16.0 }, &TextStyle { size: 10.5, color: ink(), ellipsis: true, ..TextStyle::default() });
+                p.text(d.status, RectF { x: dc_r.x + half - 76.0, y: dy, w: 62.0, h: 16.0 }, &TextStyle { size: 10.5, weight: 700, align: Align::Right, color: sc, ..TextStyle::default() });
             }
         }
         y += card_h + 14.0;
@@ -945,13 +970,13 @@ impl FilesState {
             p.round_rect(row, 8.0, lit(0x0D, ptr.look(row)));
             // TreeMap-style proportional background bar
             let frac = (item.bytes as f32 / max_bytes as f32).clamp(0.03, 1.0);
-            let bar_color = if item.is_dir { Rgba(SKY.0, SKY.1, SKY.2, 0x26) } else { Rgba(AMBER.0, AMBER.1, AMBER.2, 0x26) };
+            let bar_color = if item.is_dir { Rgba(accent.0, accent.1, accent.2, 0x22) } else { Rgba(AMBER.0, AMBER.1, AMBER.2, 0x22) };
             p.round_rect(RectF { x: row.x, y: row.y, w: row.w * frac, h: row.h }, 8.0, bar_color);
 
             let right_edge = if let Some(path) = &item.path {
                 let fold_r = RectF { x: row.x + row.w - 54.0, y: row.y + 7.0, w: 48.0, h: 22.0 };
                 p.round_rect(fold_r, 6.0, lit(0x18, ptr.look(fold_r)));
-                p.text("Folder", fold_r, &TextStyle { color: SKY, ..btn_st });
+                p.text("Folder", fold_r, &TextStyle { color: ink(), ..btn_st });
                 hits.push((fold_r, FilesHit::ShowFolder(path.clone())));
                 fold_r.x - 8.0
             } else {
@@ -964,5 +989,22 @@ impl FilesState {
             p.text(&item.detail, RectF { x: row.x + 12.0, y: row.y + 19.0, w: tw, h: 13.0 }, &TextStyle { size: 9.8, color: faint(0x90), ellipsis: true, ..TextStyle::default() });
             y += 42.0;
         }
+    }
+}
+
+/// Extension-matched icon glyph & semantic tint for File & Disk Explorer rows.
+fn ext_icon_style(is_dir: bool, ext: &str, accent: Rgba) -> (char, Rgba) {
+    if is_dir {
+        return ('\u{E8B7}', AMBER);
+    }
+    match ext {
+        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "svg" | "ico" | "heic" => ('\u{EB9F}', GREEN),
+        "mp4" | "mkv" | "mov" | "avi" | "webm" | "wmv" | "m4v" => ('\u{E714}', Rgba(0xA8, 0x55, 0xF7, 0xFF)),
+        "mp3" | "wav" | "flac" | "m4a" | "aac" | "ogg" | "opus" => ('\u{E8D6}', AMBER),
+        "zip" | "rar" | "7z" | "tar" | "gz" | "iso" => ('\u{F012}', Rgba(0xF9, 0x73, 0x16, 0xFF)),
+        "rs" | "js" | "ts" | "tsx" | "jsx" | "py" | "go" | "php" | "html" | "css" | "json" | "toml" | "sql" | "c" | "cpp" => ('\u{E943}', Rgba(0x22, 0xD3, 0xEE, 0xFF)),
+        "exe" | "msi" | "msix" | "bat" | "cmd" => ('\u{E756}', Rgba(0x94, 0xA3, 0xB8, 0xFF)),
+        "pdf" => ('\u{EA90}', RED),
+        _ => ('\u{E8A5}', accent),
     }
 }

@@ -133,6 +133,8 @@ enum Hit {
     AiPasteKey,
     AiSelectKey(usize),
     AiRemoveKey(usize),
+    AiTestKey(usize),
+    AiGetFreeKey,
     AiClearKey,
     AiTest,
     McpCopy,
@@ -235,6 +237,8 @@ struct View {
     files: FilesState,
     /// Pinned contextual `(i)` info popover text (toggled on click, also previews on hover).
     info_open: Option<(&'static str, RectF)>,
+    /// Per-key test results (`key_index -> (ok, short_label)`).
+    ai_key_status: Vec<(usize, bool, String)>,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -458,7 +462,7 @@ impl Win {
                 let cfg = read_config();
                 let ai_url_buf = cfg.ai.chat.endpoint.clone();
                 let ai_model_buf = cfg.ai.chat.model.clone();
-                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new(), files: FilesState::default(), info_open: None }
+                View { pages: pages(), page: 0, cfg, scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf, ai_model_buf, ai_key_buf: String::new(), files: FilesState::default(), info_open: None, ai_key_status: Vec::new() }
             },
             hits: Vec::new(),
             finger: None,
@@ -705,7 +709,8 @@ impl Win {
         self.view.clamp_scroll();
         let blur = crate::render::blur_behind();
         let view = &self.view;
-        let res = draw_on(&surface, &dwrite, &self.text, &theme, self.scale, |p| view.draw(p, !blur, &mut hits));
+        let dev = &self.dev;
+        let res = draw_on(&surface, &dwrite, &self.text, &theme, self.scale, |p| view.draw(p, Some(dev), !blur, &mut hits));
         if let Err(e) = res {
             log::debug(&format!("settings draw failed: {e}"));
         }
@@ -986,6 +991,24 @@ impl Win {
                 let _ = crate::ai::chat::remove_key(idx);
                 self.view.ai_status = Some("Key removed.".into());
             }
+            Hit::AiTestKey(idx) => {
+                let ep = self.view.ai_url_buf.trim().to_string();
+                let model = self.view.ai_model_buf.trim().to_string();
+                let res = crate::ai::chat::test_single_key(&ep, &model, idx);
+                self.view.ai_key_status.retain(|(i, _, _)| *i != idx);
+                match res {
+                    Ok(ms) => {
+                        self.view.ai_key_status.push((idx, true, format!("✓ {ms}ms")));
+                        self.view.ai_status = Some(format!("● Key #{} OK ({ms} ms)", idx + 1));
+                    }
+                    Err(e) => {
+                        let short = if e.contains("429") || e.to_ascii_lowercase().contains("quota") { "429" } else if e.contains("401") || e.to_ascii_lowercase().contains("invalid") { "401" } else { "ERR" };
+                        self.view.ai_key_status.push((idx, false, format!("✕ {short}")));
+                        self.view.ai_status = Some(format!("Key #{} gagal: {e}", idx + 1));
+                    }
+                }
+            }
+            Hit::AiGetFreeKey => shell_open("https://aistudio.google.com/apikey"),
             Hit::AiClearKey => {
                 let _ = crate::ai::chat::save_key("");
                 self.view.ai_key_buf.clear();
@@ -1147,7 +1170,7 @@ impl Win {
 
 impl View {
     /// The whole window; `backdrop` when Windows paints no glass behind it.
-    fn draw(&self, p: &mut Painter, backdrop: bool, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw(&self, p: &mut Painter, dev: Option<&RenderDevice>, backdrop: bool, hits: &mut Vec<(RectF, Hit)>) {
         let (w, h) = self.size;
         if crate::i18n::rtl() {
             p.mirror(w);
@@ -1156,7 +1179,7 @@ impl View {
             p.round_rect(RectF { x: 0.0, y: 0.0, w, h }, 0.0, if widgets::is_light() { SOLID_LIGHT } else { SOLID });
         }
         self.draw_sidebar(p, h, hits);
-        self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
+        self.draw_page(p, dev, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
         // Show frosted contextual info popover on hover or click of any `(i)` icon.
         let hover_info = self.ptr.at.and_then(|(mx, my)| {
             hits.iter().rev().find_map(|(r, h)| match h {
@@ -1289,7 +1312,7 @@ impl View {
         self.scroll = self.scroll.clamp(0.0, (total - view_h + BOTTOM_ROOM).max(0.0));
     }
 
-    fn draw_page(&self, p: &mut Painter, area: RectF, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_page(&self, p: &mut Painter, dev: Option<&RenderDevice>, area: RectF, hits: &mut Vec<(RectF, Hit)>) {
         let page = &self.pages[self.page];
         let (x, w) = (area.x + PAD, self.content_w());
         draw_head(p, page, self.unsaved.as_deref(), x, w);
@@ -1321,7 +1344,7 @@ impl View {
                 if page.rows[i].control.flips() {
                     widgets::card_lit(p, c, self.ptr.look(r));
                 }
-                self.draw_row(p, r, i, &page.rows[i], hits);
+                self.draw_row(p, dev, r, i, &page.rows[i], hits);
                 if let Some(info) = row_info(&page.rows[i]) {
                     let room = self.control_w(p, &page.rows[i]);
                     let has_desc = !page.rows[i].desc.is_empty();
@@ -1388,7 +1411,7 @@ impl View {
         }
     }
 
-    fn draw_row(&self, p: &mut Painter, r: RectF, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_row(&self, p: &mut Painter, dev: Option<&RenderDevice>, r: RectF, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
         // A switch's whole card is pressed to flip it, so the whole card lights up.
         let look = if row.control.flips() { self.ptr.look(r) } else { Look::Idle };
         self.draw_label(p, r, row);
@@ -1500,7 +1523,7 @@ impl View {
             }
             Control::FilesDisk => {
                 let mut fh = Vec::new();
-                self.files.draw(p, &self.ptr, r, &mut fh);
+                self.files.draw(p, dev, &self.ptr, r, &mut fh);
                 hits.extend(fh.into_iter().map(|(r, h)| (r, Hit::Files(h))));
             }
             Control::AiAssistants | Control::AiAdd | Control::Player => {
@@ -1637,21 +1660,33 @@ impl View {
                 hits.push((paste_key, Hit::AiPasteKey));
                 y += 34.0;
 
-                // Saved masked keys list
+                // Saved masked keys list with independent per-key `Tes` button + live badge!
                 let (keys, active_idx) = crate::ai::chat::load_keys();
                 for (ki, raw_k) in keys.iter().enumerate() {
                     let is_act = ki == active_idx;
-                    let kr = RectF { x: r.x + INSET, y, w: full_w, h: 22.0 };
+                    let kr = RectF { x: r.x + INSET, y, w: full_w, h: 24.0 };
                     p.round_rect(kr, 6.0, if is_act { Rgba(green.0, green.1, green.2, 0x18) } else { faint(0x0E) });
-                    p.circle(kr.x + 10.0, kr.y + 11.0, 3.0, if is_act { green } else { muted });
+                    p.circle(kr.x + 10.0, kr.y + 12.0, 3.0, if is_act { green } else { muted });
                     let tag = if is_act { format!("Key #{}  {}  (Active)", ki + 1, crate::ai::chat::mask_key(raw_k)) } else { format!("Key #{}  {}", ki + 1, crate::ai::chat::mask_key(raw_k)) };
-                    p.text(&tag, RectF { x: kr.x + 20.0, y: kr.y, w: kr.w - 48.0, h: kr.h }, &TextStyle { size: 11.0, mono: true, color: ink, ..TextStyle::default() });
-                    let rm = RectF { x: kr.x + kr.w - 24.0, y: kr.y + 2.0, w: 20.0, h: 18.0 };
-                    let sel = RectF { x: kr.x, y: kr.y, w: kr.w - 26.0, h: kr.h };
+                    let rm = RectF { x: kr.x + kr.w - 22.0, y: kr.y + 3.0, w: 18.0, h: 18.0 };
+                    let test_b = RectF { x: rm.x - 42.0, y: kr.y + 3.0, w: 38.0, h: 18.0 };
+                    let mut text_end = test_b.x - 6.0;
+                    if let Some((_, ok, st_lbl)) = self.ai_key_status.iter().find(|(i, _, _)| *i == ki) {
+                        let st_c = if *ok { green } else { Rgba(0xFF, 0x7A, 0x7A, 0xFF) };
+                        let st_r = RectF { x: test_b.x - 64.0, y: kr.y + 3.0, w: 60.0, h: 18.0 };
+                        p.round_rect(st_r, 5.0, Rgba(st_c.0, st_c.1, st_c.2, 0x22));
+                        p.text(st_lbl, st_r, &TextStyle { size: 9.5, weight: 700, align: Align::Center, color: st_c, ..TextStyle::default() });
+                        text_end = st_r.x - 6.0;
+                    }
+                    let sel = RectF { x: kr.x, y: kr.y, w: (text_end - kr.x).max(60.0), h: kr.h };
+                    p.text(&tag, RectF { x: kr.x + 20.0, y: kr.y, w: (text_end - kr.x - 20.0).max(40.0), h: kr.h }, &TextStyle { size: 11.0, mono: true, color: ink, ellipsis: true, ..TextStyle::default() });
                     hits.push((sel, Hit::AiSelectKey(ki)));
+                    p.round_rect(test_b, 5.0, faint(0x1A));
+                    p.text("Tes", test_b, &TextStyle { size: 9.8, weight: 700, align: Align::Center, color: ink, ..TextStyle::default() });
+                    hits.push((test_b, Hit::AiTestKey(ki)));
                     p.text("×", rm, &TextStyle { size: 13.0, weight: 700, align: Align::Center, color: faint(0xA8), ..TextStyle::default() });
                     hits.push((rm, Hit::AiRemoveKey(ki)));
-                    y += 26.0;
+                    y += 28.0;
                 }
                 y += 6.0;
 
@@ -1659,6 +1694,7 @@ impl View {
                 let mut bx = r.x + INSET;
                 for (label, hit) in [
                     (tr("Test connection"), Hit::AiTest),
+                    ("Ambil Key Gratis", Hit::AiGetFreeKey),
                     (tr("Copy MCP"), Hit::McpCopy),
                     (tr("Clear key"), Hit::AiClearKey),
                 ] {
@@ -1702,13 +1738,25 @@ impl View {
                     p.text(&text, RectF { x: pr.x + 17.0, y: pr.y, w: pr.w - 22.0, h: pr.h }, &TextStyle { color: ink, ..pill_st });
                     px += pw + 8.0;
                 }
+                // Compact persisted AI Usage Stats strip
+                let stats = crate::ai::chat::load_stats();
+                let stats_r = RectF { x: r.x + INSET, y: py + 26.0, w: full_w, h: 28.0 };
+                p.round_rect(stats_r, 8.0, faint(0x0D));
+                let stats_txt = if stats.requests == 0 {
+                    "Statistik AI: belum ada panggilan · gunakan Tes atau chat di Ask FiNotch".into()
+                } else {
+                    let tot_tok = stats.est_tokens_in + stats.est_tokens_out;
+                    format!("{} req · ~{} tok · {} ms terakhir · {} rotasi · {}", stats.requests, tot_tok, stats.last_latency_ms, stats.rotations, stats.last_model)
+                };
+                p.text(&stats_txt, RectF { x: stats_r.x + 10.0, y: stats_r.y, w: stats_r.w - 20.0, h: stats_r.h }, &TextStyle { size: 10.5, mono: true, color: faint(0xB8), ellipsis: true, ..TextStyle::default() });
+                let status_y = py + 60.0;
                 if let Some(msg) = self.ai_status.as_deref().or_else(|| self.apps_said.map(tr)) {
                     let ok = msg.starts_with('●');
                     let coral = Rgba(0xFF, 0x7A, 0x7A, 0xFF);
                     let fg = if ok { green } else { coral };
                     let wrapped = wrap_status_lines(msg, ((full_w - 20.0) / 6.2).max(36.0) as usize, 3);
                     let bh = wrapped.len() as f32 * 16.0 + 14.0;
-                    let box_r = RectF { x: r.x + INSET, y: py + 28.0, w: full_w, h: bh };
+                    let box_r = RectF { x: r.x + INSET, y: status_y, w: full_w, h: bh };
                     p.round_rect(box_r, 8.0, Rgba(fg.0, fg.1, fg.2, 0x1A));
                     p.round_rect_stroke(box_r, 8.0, 1.0, Rgba(fg.0, fg.1, fg.2, 0x42));
                     let st = TextStyle { size: 11.0, color: fg, ellipsis: true, ..TextStyle::default() };
@@ -1851,7 +1899,13 @@ fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph
         let bar = RectF { x: r.x, y: r.y + (r.h - NAV_BAR_H) / 2.0, w: NAV_BAR_W, h: NAV_BAR_H };
         p.round_rect(bar, NAV_BAR_W / 2.0, p.theme.accent);
     }
-    p.icon(glyph, RectF { x: r.x + 14.0, w: NAV_ICON, ..r }, NAV_ICON, colour);
+    if name == tr("AI") {
+        // Draw FiNotch's exact glass cat-head Pip icon matching the notch top bar!
+        let t = p.theme.clone();
+        crate::ui::pip::draw_pip(p, r.x + 12.0, r.y + (r.h - 14.0) / 2.0, 1.0, crate::ui::pip::PipMood::Idle, &t, true);
+    } else {
+        p.icon(glyph, RectF { x: r.x + 14.0, w: NAV_ICON, ..r }, NAV_ICON, colour);
+    }
     let st = TextStyle { size: 14.0, color: ink(), ..TextStyle::default() };
     p.text(name, RectF { x: r.x + 44.0, w: r.w - 50.0, ..r }, &st);
 }
@@ -1996,7 +2050,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiChat => {
             let key_rows = crate::ai::chat::load_keys().0.len();
             let chip_extra = if cfg.ai.chat.preset == "gemini" { 26.0 } else { 0.0 };
-            386.0 + chip_extra + key_rows as f32 * 26.0
+            438.0 + chip_extra + key_rows as f32 * 28.0
         }
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
@@ -2210,14 +2264,14 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new(), files: FilesState::default(), info_open: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ai_status: None, unsaved: None, ptr, size: (W, H), flip: None, show_qris: false, qris_bmp: None, pet_thumbs: Vec::new(), ai_focus: None, ai_url_buf: String::new(), ai_model_buf: String::new(), ai_key_buf: String::new(), files: FilesState::default(), info_open: None, ai_key_status: Vec::new() };
         v.clamp_scroll();
         v
     }
 
     fn drawn(name: &str, v: &View) -> Vec<(RectF, Hit)> {
         let mut hits = Vec::new();
-        crate::ui::painter::shot::take(name, W as u32, H as u32, |p| v.draw(p, true, &mut hits));
+        crate::ui::painter::shot::take(name, W as u32, H as u32, |p| v.draw(p, None, true, &mut hits));
         hits
     }
 
@@ -2257,7 +2311,7 @@ mod tests {
         assert!(why_unsaved(&SaveError::Refused("bad".into())).contains("config.toml"));
         let mut v = view("General", Pointer::default());
         v.unsaved = Some("Not saved. PixelPerch can't write to its folder: C:\\Program Files\\PixelPerch\\data".into());
-        crate::ui::painter::shot::take("settings-unsaved", 900, 300, |p| v.draw(p, true, &mut Vec::new()));
+        crate::ui::painter::shot::take("settings-unsaved", 900, 300, |p| v.draw(p, None, true, &mut Vec::new()));
     }
 
     #[test]
@@ -2311,7 +2365,7 @@ mod tests {
                     let t = Theme { text: ink(), subtext: faint(0x9E), accent, ..Theme::default() };
                     let t: &'static Theme = Box::leak(Box::new(t));
                     p.theme = t;
-                    v.draw(p, true, &mut hits);
+                    v.draw(p, None, true, &mut hits);
                 });
             }
         }
@@ -2327,7 +2381,7 @@ mod tests {
         crate::i18n::set(crate::i18n::Lang::De);
         let mut narrow = view("Data & about", Pointer::default());
         narrow.size = (MIN_W, MIN_H - 32.0);
-        crate::ui::painter::shot::take("settings-backup-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut Vec::new()));
+        crate::ui::painter::shot::take("settings-backup-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, None, true, &mut Vec::new()));
         crate::i18n::set(crate::i18n::Lang::En);
         backup::forget();
     }
@@ -2368,7 +2422,7 @@ mod tests {
         let mut narrow = view("Taskbar", at(330.0, 210.0));
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();
-        crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut hits));
+        crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, None, true, &mut hits));
     }
 
     #[test]

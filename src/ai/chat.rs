@@ -298,6 +298,58 @@ pub fn send(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[Chat
     send_with_system(endpoint, model, api_key, messages, "Answer concisely for a compact desktop notch panel.")
 }
 
+/// Lightweight persisted usage stats displayed inside `Settings -> AI`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct AiStats {
+    #[serde(default)]
+    pub requests: u64,
+    #[serde(default)]
+    pub rotations: u64,
+    #[serde(default)]
+    pub est_tokens_in: u64,
+    #[serde(default)]
+    pub est_tokens_out: u64,
+    #[serde(default)]
+    pub last_latency_ms: u64,
+    #[serde(default)]
+    pub last_model: String,
+    #[serde(default)]
+    pub last_key_num: usize,
+}
+
+const STATS_FILE: &str = "ai_stats.json";
+
+pub fn load_stats() -> AiStats {
+    kept::load(&config::data_dir().join(STATS_FILE))
+}
+
+fn record_stats(model: &str, key_num: usize, rotated: bool, latency_ms: u64, chars_in: usize, chars_out: usize) {
+    let mut s = load_stats();
+    s.requests = s.requests.saturating_add(1);
+    if rotated {
+        s.rotations = s.rotations.saturating_add(1);
+    }
+    s.est_tokens_in = s.est_tokens_in.saturating_add((chars_in as u64).div_ceil(4));
+    s.est_tokens_out = s.est_tokens_out.saturating_add((chars_out as u64).div_ceil(4));
+    s.last_latency_ms = latency_ms;
+    s.last_model = model.to_string();
+    s.last_key_num = key_num;
+    let _ = kept::save(&config::data_dir().join(STATS_FILE), &s);
+}
+
+/// Converts cryptic Win32 connection errors (like `0x80072EFD` on localhost Ollama)
+/// into plain, actionable Bahasa Indonesia guidance for non-IT users.
+pub fn friendly_error(endpoint: &str, raw_err: &str) -> String {
+    let local = endpoint.contains("127.0.0.1") || endpoint.contains("localhost");
+    if raw_err.contains("0x80072EFD") || raw_err.contains("could not be established") {
+        if local {
+            return "Server AI lokal (Ollama) belum berjalan di laptop ini. Untuk gratis & mudah, klik preset Gemini lalu tempel API key dari aistudio.google.com/apikey.".into();
+        }
+        return "Gagal terhubung ke server AI (cek koneksi internet atau Endpoint URL).".into();
+    }
+    raw_err.to_string()
+}
+
 pub fn send_with_system(endpoint: &str, model: &str, api_key: Option<&str>, messages: &[ChatMessage], system_prompt: &str) -> Result<String, String> {
     let url = normalize_endpoint(endpoint);
     if url.is_empty() {
@@ -311,7 +363,7 @@ pub fn send_with_system(endpoint: &str, model: &str, api_key: Option<&str>, mess
         auth_header = format!("Bearer {key}");
         headers.push(("Authorization", auth_header.as_str()));
     }
-    let raw = net.post_json(&url, &body, &headers).map_err(|e| e.to_string())?;
+    let raw = net.post_json(&url, &body, &headers).map_err(|e| friendly_error(&url, &e.to_string()))?;
     extract_reply(&raw)
 }
 
@@ -341,13 +393,16 @@ pub fn send_with_rotation_system(
     let mut order: Vec<usize> = (0..n).map(|o| (active + o) % n).collect();
     order.sort_by_key(|&i| if key_matches_endpoint(&keys[i], endpoint) { 0u8 } else { 1u8 });
     let mut last_err = String::new();
+    let chars_in: usize = system_prompt.len() + messages.iter().map(|m| m.content.len()).sum::<usize>();
     for (pos, idx) in order.into_iter().enumerate() {
+        let t0 = std::time::Instant::now();
         match send_with_system(endpoint, model, Some(&keys[idx]), messages, system_prompt) {
             Ok(reply) => {
                 let rotated = pos > 0 || idx != active;
                 if rotated {
                     set_active_index(idx);
                 }
+                record_stats(model, idx + 1, rotated, t0.elapsed().as_millis() as u64, chars_in, reply.len());
                 return Ok((reply, idx + 1, rotated));
             }
             Err(err) => {
@@ -356,6 +411,7 @@ pub fn send_with_rotation_system(
                     && let Some(fb) = fallback_model(endpoint, model)
                     && let Ok(reply) = send_with_system(endpoint, fb, Some(&keys[idx]), messages, system_prompt)
                 {
+                    record_stats(fb, idx + 1, false, t0.elapsed().as_millis() as u64, chars_in, reply.len());
                     return Ok((reply, idx + 1, false));
                 }
                 if !is_rotatable_error(&last_err) || pos + 1 >= n {
@@ -365,6 +421,17 @@ pub fn send_with_rotation_system(
         }
     }
     Err(last_err)
+}
+
+/// Tests one specific key index in the saved DPAPI key pool (returns latency in ms).
+pub fn test_single_key(endpoint: &str, model: &str, idx: usize) -> Result<u128, String> {
+    let (keys, _) = load_keys();
+    let key = keys.get(idx).ok_or_else(|| "Key not found".to_string())?;
+    let start = std::time::Instant::now();
+    let reply = send_with_system(endpoint, model, Some(key), &[ChatMessage::user("Reply with: ok")], "Be brief.")?;
+    let ms = start.elapsed().as_millis();
+    record_stats(model, idx + 1, false, ms as u64, 20, reply.len());
+    Ok(ms)
 }
 
 /// Pings the configured AI endpoint with a tiny prompt (auto-rotating across saved keys).
@@ -419,6 +486,12 @@ mod tests {
         assert_eq!(extract_reply(err).unwrap_err(), "Invalid API key");
         let arr_err = r#"[{"error":{"message":"API key missing"}}]"#;
         assert_eq!(extract_reply(arr_err).unwrap_err(), "API key missing");
+    }
+
+    #[test]
+    fn friendly_error_guides_non_it_users_on_localhost_ollama() {
+        let msg = friendly_error("http://127.0.0.1:11434/v1/chat/completions", "A connection with the server could not be established (0x80072EFD)");
+        assert!(msg.contains("Ollama") && msg.contains("Gemini"));
     }
 
     #[test]
