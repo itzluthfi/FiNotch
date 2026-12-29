@@ -1,5 +1,6 @@
 //! The Tools tab: screenshots, and files into other formats.
 
+pub mod aftershot;
 pub mod capture;
 pub mod choose;
 pub mod colorpick;

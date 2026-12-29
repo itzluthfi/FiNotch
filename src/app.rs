@@ -942,14 +942,14 @@ impl App {
                             let text = tools::ocr::normalize_text(&raw);
                             if text.is_empty() {
                                 crate::mcp::McpCommand::Notify {
-                                    title: "Salin Teks (OCR)".into(),
+                                    title: "OCR".into(),
                                     body: "Tidak ada teks terdeteksi di area itu.".into(),
                                 }
                             } else {
                                 tools::ocr::copy_to_clipboard(&text);
                                 let preview: String = text.chars().take(90).collect();
                                 crate::mcp::McpCommand::Notify {
-                                    title: "Teks disalin ✓".into(),
+                                    title: "OCR disalin ✓".into(),
                                     body: preview,
                                 }
                             }
@@ -962,7 +962,14 @@ impl App {
                     tx.send(AppEvent::Mcp(msg));
                 });
             } else {
-                capture::save(shot, self.tx.clone());
+                // Unified CleanShot-style flow: show floating Simpan | OCR | Batal bar below the selected area!
+                tools::aftershot::open(
+                    shot,
+                    self.monitor.scale,
+                    &self.dev,
+                    self.cfg.current.active_theme().clone(),
+                    self.tx.clone(),
+                );
             }
         } else {
             self.shot_ocr = false;

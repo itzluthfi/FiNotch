@@ -225,7 +225,7 @@ impl ToolsPanel {
         button(p, RectF { x: inner.x + w + GAP, y, w, h: BUTTON_H }, Some(GLYPH_SCREEN), tr("Screen"), ToolAction::Screen, hits);
         let y2 = y + BUTTON_H + 6.0;
         let chip_h = 24.0;
-        button(p, RectF { x: inner.x, y: y2, w, h: chip_h }, Some(GLYPH_OCR), "Salin Teks", ToolAction::Ocr, hits);
+        button(p, RectF { x: inner.x, y: y2, w, h: chip_h }, Some(GLYPH_OCR), "OCR", ToolAction::Ocr, hits);
         button(p, RectF { x: inner.x + w + GAP, y: y2, w, h: chip_h }, Some(GLYPH_PICK), "Ambil Warna", ToolAction::ColorPick, hits);
         let row = RectF { y: y2 + chip_h + 8.0, h: (inner.y + inner.h - y2 - chip_h - 8.0).max(0.0), ..inner };
         if self.shots.is_empty() {
