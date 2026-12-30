@@ -61,7 +61,7 @@ const HUB_R: f32 = 46.0;
 const TIMER_ANIM: usize = 1;
 const ANIM_MS: u32 = 16;
 const POP_SECS: f32 = 0.20;
-const DRAG_TRIGGER_PX: i32 = 10;
+const DRAG_TRIGGER_PX: i32 = 6;
 
 static DONUT_HWND: AtomicIsize = AtomicIsize::new(0);
 static JOB_SEQ: AtomicU64 = AtomicU64::new(900_000);
@@ -433,20 +433,50 @@ pub fn poll_ctrl_drag(scale: f32, dev: &RenderDevice, theme: &Theme, tx: &EventS
         false
     });
 
+    // Live hover tracking while user drags across slices (works even when Explorer owns DoDragDrop capture!).
+    if lbtn && open_now {
+        let changed = DONUT.with(|slot| {
+            let Ok(mut g) = slot.try_borrow_mut() else { return false };
+            let Some(st) = g.as_mut() else { return false };
+            let mut lp = pt;
+            unsafe { let _ = ScreenToClient(st.hwnd, &mut lp); }
+            let next = slice_at(lp.x as f32 / st.scale, lp.y as f32 / st.scale, st.options.len());
+            if next != st.hovered {
+                st.hovered = next;
+                true
+            } else {
+                false
+            }
+        });
+        if changed {
+            ensure_anim_timer();
+        }
+        return;
+    }
+
     if !should_try || open_now {
         return;
     }
     let fg = unsafe { GetForegroundWindow() };
     if !crate::preview::keys::shows_files(fg) {
+        crate::log::debug(&format!("donut: fg {:?} is not a file window", fg.0));
         return;
     }
-    let Some(path) = crate::preview::selection::selected(fg) else { return };
-    if open(vec![path], pt.x, pt.y, scale, dev, theme.clone(), tx.clone()) {
+    let files = crate::preview::selection::selected_all(fg);
+    if files.is_empty() {
+        crate::log::debug("donut: Explorer selection empty");
+        return;
+    }
+    let count = files.len();
+    if open(files, pt.x, pt.y, scale, dev, theme.clone(), tx.clone()) {
+        crate::log::debug(&format!("donut: opened for {count} file(s) at ({}, {})", pt.x, pt.y));
         WATCH.with(|w| {
             if let Ok(mut st) = w.try_borrow_mut() {
                 st.triggered = true;
             }
         });
+    } else {
+        crate::log::debug("donut: open() returned false (unsupported extension?)");
     }
 }
 

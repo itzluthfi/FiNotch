@@ -239,6 +239,10 @@ impl FilesState {
                     self.active_drives.push(d);
                     self.active_drives.sort_unstable();
                 }
+                if self.tab == SubTab::Cleaner {
+                    self.start_scan_junk();
+                    return true;
+                }
                 false
             }
             FilesHit::Ext(e) => {
@@ -363,9 +367,10 @@ impl FilesState {
             g.clean_summary = None;
             g.status = None;
         }
+        let drives = self.active_drives.clone();
         let shared = self.shared.clone();
         let _ = std::thread::Builder::new().name("finotch-junk-detail".into()).spawn(move || {
-            let cats = analyzer::scan_categories();
+            let cats = analyzer::scan_categories_for(&drives);
             if let Ok(mut g) = shared.lock() {
                 g.junk_cats = cats;
                 g.scanning_junk = false;
@@ -388,9 +393,10 @@ impl FilesState {
             g.cleaning = true;
             g.clean_summary = None;
         }
+        let drives = self.active_drives.clone();
         let _ = std::thread::Builder::new().name("finotch-clean-detail".into()).spawn(move || {
-            let sum = analyzer::clean_selected(&selected, &progress);
-            let cats = analyzer::scan_categories();
+            let sum = analyzer::clean_selected_for(&selected, &drives, &progress);
+            let cats = analyzer::scan_categories_for(&drives);
             if let Ok(mut g) = shared.lock() {
                 g.clean_summary = Some(sum);
                 g.junk_cats = cats;
@@ -436,7 +442,7 @@ impl FilesState {
                 let rows_h = if n == 0 { 96.0 } else { n as f32 * 44.0 };
                 220.0 + rows_h
             }
-            SubTab::Cleaner => 778.0,
+            SubTab::Cleaner => 798.0,
             SubTab::Analyzer => {
                 let n = g.as_ref().map_or(0, |s| s.analyze_results.len()).min(30);
                 let rows_h = if n == 0 { 96.0 } else { n as f32 * 42.0 };
@@ -726,43 +732,61 @@ impl FilesState {
         hits: &mut Vec<(RectF, FilesHit)>,
     ) {
         let accent = p.theme.accent;
-        // Before/After Drive C summary card
-        let (now_free, total_c) = analyzer::drive_space('C');
-        let summary_box = RectF { x, y, w, h: 78.0 };
+        // Dynamic drive-aware summary card (shows ALL detected mounted drives as toggle pills!)
+        let active_drives = if self.active_drives.is_empty() { vec![analyzer::system_drive()] } else { self.active_drives.clone() };
+        let (now_free, total_bytes) = analyzer::drives_space(&active_drives);
+        let drives_lbl = active_drives.iter().map(|d| format!("{d}:")).collect::<Vec<_>>().join(" · ");
+        let sys_drv = analyzer::system_drive();
+        let has_sys = active_drives.iter().any(|d| d.to_ascii_uppercase() == sys_drv);
+
+        let summary_box = RectF { x, y, w, h: 98.0 };
         p.round_rect(summary_box, 12.0, faint(0x10));
         p.round_rect_stroke(summary_box, 12.0, 1.0, faint(0x18));
 
-        let used_frac = if total_c > 0 { 1.0 - (now_free as f32 / total_c as f32) } else { 0.0 };
-        p.text("Drive C: · Status Ruang Sebelum & Sesudah", RectF { x: x + 14.0, y: y + 10.0, w: w - 180.0, h: 18.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ..TextStyle::default() });
-        let free_lbl = format!("{} bebas / {}", format_bytes(now_free), format_bytes(total_c));
-        p.text(&free_lbl, RectF { x: x + w - 190.0, y: y + 10.0, w: 176.0, h: 18.0 }, &TextStyle { size: 11.5, mono: true, align: Align::Right, color: ink(), ..TextStyle::default() });
+        // Top row: Dynamic title + drive count + space ratio
+        let title_lbl = format!("Drive {drives_lbl} · Status Ruang Sebelum & Sesudah");
+        p.text(&title_lbl, RectF { x: x + 14.0, y: y + 10.0, w: w - 210.0, h: 18.0 }, &TextStyle { size: 12.0, weight: 600, color: ink(), ellipsis: true, ..TextStyle::default() });
+        let free_lbl = format!("{} bebas / {}", format_bytes(now_free), format_bytes(total_bytes));
+        p.text(&free_lbl, RectF { x: x + w - 204.0, y: y + 10.0, w: 190.0, h: 18.0 }, &TextStyle { size: 11.5, mono: true, align: Align::Right, color: ink(), ..TextStyle::default() });
 
-        let bar_r = RectF { x: x + 14.0, y: y + 36.0, w: w - 28.0, h: 10.0 };
-        p.round_rect(bar_r, 5.0, faint(0x1C));
+        // Second row: Interactive detected-drive toggle pills (click any drive to include/exclude!)
+        p.text("Target Drive:", RectF { x: x + 14.0, y: y + 36.0, w: 86.0, h: 20.0 }, &TextStyle { size: 10.8, weight: 600, color: faint(0xA8), ..TextStyle::default() });
+        self.draw_drive_toggles(p, ptr, x + 98.0, y + 32.0, hits);
+        let scope_note = if has_sys {
+            format!("Cache OS di {sys_drv}: · Recycle Bin mengikuti drive terpilih")
+        } else {
+            format!("Hanya Recycle Bin di {drives_lbl} (cache OS ada di {sys_drv}:)")
+        };
+        let toggles_w = self.drives.len().max(1) as f32 * 40.0 + 12.0;
+        p.text(&scope_note, RectF { x: x + 98.0 + toggles_w, y: y + 36.0, w: (w - 112.0 - toggles_w).max(60.0), h: 18.0 }, &TextStyle { size: 10.2, color: faint(0x90), align: Align::Right, ellipsis: true, ..TextStyle::default() });
+
+        let used_frac = if total_bytes > 0 { 1.0 - (now_free as f32 / total_bytes as f32) } else { 0.0 };
+        let bar_r = RectF { x: x + 14.0, y: y + 66.0, w: w - 28.0, h: 8.0 };
+        p.round_rect(bar_r, 4.0, faint(0x1C));
         let used_color = if used_frac > 0.90 { RED } else if used_frac > 0.78 { AMBER } else { accent };
-        p.round_rect(RectF { w: (bar_r.w * used_frac).max(6.0), ..bar_r }, 5.0, used_color);
+        p.round_rect(RectF { w: (bar_r.w * used_frac).max(6.0), ..bar_r }, 4.0, used_color);
 
         if let Some(sum) = &snap.clean_summary {
             let after_delta = format!(
-                "✓ Selesai! Dibebaskan {} · {} file dihapus · {} dilewati (sedang dipakai)  |  Bebas: {} → {}",
+                "✓ Selesai! Dibebaskan {} · {} file dihapus · {} dilewati  |  Bebas: {} → {}",
                 format_bytes(sum.freed_bytes),
                 sum.removed_files,
                 sum.skipped_files,
                 format_bytes(sum.before_free_c),
                 format_bytes(sum.after_free_c),
             );
-            p.text(&after_delta, RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, weight: 600, color: GREEN, ellipsis: true, ..TextStyle::default() });
+            p.text(&after_delta, RectF { x: x + 14.0, y: y + 78.0, w: w - 28.0, h: 16.0 }, &TextStyle { size: 10.8, weight: 600, color: GREEN, ellipsis: true, ..TextStyle::default() });
         } else if snap.cleaning {
             let pct = self.clean_progress.load(Ordering::Relaxed);
-            p.text(&format!("Membersihkan kategori terpilih… {pct}%"), RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: accent, ..TextStyle::default() });
-            self.draw_sweep(p, x + 14.0, y + 72.0, w - 28.0, phase);
+            p.text(&format!("Membersihkan kategori terpilih… {pct}%"), RectF { x: x + 14.0, y: y + 78.0, w: w - 28.0, h: 16.0 }, &TextStyle { size: 10.8, color: accent, ..TextStyle::default() });
+            self.draw_sweep(p, x + 14.0, y + 93.0, w - 28.0, phase);
         } else if snap.scanning_junk {
-            p.text("Memindai ukuran sampah aman di 8 kategori…", RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: accent, ..TextStyle::default() });
-            self.draw_sweep(p, x + 14.0, y + 72.0, w - 28.0, phase);
+            p.text(&format!("Memindai sampah aman di {drives_lbl}…"), RectF { x: x + 14.0, y: y + 78.0, w: w - 28.0, h: 16.0 }, &TextStyle { size: 10.8, color: accent, ..TextStyle::default() });
+            self.draw_sweep(p, x + 14.0, y + 93.0, w - 28.0, phase);
         } else {
-            p.text("Centang kategori yang ingin dibersihkan. Tidak ada file yang dihapus otomatis tanpa pilihanmu.", RectF { x: x + 14.0, y: y + 52.0, w: w - 28.0, h: 18.0 }, &TextStyle { size: 11.0, color: faint(0x98), ..TextStyle::default() });
+            p.text("Klik drive untuk memilih target, lalu centang kategori. Tidak ada file yang dihapus otomatis.", RectF { x: x + 14.0, y: y + 78.0, w: w - 28.0, h: 16.0 }, &TextStyle { size: 10.5, color: faint(0x98), ..TextStyle::default() });
         }
-        y += 88.0;
+        y += 108.0;
 
         // Quick Select All / Clear pills
         let quick_st = TextStyle { size: 10.5, weight: 600, align: Align::Center, ..TextStyle::default() };

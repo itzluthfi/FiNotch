@@ -17,7 +17,7 @@ use windows::Win32::UI::Shell::{
     SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHQUERYRBINFO,
     SHQueryRecycleBinW,
 };
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::HSTRING;
 
 pub use super::junk::format_bytes;
 
@@ -111,9 +111,32 @@ pub struct CleanSummary {
     pub before_free_c: u64,
     pub after_free_c: u64,
     pub total_c: u64,
+    pub drives: Vec<char>,
     pub freed_bytes: u64,
     pub removed_files: usize,
     pub skipped_files: usize,
+}
+
+/// Returns the Windows system drive letter (e.g. `'C'`).
+pub fn system_drive() -> char {
+    std::env::var("SYSTEMDRIVE")
+        .ok()
+        .and_then(|s| s.chars().next())
+        .map(|c| c.to_ascii_uppercase())
+        .filter(|c| c.is_ascii_alphabetic())
+        .unwrap_or('C')
+}
+
+/// Sums `(free_bytes, total_bytes)` across all provided drive letters.
+pub fn drives_space(drives: &[char]) -> (u64, u64) {
+    let mut free = 0u64;
+    let mut total = 0u64;
+    for &d in drives {
+        let (f, t) = drive_space(d);
+        free = free.saturating_add(f);
+        total = total.saturating_add(t);
+    }
+    (free, total)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -294,17 +317,25 @@ fn thumb_cache_files() -> Vec<(PathBuf, u64)> {
     out
 }
 
-fn recycle_bin_stats() -> (u64, u64) {
-    let mut info = SHQUERYRBINFO {
-        cbSize: size_of::<SHQUERYRBINFO>() as u32,
-        ..Default::default()
-    };
-    let hr = unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) };
-    if hr.is_ok() {
-        (info.i64Size.max(0) as u64, info.i64NumItems.max(0) as u64)
-    } else {
-        (0, 0)
+fn recycle_bin_stats_for(drives: &[char]) -> (u64, u64) {
+    let mut bytes = 0u64;
+    let mut items = 0u64;
+    if drives.is_empty() {
+        return (0, 0);
     }
+    for &d in drives {
+        let root = HSTRING::from(format!("{}:\\", d.to_ascii_uppercase()));
+        let mut info = SHQUERYRBINFO {
+            cbSize: size_of::<SHQUERYRBINFO>() as u32,
+            ..Default::default()
+        };
+        let hr = unsafe { SHQueryRecycleBinW(&root, &mut info) };
+        if hr.is_ok() {
+            bytes = bytes.saturating_add(info.i64Size.max(0) as u64);
+            items = items.saturating_add(info.i64NumItems.max(0) as u64);
+        }
+    }
+    (bytes, items)
 }
 
 fn shader_cache_dirs() -> Vec<PathBuf> {
@@ -328,36 +359,48 @@ fn crash_dump_dirs() -> Vec<PathBuf> {
     .collect()
 }
 
-/// Scans all 8 safe cleanup categories (strictly read-only).
-pub fn scan_categories() -> Vec<CleanCatInfo> {
-    let (ut_b, ut_n) = dir_stats_limited(&std::env::temp_dir(), MAX_CLEAN_WALK);
-    let thumbs = thumb_cache_files();
-    let th_b = thumbs.iter().map(|(_, s)| *s).sum();
-    let th_n = thumbs.len() as u64;
-    let mut br_b = 0u64;
-    let mut br_n = 0u64;
-    for d in browser_cache_dirs() {
-        let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
-        br_b = br_b.saturating_add(b);
-        br_n = br_n.saturating_add(n);
+/// Scans all 8 safe cleanup categories scoped to the selected drives (strictly read-only).
+/// OS temp/browser/shader/crash caches follow the Windows system drive; Recycle Bin follows every selected drive.
+pub fn scan_categories_for(drives: &[char]) -> Vec<CleanCatInfo> {
+    let sys = system_drive();
+    let has_sys = drives.iter().any(|d| d.to_ascii_uppercase() == sys);
+    let win_temp = format!(r"{sys}:\Windows\Temp");
+    let wu_dir = format!(r"{sys}:\Windows\SoftwareDistribution\Download");
+
+    let (ut_b, ut_n) = if has_sys { dir_stats_limited(&std::env::temp_dir(), MAX_CLEAN_WALK) } else { (0, 0) };
+    let (th_b, th_n) = if has_sys {
+        let thumbs = thumb_cache_files();
+        (thumbs.iter().map(|(_, s)| *s).sum(), thumbs.len() as u64)
+    } else {
+        (0, 0)
+    };
+    let (mut br_b, mut br_n) = (0u64, 0u64);
+    if has_sys {
+        for d in browser_cache_dirs() {
+            let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
+            br_b = br_b.saturating_add(b);
+            br_n = br_n.saturating_add(n);
+        }
     }
-    let mut sh_b = 0u64;
-    let mut sh_n = 0u64;
-    for d in shader_cache_dirs() {
-        let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
-        sh_b = sh_b.saturating_add(b);
-        sh_n = sh_n.saturating_add(n);
+    let (mut sh_b, mut sh_n) = (0u64, 0u64);
+    if has_sys {
+        for d in shader_cache_dirs() {
+            let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
+            sh_b = sh_b.saturating_add(b);
+            sh_n = sh_n.saturating_add(n);
+        }
     }
-    let mut cr_b = 0u64;
-    let mut cr_n = 0u64;
-    for d in crash_dump_dirs() {
-        let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
-        cr_b = cr_b.saturating_add(b);
-        cr_n = cr_n.saturating_add(n);
+    let (mut cr_b, mut cr_n) = (0u64, 0u64);
+    if has_sys {
+        for d in crash_dump_dirs() {
+            let (b, n) = dir_stats_limited(&d, MAX_CLEAN_WALK / 4);
+            cr_b = cr_b.saturating_add(b);
+            cr_n = cr_n.saturating_add(n);
+        }
     }
-    let (wt_b, wt_n) = dir_stats_limited(Path::new(r"C:\Windows\Temp"), MAX_CLEAN_WALK / 2);
-    let (wu_b, wu_n) = dir_stats_limited(Path::new(r"C:\Windows\SoftwareDistribution\Download"), MAX_CLEAN_WALK / 2);
-    let (rb_b, rb_n) = recycle_bin_stats();
+    let (wt_b, wt_n) = if has_sys { dir_stats_limited(Path::new(&win_temp), MAX_CLEAN_WALK / 2) } else { (0, 0) };
+    let (wu_b, wu_n) = if has_sys { dir_stats_limited(Path::new(&wu_dir), MAX_CLEAN_WALK / 2) } else { (0, 0) };
+    let (rb_b, rb_n) = recycle_bin_stats_for(drives);
 
     vec![
         CleanCatInfo { cat: CleanCategory::UserTemp, bytes: ut_b, items: ut_n },
@@ -371,21 +414,37 @@ pub fn scan_categories() -> Vec<CleanCatInfo> {
     ]
 }
 
-/// Cleans ONLY the explicitly selected safe categories; locked/in-use files are skipped cleanly.
-pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> CleanSummary {
-    let (before_free_c, total_c) = drive_space('C');
-    let mut sum = CleanSummary { before_free_c, after_free_c: before_free_c, total_c, ..Default::default() };
+#[allow(dead_code)]
+pub fn scan_categories() -> Vec<CleanCatInfo> {
+    scan_categories_for(&[system_drive()])
+}
+
+/// Cleans ONLY the explicitly selected safe categories on the selected drives; locked files are skipped cleanly.
+pub fn clean_selected_for(selected: &[CleanCategory], drives: &[char], progress: &AtomicUsize) -> CleanSummary {
+    let sys = system_drive();
+    let has_sys = drives.iter().any(|d| d.to_ascii_uppercase() == sys);
+    let win_temp = format!(r"{sys}:\Windows\Temp");
+    let wu_dir = format!(r"{sys}:\Windows\SoftwareDistribution\Download");
+
+    let (before_free, total_bytes) = drives_space(drives);
+    let mut sum = CleanSummary {
+        before_free_c: before_free,
+        after_free_c: before_free,
+        total_c: total_bytes,
+        drives: drives.to_vec(),
+        ..Default::default()
+    };
     let total_steps = selected.len().max(1);
     for (idx, cat) in selected.iter().copied().enumerate() {
         progress.store(((idx * 100) / total_steps).clamp(1, 99), Ordering::Relaxed);
         match cat {
-            CleanCategory::UserTemp => {
+            CleanCategory::UserTemp if has_sys => {
                 let r = super::junk::clean_dir_safe(&std::env::temp_dir());
                 sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
                 sum.removed_files += r.removed_files;
                 sum.skipped_files += r.skipped_files;
             }
-            CleanCategory::ThumbCache => {
+            CleanCategory::ThumbCache if has_sys => {
                 for (path, len) in thumb_cache_files() {
                     match std::fs::remove_file(&path) {
                         Ok(()) => {
@@ -396,7 +455,7 @@ pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> Cle
                     }
                 }
             }
-            CleanCategory::BrowserCache => {
+            CleanCategory::BrowserCache if has_sys => {
                 for d in browser_cache_dirs() {
                     let r = super::junk::clean_dir_safe(&d);
                     sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
@@ -404,7 +463,7 @@ pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> Cle
                     sum.skipped_files += r.skipped_files;
                 }
             }
-            CleanCategory::ShaderCache => {
+            CleanCategory::ShaderCache if has_sys => {
                 for d in shader_cache_dirs() {
                     let r = super::junk::clean_dir_safe(&d);
                     sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
@@ -412,7 +471,7 @@ pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> Cle
                     sum.skipped_files += r.skipped_files;
                 }
             }
-            CleanCategory::CrashDumps => {
+            CleanCategory::CrashDumps if has_sys => {
                 for d in crash_dump_dirs() {
                     let r = super::junk::clean_dir_safe(&d);
                     sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
@@ -420,35 +479,44 @@ pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> Cle
                     sum.skipped_files += r.skipped_files;
                 }
             }
-            CleanCategory::WinTemp => {
-                let r = super::junk::clean_dir_safe(Path::new(r"C:\Windows\Temp"));
+            CleanCategory::WinTemp if has_sys => {
+                let r = super::junk::clean_dir_safe(Path::new(&win_temp));
                 sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
                 sum.removed_files += r.removed_files;
                 sum.skipped_files += r.skipped_files;
             }
-            CleanCategory::WuCache => {
-                let r = super::junk::clean_dir_safe(Path::new(r"C:\Windows\SoftwareDistribution\Download"));
+            CleanCategory::WuCache if has_sys => {
+                let r = super::junk::clean_dir_safe(Path::new(&wu_dir));
                 sum.freed_bytes = sum.freed_bytes.saturating_add(r.freed_bytes);
                 sum.removed_files += r.removed_files;
                 sum.skipped_files += r.skipped_files;
             }
             CleanCategory::RecycleBin => {
-                let (rb_bytes, rb_items) = recycle_bin_stats();
-                if rb_items > 0 {
-                    let flags = SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND;
-                    let hr = unsafe { SHEmptyRecycleBinW(None, PCWSTR::null(), flags) };
-                    if hr.is_ok() {
-                        sum.freed_bytes = sum.freed_bytes.saturating_add(rb_bytes);
-                        sum.removed_files += rb_items as usize;
+                let flags = SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND;
+                for &d in drives {
+                    let (rb_bytes, rb_items) = recycle_bin_stats_for(&[d]);
+                    if rb_items > 0 {
+                        let root = HSTRING::from(format!("{}:\\", d.to_ascii_uppercase()));
+                        let hr = unsafe { SHEmptyRecycleBinW(None, &root, flags) };
+                        if hr.is_ok() {
+                            sum.freed_bytes = sum.freed_bytes.saturating_add(rb_bytes);
+                            sum.removed_files += rb_items as usize;
+                        }
                     }
                 }
             }
+            _ => {}
         }
     }
-    let (after_free_c, _) = drive_space('C');
-    sum.after_free_c = after_free_c;
+    let (after_free, _) = drives_space(drives);
+    sum.after_free_c = after_free;
     progress.store(100, Ordering::Relaxed);
     sum
+}
+
+#[allow(dead_code)]
+pub fn clean_selected(selected: &[CleanCategory], progress: &AtomicUsize) -> CleanSummary {
+    clean_selected_for(selected, &[system_drive()], progress)
 }
 
 /// Direct recursive file search across toggled drives (finds unindexed files too!).
