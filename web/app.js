@@ -232,7 +232,7 @@ pomoStart.addEventListener("click", () => {
 // Tools OCR / HEX simulation
 const toolOut = document.getElementById("toolOut");
 document.getElementById("simOcr").addEventListener("click", () => {
-  toolOut.textContent = 'Copied: "FiNotch — 3.80 MB native Rust"';
+  toolOut.textContent = 'Copied: "FiNotch — 3.78 MB native Rust"';
   showToast("OCR text copied to clipboard");
 });
 document.getElementById("simHex").addEventListener("click", () => {
@@ -307,7 +307,7 @@ document.querySelectorAll("[data-ai-chip]").forEach((chip) => {
 });
 
 document.getElementById("simMcp").addEventListener("click", () => {
-  showToast("MCP notch_notify: Build finished (3.80 MB) ✓");
+  showToast("MCP notch_notify: Build finished (3.78 MB) ✓");
 });
 
 // Controls tiles

@@ -68,10 +68,10 @@
   }
 
   const TABS = [
-    ["music", "Music"], ["search", "Search"], ["ai", "AI / Ask"], ["calendar", "Calendar"],
-    ["notes", "Notes"], ["widgets", "Widgets"], ["wallpaper", "Wallpapers"], ["tools", "Tools"],
-    ["shelf", "Shelf"], ["taskmgr", "TaskMgr"], ["screentime", "Screen Time"], ["clipboard", "Clipboard"],
-    ["bell", "Notifications"], ["controls", "Controls"],
+    ["music", "Music"], ["search", "Search"], ["ai", "AI / Ask"], ["widgets", "Widgets"],
+    ["calendar", "Calendar"], ["notes", "Notes"], ["screentime", "Screen Time"], ["tools", "Tools"],
+    ["shelf", "Shelf"], ["clipboard", "Clipboard"], ["taskmgr", "TaskMgr"], ["bell", "Notifications"],
+    ["controls", "Controls"], ["wallpaper", "Wallpapers"],
   ];
 
   const shell = document.createElement("div");
@@ -148,7 +148,7 @@
         <div class="fn-pane" data-fnpane="ai">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap">
             <div class="fn-seg" style="margin:0"><button class="on" data-aimode="apps" type="button">Apps</button><button data-aimode="ask" type="button">Ask FiNotch</button><button data-aimode="mcp" type="button">MCP Bridge</button></div>
-            <span style="font-size:11px;color:rgba(245,247,250,0.58)">Ollama · Gemini · OpenRouter · Groq · OpenAI · 9Router (DPAPI)</span>
+            <span style="font-size:11px;color:rgba(245,247,250,0.58)">Gemini (default) · 9Router · OpenRouter · Groq · OpenAI · Ollama</span>
           </div>
           <div class="fn-ai-grid" id="fnAiApps">
             ${[["ChatGPT","chatgpt"],["Claude","claude"],["Gemini","gemini"],["Perplexity","perplexity"],["Copilot","copilot"],["Grok","grok"],["DeepSeek","deepseek"],
@@ -184,7 +184,7 @@
             <div class="fn-card">
               <div class="fn-card-title"><span>Upcoming &amp; Reminders</span><span class="fn-sub">Read-only</span></div>
               <div class="fn-row-list">
-                <div class="fn-row-item"><span class="fn-ri">${IC.pin} Finalize FiNotch v1.2.1</span><span class="fn-sub">14:30</span></div>
+                <div class="fn-row-item"><span class="fn-ri">${IC.pin} Ship FiNotch v2.8.0</span><span class="fn-sub">14:30</span></div>
                 <div class="fn-row-item"><span class="fn-ri">${IC.moon} Ashar (Kemenag RI)</span><span class="fn-sub">15:18</span></div>
                 <div class="fn-row-item"><span class="fn-ri">${IC.drop} Drink water reminder</span><span class="fn-sub">16:00</span></div>
               </div>
@@ -196,9 +196,9 @@
         <!-- 5. NOTES & TODO -->
         <div class="fn-pane" data-fnpane="notes" style="display:none;gap:10px">
           <div class="fn-notes-grid">
-            <textarea class="fn-note-area" placeholder="Scratchpad tersimpan lokal di PC kamu…">• FiNotch v1.2.0: 3.50 MB Rust
-• Working Set idle trimmed: 20.2 MB
-• Next: Desktop Glass Widgets & Adzan audio</textarea>
+            <textarea class="fn-note-area" placeholder="Scratchpad tersimpan lokal di PC kamu…">• FiNotch v2.8.0: 3.78 MB Rust · 1,345 tests
+• Gemini default + per-key test + AI stats
+• 8-category Cleaner &amp; Battery/SSD Health</textarea>
             <div class="fn-card">
               <div class="fn-card-title"><span>To-Do</span><span class="fn-sub">Local</span></div>
               <div class="fn-row-list" id="fnTodoList">
@@ -471,7 +471,7 @@
   }
   document.getElementById("fnAskForm").addEventListener("submit", (e) => { e.preventDefault(); handleAsk(document.getElementById("fnAskInput").value); });
   shell.querySelectorAll("[data-prompt]").forEach((b) => b.addEventListener("click", () => handleAsk(b.dataset.prompt)));
-  document.getElementById("fnMcpBtn").addEventListener("click", () => { makeHappy(2000); flashToast("MCP ✓ cargo build --release · 100% (3.50 MB)"); });
+  document.getElementById("fnMcpBtn").addEventListener("click", () => { makeHappy(2000); flashToast("MCP ✓ cargo build --release · 100% (3.78 MB)"); });
 
   // Water & Timer
   let ml = 1000;
